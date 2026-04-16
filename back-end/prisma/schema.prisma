@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id             String    @id @default(uuid())
+  email          String?   @unique
+  name           String?
+  profilePicture String?
+  channelId      String?   @unique
+  channelName    String?
+  googleId       String    @unique
+  accessToken    String?   @db.Text
+  refreshToken   String?   @db.Text
+  tokenExpiry    DateTime?
+  
+  sessions       Session[]
+  playlists      Playlist[]
+  analysisCache  AnalysisCache[]
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Session {
+  id            String   @id @default(uuid())
+  sessionToken  String   @unique
+  userId        String
+  expires       DateTime
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime @default(now())
+}
+
+model Playlist {
+  id             String   @id @unique // YouTube Playlist ID
+  userId         String
+  title          String
+  description    String?  @db.Text
+  thumbnailUrl   String?
+  videoCount     Int      @default(0)
+  isWatchLater   Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+  
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videos         Video[]
+}
+
+model Video {
+  id             String   @id // Video ID
+  playlistId     String // Reference to the custom Playlist
+  playlistItemId String   @unique // YouTube Playlist Item ID
+  title          String
+  description    String?  @db.Text
+  thumbnailUrl   String?
+  channelName    String?
+  duration       String?
+  publishedAt    DateTime?
+  
+  playlist       Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+}
+
+model AnalysisCache {
+  id             String   @id @default(uuid())
+  playlistId     String   @unique
+  userId         String
+  contentHash    String
+  categories     Json     // Storing CategorySuggestion[] as JSON for simplicity
+  cachedAt       DateTime @default(now())
+  expiresAt      DateTime
+  
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
