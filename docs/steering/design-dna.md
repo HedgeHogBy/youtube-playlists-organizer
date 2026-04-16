@@ -1,7 +1,3 @@
----
-inclusion: always
----
-
 # Design DNA: YouTube Playlist Organizer
 
 ## Design Philosophy
