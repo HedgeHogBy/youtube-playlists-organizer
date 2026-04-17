@@ -22,7 +22,6 @@ import type {
   CompletedOperation,
   PendingOperation,
 } from '@/lib/types';
-import type { TokenPair, EncryptedData } from '@/lib/auth';
 
 // ============================================
 // Primitive Arbitraries
@@ -486,81 +485,3 @@ export const freshAnalysisCacheArbitrary: fc.Arbitrary<AnalysisCache> =
       .filter((d) => !isNaN(d.getTime()))
       .map((d) => d.toISOString()),
   });
-
-// ============================================
-// Token and Encryption Arbitraries
-// ============================================
-
-/** OAuth access token format (Google style) */
-export const accessTokenArbitrary = fc
-  .tuple(
-    fc.constant('ya29.'),
-    fc.array(
-      fc.constantFrom(
-        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.split(
-          '',
-        ),
-      ),
-      { minLength: 100, maxLength: 200 },
-    ),
-  )
-  .map(([prefix, rest]) => prefix + rest.join(''));
-
-/** OAuth refresh token format (Google style) */
-export const refreshTokenArbitrary = fc
-  .tuple(
-    fc.constant('1//'),
-    fc.array(
-      fc.constantFrom(
-        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.split(
-          '',
-        ),
-      ),
-      { minLength: 50, maxLength: 100 },
-    ),
-  )
-  .map(([prefix, rest]) => prefix + rest.join(''));
-
-/** Token pair arbitrary */
-export const tokenPairArbitrary: fc.Arbitrary<TokenPair> = fc.record({
-  accessToken: accessTokenArbitrary,
-  refreshToken: refreshTokenArbitrary,
-  expiresAt: fc
-    .date({
-      min: new Date(),
-      max: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // Up to 1 year in future
-    })
-    .map((d) => d.getTime()),
-});
-
-/** Encryption secret (at least 32 characters) */
-export const encryptionSecretArbitrary = fc
-  .array(
-    fc.constantFrom(
-      ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-='.split(
-        '',
-      ),
-    ),
-    { minLength: 32, maxLength: 64 },
-  )
-  .map((chars) => chars.join(''));
-
-/** Plaintext string for encryption testing */
-export const plaintextArbitrary = fc.string({ minLength: 1, maxLength: 1000 });
-
-/** Encrypted data arbitrary (for testing isEncrypted validation) */
-export const encryptedDataArbitrary: fc.Arbitrary<EncryptedData> = fc.record({
-  // Base64 encoded: salt (16) + iv (12) + authTag (16) + ciphertext (variable)
-  // Minimum 45 bytes = 60 base64 chars
-  encrypted: fc
-    .array(
-      fc.constantFrom(
-        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.split(
-          '',
-        ),
-      ),
-      { minLength: 60, maxLength: 200 },
-    )
-    .map((chars) => chars.join('')),
-  version: fc.constant(1),
-});

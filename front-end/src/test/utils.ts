@@ -125,7 +125,7 @@ import type {
   AnalysisCache,
   ExecutionState,
 } from '@/lib/types';
-import type { TokenPair } from '@/lib/auth';
+
 
 /**
  * Creates a minimal valid VideoMetadata object
@@ -259,38 +259,3 @@ export function isValidContentHash(str: string): boolean {
   return /^[a-f0-9]{64}$/i.test(str);
 }
 
-// ============================================
-// Token Factories
-// ============================================
-
-/**
- * Creates a minimal valid TokenPair object
- */
-export function createTokenPair(overrides: Partial<TokenPair> = {}): TokenPair {
-  return {
-    accessToken: 'ya29.test-access-token-for-testing-purposes',
-    refreshToken: '1//test-refresh-token-for-testing',
-    expiresAt: Date.now() + 3600000, // 1 hour from now
-    ...overrides,
-  };
-}
-
-/**
- * Creates an expired TokenPair object
- */
-export function createExpiredTokenPair(
-  overrides: Partial<TokenPair> = {},
-): TokenPair {
-  return {
-    accessToken: 'ya29.expired-access-token',
-    refreshToken: '1//expired-refresh-token',
-    expiresAt: Date.now() - 3600000, // 1 hour ago
-    ...overrides,
-  };
-}
-
-/**
- * Test encryption secret (32+ characters)
- */
-export const TEST_ENCRYPTION_SECRET =
-  'test-secret-key-that-is-at-least-32-characters-long';
