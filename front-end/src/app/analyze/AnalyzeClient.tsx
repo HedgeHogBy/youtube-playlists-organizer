@@ -213,9 +213,7 @@ export function AnalyzeClient() {
 
     try {
       // Extract metadata
-      const videoMetadata: VideoMetadata[] = extractVideoMetadataSimple(videos, {
-        logMissingFields: false,
-      });
+      const videoMetadata: VideoMetadata[] = extractVideoMetadataSimple(videos);
 
       // Call categorize API
       const response = await fetch('/api/analyze/categorize', {

@@ -133,9 +133,7 @@ export function VideosClient() {
   const calculateCostEstimate = () => {
     try {
       // Extract metadata from videos
-      const videoMetadata = extractVideoMetadataSimple(videos, {
-        logMissingFields: false,
-      });
+      const videoMetadata = extractVideoMetadataSimple(videos);
 
       // Estimate tokens and cost
       const estimate = estimateTokens(videoMetadata);
