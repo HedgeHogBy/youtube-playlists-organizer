@@ -7,8 +7,8 @@ import {
   isRetryableError,
   calculateRetryDelay,
   DEFAULT_RETRY_CONFIG,
-} from './youtube';
-import { ErrorCodes } from './types';
+} from './youtube.api';
+import { ErrorCodes } from '../types';
 
 describe('YouTube Rate Limit Handling', () => {
   describe('createYouTubeApiError', () => {

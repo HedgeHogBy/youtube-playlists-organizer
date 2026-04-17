@@ -10,8 +10,8 @@ import {
   serializeVideoMetadata,
   deserializeVideoMetadata,
   extractVideoMetadata,
-} from './youtube';
-import { videoMetadataArbitrary, videoArbitrary, defaultPropertyConfig } from '@/test';
+} from './youtube.api';
+import { videoMetadataArbitrary, videoArbitrary, defaultPropertyConfig } from '../test';
 
 describe('YouTube Metadata Normalization Properties', () => {
   /**

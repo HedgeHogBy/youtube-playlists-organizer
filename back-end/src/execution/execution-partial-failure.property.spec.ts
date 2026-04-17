@@ -8,19 +8,19 @@ import {
   resumeExecution,
   createExecutionState,
   type ResumeExecutionOptions,
-} from './execution';
-import type { CategorySuggestion, AppError, PendingOperation } from './types';
-import { ErrorCodes } from './types';
-import { categorySuggestionArbitrary } from '@/test/arbitraries';
+} from './execution.api';
+import type { CategorySuggestion, AppError, PendingOperation } from '../types';
+import { ErrorCodes } from '../types';
+import { categorySuggestionArbitrary } from '../test/arbitraries';
 
 // Mock YouTube API functions
-jest.mock('./youtube', () => ({
+jest.mock('../youtube/youtube.api', () => ({
   createPlaylist: jest.fn(),
   addVideoToPlaylist: jest.fn(),
   removeVideoFromPlaylist: jest.fn(),
 }));
 
-import { createPlaylist, addVideoToPlaylist, removeVideoFromPlaylist } from './youtube';
+import { createPlaylist, addVideoToPlaylist, removeVideoFromPlaylist } from '../youtube/youtube.api';
 
 describe('Partial Failure Continuation - Property Tests', () => {
   beforeEach(() => {

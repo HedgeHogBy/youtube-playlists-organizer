@@ -15,8 +15,8 @@ import {
   getCompletedOperationsCount,
   getExecutionProgress,
   isValidExecutionState,
-} from './execution';
-import type { CategorySuggestion, ExecutionState } from './types';
+} from './execution.api';
+import type { CategorySuggestion, ExecutionState } from '../types';
 
 // Mock localStorage
 const localStorageMock = (() => {

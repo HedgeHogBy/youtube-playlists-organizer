@@ -13,8 +13,8 @@ import {
   executionResultArbitrary,
   playlistIdArbitrary,
   titleArbitrary,
-} from '@/test/arbitraries';
-import type { ExecutionResult } from '@/lib/types';
+} from '../test/arbitraries';
+import type { ExecutionResult } from '../types';
 
 describe('Property 16: Execution Result Links', () => {
   /**

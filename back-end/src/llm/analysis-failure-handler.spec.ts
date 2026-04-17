@@ -14,7 +14,7 @@ import {
 } from './analysis-failure-handler';
 import type { AnalysisFailureReason, BatchAnalysisResult } from './analysis-failure-handler';
 import type { VideoMetadata, FailedVideo } from '../types';
-import type { CategorizationResult, LLMProvider } from './types';
+import type { CategorizationResult, LLMProvider } from '../types';
 
 // Test fixtures
 const sampleVideo: VideoMetadata = {

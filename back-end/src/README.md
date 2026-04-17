@@ -1,6 +1,6 @@
-# API Routes
+# API Modules
 
-REST API endpoints using Next.js App Router conventions.
+NestJS Backend Architecture for YouTube Playlists Organizer.
 
 ## Table of Contents
 
@@ -16,43 +16,42 @@ REST API endpoints using Next.js App Router conventions.
 ## Structure
 
 ```
-api/
-├── auth/                           # Authentication endpoints
-│   ├── [...nextauth]/              # NextAuth.js handler
-│   ├── callback/                   # OAuth callback processing
-│   ├── disconnect/                 # Revoke YouTube access
-│   └── youtube/                    # YouTube-specific auth
-│
-├── analyze/                        # Analysis endpoints
-│   ├── estimate/                   # Token/cost estimation
-│   │   └── route.ts
-│   └── categorize/                 # LLM categorization
-│       └── route.ts
-│
-├── backup/                         # Backup endpoints
-│   ├── snapshot/                   # Create/get snapshots
-│   │   ├── route.ts
-│   │   └── [id]/
-│   │       └── route.ts
-│   └── restore/                    # Restore from snapshot
-│       └── route.ts
-│
-├── cache/                          # Cache endpoints
-│   └── analysis/
-│       └── [id]/                   # Get cached analysis
-│           └── route.ts
-│
-├── execution/                      # Execution endpoints
-│   └── resume/                     # Resume paused execution
-│       └── route.ts
-│
-└── playlists/                      # Playlist operations
-    ├── route.ts                    # List user playlists
-    └── [id]/                       # Playlist-specific operations
-        └── videos/                 # Video operations
-            ├── route.ts            # List videos in playlist
-            └── [videoId]/          # Single video operations
-                └── route.ts
+src/
+├── app.module.ts                   # Root injection module
+├── main.ts                         # NestJS bootstrapping
+├── auth/                           # Authentication framework
+│   ├── auth.controller.ts          # Strategy orchestration 
+│   ├── auth.module.ts              
+│   ├── auth.service.ts             
+│   └── strategies/                 # Passport.js implementations
+├── youtube/                        # YouTube API wrappers
+│   ├── youtube.api.ts              
+│   └── youtube.service.ts
+├── playlists/                      # Playlist Management
+│   ├── playlists.controller.ts
+│   └── playlists.service.ts
+├── analyze/                        # Analysis module
+│   ├── analyze.controller.ts
+│   └── analyze.service.ts
+├── execution/                      # NestJS Execution state
+│   ├── execution.api.ts            # Legacy state types
+│   ├── execution.controller.ts     # Endpoints bridging `api/execution/...`
+│   ├── execution.module.ts
+│   └── execution.service.ts        # Prisma / Execution orchestration
+├── backup/                         # Nested Snapshot framework
+│   ├── backup.api.ts
+│   ├── backup.controller.ts
+│   ├── backup.module.ts
+│   └── backup.service.ts
+├── cache/                          # NextJS Cache replaced by DB cache
+│   ├── cache.controller.ts
+│   ├── cache.module.ts
+│   └── cache.service.ts
+└── llm/                            # AI/Categorization engine
+    ├── prompt.ts
+    ├── service.ts
+    ├── providers/                  # Groq, OpenAI, Anthropic adapters
+    └── ...
 ```
 
 ## Endpoints
@@ -104,11 +103,11 @@ api/
 
 ## Conventions
 
-- Each route is a `route.ts` file with named exports (`GET`, `POST`, `PUT`, `DELETE`)
-- Use `NextRequest` and `NextResponse` from `next/server`
-- Validate request bodies and query parameters
-- Return appropriate HTTP status codes
-- Handle errors with consistent error response format
+- The architecture is built fundamentally around NestJS Modules.
+- Each core functionality relies heavily on dependency injection (`PrismaService`, `YoutubeService`).
+- Endpoint surfaces are exposed natively as NestJS Controllers (`@Controller()`, `@Get()`, `@Post()`).
+- Data flows into the MySQL relational database systematically through `Prisma Client` bindings.
+- All errors correspond to the standardized `AppError` framework and propagate seamlessly to UI components.
 
 ## Error Response Format
 
@@ -124,7 +123,9 @@ api/
 
 ## Authentication
 
-All playlist endpoints require a valid session with YouTube access token. The token is:
-1. Stored in an encrypted HTTP-only cookie
-2. Automatically refreshed when expired
-3. Validated on each request via NextAuth.js session
+All API endpoints are protected using NestJS Guards (`@UseGuards(AuthGuard('jwt'))`). 
+The YouTube OAuth flow is processed via Passport (`passport-google-oauth20`):
+1. The user logs in via `/api/auth/google`.
+2. The `accessToken`, `refreshToken`, and user payload are stored in the MySQL database (Prisma `User` model).
+3. The platform issues a stateless JSON Web Token (JWT) sent securely as an `HttpOnly` cookie (`SessionToken`).
+4. All subsequent API queries decode the cookie automatically, attaching the `req.user` payload seamlessly and guarding entry if the session has expired.

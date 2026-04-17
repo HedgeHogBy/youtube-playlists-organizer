@@ -10,13 +10,13 @@ import {
   canResumeExecution,
   getExecutionProgress,
   isValidExecutionState,
-} from './execution';
+} from './execution.api';
 import {
   categorySuggestionArbitrary,
   playlistIdArbitrary,
   executionStateArbitrary,
-} from '@/test/arbitraries';
-import type { CategorySuggestion, ExecutionState } from './types';
+} from '../test/arbitraries';
+import type { CategorySuggestion, ExecutionState } from '../types';
 
 describe('Execution State Management - Property Tests', () => {
   /**

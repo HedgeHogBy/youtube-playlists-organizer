@@ -16,13 +16,13 @@ import {
   MAX_CATEGORIES_PER_BATCH,
 } from './service';
 import type { CategorySuggestion } from '../types';
-import type { RawCategory, CategorizationResult } from './types';
+import type { RawCategory, CategorizationResult } from '../types';
 import { 
   videoMetadataArbitrary, 
   titleArbitrary, 
   categorySuggestionArbitrary,
   playlistArbitrary,
-} from '@/test/arbitraries';
+} from '../test/arbitraries';
 
 /**
  * Arbitrary for video metadata array with unique video IDs

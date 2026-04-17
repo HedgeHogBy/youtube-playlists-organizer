@@ -1,12 +1,22 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { YoutubeService } from './youtube.service';
+import { PrismaService } from '../prisma.service';
 
 describe('YoutubeService', () => {
   let service: YoutubeService;
 
+  const mockPrismaService = {
+    user: {
+      findUnique: jest.fn(),
+    },
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [YoutubeService],
+      providers: [
+        YoutubeService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
     }).compile();
 
     service = module.get<YoutubeService>(YoutubeService);

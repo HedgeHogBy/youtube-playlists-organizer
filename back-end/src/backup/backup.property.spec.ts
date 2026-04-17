@@ -10,13 +10,13 @@ import {
   getSnapshotVideoIds,
   getSnapshotVideoCount,
   validateSnapshot,
-} from './backup';
+} from './backup.api';
 import {
   playlistArbitrary,
   videoArbitrary,
   playlistSnapshotArbitrary,
-} from '@/test/arbitraries';
-import type { Video } from './types';
+} from '../test/arbitraries';
+import type { Video } from '../types';
 
 // ============================================
 // Property 24: Snapshot Completeness

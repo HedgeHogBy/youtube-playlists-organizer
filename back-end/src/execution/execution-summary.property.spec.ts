@@ -4,8 +4,8 @@
  */
 
 import * as fc from 'fast-check';
-import { executionResultArbitrary } from '@/test/arbitraries';
-import type { ExecutionResult } from './types';
+import { executionResultArbitrary } from '../test/arbitraries';
+import type { ExecutionResult } from '../types';
 
 describe('Execution Summary - Property Tests', () => {
   /**

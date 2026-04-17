@@ -7,15 +7,15 @@ import {
   setCachedAnalysis,
   clearAllCaches,
   isExpired,
-} from './cache';
+} from './cache.api';
 import {
   playlistIdArbitrary,
   contentHashArbitrary,
   categorySuggestionArbitrary,
   expiredAnalysisCacheArbitrary,
   freshAnalysisCacheArbitrary,
-} from '@/test/arbitraries';
-import type { AnalysisCache } from './types';
+} from '../test/arbitraries';
+import type { AnalysisCache } from '../types';
 
 describe('Analysis Caching Service - Property Tests', () => {
   // Clear cache before each test

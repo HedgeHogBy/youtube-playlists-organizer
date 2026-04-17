@@ -17,8 +17,8 @@ import {
   getSnapshotVideoIds,
   verifySnapshotContentHash,
   compareSnapshots,
-} from './backup';
-import type { Video, Playlist, PlaylistSnapshot } from './types';
+} from './backup.api';
+import type { Video, Playlist, PlaylistSnapshot } from '../types';
 
 // ============================================
 // Test Fixtures

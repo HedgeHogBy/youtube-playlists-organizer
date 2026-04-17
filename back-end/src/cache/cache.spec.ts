@@ -16,8 +16,8 @@ import {
   storeCachedAnalysis,
   getCachedAnalysisByPlaylistId,
   clearExpiredCaches,
-} from './cache';
-import type { AnalysisCache, CategorySuggestion } from './types';
+} from './cache.api';
+import type { AnalysisCache, CategorySuggestion } from '../types';
 
 describe('Analysis Caching Service', () => {
   // Clear cache before each test

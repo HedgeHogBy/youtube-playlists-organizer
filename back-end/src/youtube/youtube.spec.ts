@@ -3,7 +3,10 @@
  * Requirements: 1.3, 8.4, 8.5
  */
 
-import {
+import * as youtubeApi from './youtube.api';
+import { ErrorCodes } from '../types';
+
+const {
   calculateRetryDelay,
   isRetryableError,
   isTokenExpiredError,
@@ -13,8 +16,33 @@ import {
   isAppError,
   DEFAULT_RETRY_CONFIG,
   YOUTUBE_API_BASE_URL,
-} from './youtube';
-import { ErrorCodes } from './types';
+  getBestThumbnailUrl,
+  isWatchLaterPlaylist,
+  normalizePlaylist,
+  getPlaylists,
+  parseIsoDuration,
+  extractChaptersFromDescription,
+  normalizeVideo,
+  getPlaylistVideos,
+  normalizeStringField,
+  normalizeStringArrayField,
+  extractVideoMetadata,
+  extractVideoMetadataBatch,
+  extractVideoMetadataSimple,
+  isValidVideoMetadata,
+  hasCaptionsAvailable,
+  extractChapterTitles,
+  mergeChapterSources,
+  getVideoCaptionAndChapterInfo,
+  getVideoCaptionTracks,
+  selectBestCaptionTrack,
+  extractChaptersWithValidation,
+  createPlaylist,
+  addVideoToPlaylist,
+  removeVideoFromPlaylist,
+  addVideosToPlaylist,
+  removeVideosFromPlaylist,
+} = youtubeApi;
 
 describe('YouTube API Client Base', () => {
   describe('calculateRetryDelay', () => {
@@ -26,10 +54,19 @@ describe('YouTube API Client Base', () => {
     });
 
     it('should increase delay exponentially', () => {
-      const delay0 = calculateRetryDelay(0, { ...DEFAULT_RETRY_CONFIG, baseDelayMs: 1000 });
-      const delay1 = calculateRetryDelay(1, { ...DEFAULT_RETRY_CONFIG, baseDelayMs: 1000 });
-      const delay2 = calculateRetryDelay(2, { ...DEFAULT_RETRY_CONFIG, baseDelayMs: 1000 });
-      
+      const delay0 = calculateRetryDelay(0, {
+        ...DEFAULT_RETRY_CONFIG,
+        baseDelayMs: 1000,
+      });
+      const delay1 = calculateRetryDelay(1, {
+        ...DEFAULT_RETRY_CONFIG,
+        baseDelayMs: 1000,
+      });
+      const delay2 = calculateRetryDelay(2, {
+        ...DEFAULT_RETRY_CONFIG,
+        baseDelayMs: 1000,
+      });
+
       // Each delay should be roughly double the previous (minus jitter)
       expect(delay1).toBeGreaterThan(delay0);
       expect(delay2).toBeGreaterThan(delay1);
@@ -59,19 +96,25 @@ describe('YouTube API Client Base', () => {
     });
 
     it('should return true for quota/rate limit 403 errors', () => {
-      expect(isRetryableError(403, {
-        error: { errors: [{ reason: 'rateLimitExceeded' }] }
-      })).toBe(true);
-      
-      expect(isRetryableError(403, {
-        error: { errors: [{ reason: 'quotaExceeded' }] }
-      })).toBe(true);
+      expect(
+        isRetryableError(403, {
+          error: { errors: [{ reason: 'rateLimitExceeded' }] },
+        }),
+      ).toBe(true);
+
+      expect(
+        isRetryableError(403, {
+          error: { errors: [{ reason: 'quotaExceeded' }] },
+        }),
+      ).toBe(true);
     });
 
     it('should return false for other 403 errors', () => {
-      expect(isRetryableError(403, {
-        error: { errors: [{ reason: 'forbidden' }] }
-      })).toBe(false);
+      expect(
+        isRetryableError(403, {
+          error: { errors: [{ reason: 'forbidden' }] },
+        }),
+      ).toBe(false);
     });
 
     it('should return false for client errors (4xx except 429)', () => {
@@ -83,21 +126,27 @@ describe('YouTube API Client Base', () => {
 
   describe('isTokenExpiredError', () => {
     it('should return true for authError reason', () => {
-      expect(isTokenExpiredError({
-        error: { errors: [{ reason: 'authError' }] }
-      })).toBe(true);
+      expect(
+        isTokenExpiredError({
+          error: { errors: [{ reason: 'authError' }] },
+        }),
+      ).toBe(true);
     });
 
     it('should return true for unauthorized reason', () => {
-      expect(isTokenExpiredError({
-        error: { errors: [{ reason: 'unauthorized' }] }
-      })).toBe(true);
+      expect(
+        isTokenExpiredError({
+          error: { errors: [{ reason: 'unauthorized' }] },
+        }),
+      ).toBe(true);
     });
 
     it('should return false for forbidden reason', () => {
-      expect(isTokenExpiredError({
-        error: { errors: [{ reason: 'forbidden' }] }
-      })).toBe(false);
+      expect(
+        isTokenExpiredError({
+          error: { errors: [{ reason: 'forbidden' }] },
+        }),
+      ).toBe(false);
     });
   });
 
@@ -130,7 +179,7 @@ describe('YouTube API Client Base', () => {
 
     it('should create YOUTUBE_QUOTA error for quota exceeded', () => {
       const error = createYouTubeApiError(403, {
-        error: { errors: [{ reason: 'quotaExceeded' }] }
+        error: { errors: [{ reason: 'quotaExceeded' }] },
       });
       expect(error.code).toBe(ErrorCodes.YOUTUBE_QUOTA);
       expect(error.retryable).toBe(false);
@@ -152,12 +201,14 @@ describe('YouTube API Client Base', () => {
 
   describe('isAppError', () => {
     it('should return true for valid AppError', () => {
-      expect(isAppError({
-        code: 'TEST',
-        message: 'test',
-        userMessage: 'test',
-        retryable: false,
-      })).toBe(true);
+      expect(
+        isAppError({
+          code: 'TEST',
+          message: 'test',
+          userMessage: 'test',
+          retryable: false,
+        }),
+      ).toBe(true);
     });
 
     it('should return false for non-objects', () => {
@@ -191,9 +242,9 @@ describe('youtubeApiRequest', () => {
   it('should use mock handler when NEXT_PUBLIC_USE_MOCK_DATA is true', async () => {
     process.env.NEXT_PUBLIC_USE_MOCK_DATA = 'true';
     const result = await youtubeApiRequest('/playlists', 'test-token', {
-      method: 'GET'
+      method: 'GET',
     });
-    
+
     // Check that we got mock data without invoking fetch
     expect(mockFetch).not.toHaveBeenCalled();
     expect(result.status).toBe(200);
@@ -205,7 +256,7 @@ describe('youtubeApiRequest', () => {
       ok: true,
       status: 200,
       headers: new Headers(),
-      json: async () => ({ items: [] }),
+      json: () => ({ items: [] }),
     });
 
     const result = await youtubeApiRequest('/playlists', 'test-token', {
@@ -214,12 +265,14 @@ describe('youtubeApiRequest', () => {
 
     expect(result.status).toBe(200);
     expect(result.data).toEqual({ items: [] });
-    
-    const [url, options] = mockFetch.mock.calls[0];
+
+    const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
     expect(url).toContain(YOUTUBE_API_BASE_URL);
     expect(url).toContain('part=snippet');
     expect(url).toContain('mine=true');
-    expect(options.headers.Authorization).toBe('Bearer test-token');
+    expect((options.headers as Record<string, string>).Authorization).toBe(
+      'Bearer test-token',
+    );
   });
 
   it('should make POST request with body', async () => {
@@ -227,7 +280,7 @@ describe('youtubeApiRequest', () => {
       ok: true,
       status: 200,
       headers: new Headers(),
-      json: async () => ({ id: 'new-playlist' }),
+      json: () => ({ id: 'new-playlist' }),
     });
 
     const result = await youtubeApiRequest('/playlists', 'test-token', {
@@ -237,10 +290,12 @@ describe('youtubeApiRequest', () => {
     });
 
     expect(result.data).toEqual({ id: 'new-playlist' });
-    
-    const [, options] = mockFetch.mock.calls[0];
+
+    const [, options] = mockFetch.mock.calls[0] as [string, RequestInit];
     expect(options.method).toBe('POST');
-    expect(options.body).toBe(JSON.stringify({ snippet: { title: 'Test Playlist' } }));
+    expect(options.body).toBe(
+      JSON.stringify({ snippet: { title: 'Test Playlist' } }),
+    );
   });
 
   it('should retry on 5xx errors', async () => {
@@ -249,17 +304,22 @@ describe('youtubeApiRequest', () => {
         ok: false,
         status: 503,
         headers: new Headers(),
-        json: async () => ({ error: { message: 'Service unavailable' } }),
+        json: () => ({ error: { message: 'Service unavailable' } }),
       })
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({ items: [] }),
+        json: () => ({ items: [] }),
       });
 
     const result = await youtubeApiRequest('/playlists', 'test-token', {
-      retryConfig: { maxRetries: 3, baseDelayMs: 10, maxDelayMs: 100, backoffMultiplier: 2 },
+      retryConfig: {
+        maxRetries: 3,
+        baseDelayMs: 10,
+        maxDelayMs: 100,
+        backoffMultiplier: 2,
+      },
     });
 
     expect(result.status).toBe(200);
@@ -268,19 +328,19 @@ describe('youtubeApiRequest', () => {
 
   it('should refresh token on 401 and retry', async () => {
     const onTokenRefresh = jest.fn().mockResolvedValue('new-token');
-    
+
     mockFetch
       .mockResolvedValueOnce({
         ok: false,
         status: 401,
         headers: new Headers(),
-        json: async () => ({ error: { message: 'Unauthorized' } }),
+        json: () => ({ error: { message: 'Unauthorized' } }),
       })
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({ items: [] }),
+        json: () => ({ items: [] }),
       });
 
     const result = await youtubeApiRequest('/playlists', 'old-token', {
@@ -289,24 +349,26 @@ describe('youtubeApiRequest', () => {
 
     expect(result.status).toBe(200);
     expect(onTokenRefresh).toHaveBeenCalledTimes(1);
-    
+
     // Second call should use new token
-    const [, secondOptions] = mockFetch.mock.calls[1];
-    expect(secondOptions.headers.Authorization).toBe('Bearer new-token');
+    const [, secondOptions] = mockFetch.mock.calls[1] as [string, RequestInit];
+    expect(
+      (secondOptions.headers as Record<string, string>).Authorization,
+    ).toBe('Bearer new-token');
   });
 
   it('should throw AUTH_EXPIRED when token refresh fails', async () => {
     const onTokenRefresh = jest.fn().mockResolvedValue(null);
-    
+
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 401,
       headers: new Headers(),
-      json: async () => ({ error: { message: 'Unauthorized' } }),
+      json: () => ({ error: { message: 'Unauthorized' } }),
     });
 
     await expect(
-      youtubeApiRequest('/playlists', 'old-token', { onTokenRefresh })
+      youtubeApiRequest('/playlists', 'old-token', { onTokenRefresh }),
     ).rejects.toMatchObject({
       code: ErrorCodes.AUTH_EXPIRED,
     });
@@ -317,13 +379,18 @@ describe('youtubeApiRequest', () => {
       ok: false,
       status: 503,
       headers: new Headers(),
-      json: async () => ({ error: { message: 'Service unavailable' } }),
+      json: () => ({ error: { message: 'Service unavailable' } }),
     });
 
     await expect(
       youtubeApiRequest('/playlists', 'test-token', {
-        retryConfig: { maxRetries: 2, baseDelayMs: 10, maxDelayMs: 100, backoffMultiplier: 2 },
-      })
+        retryConfig: {
+          maxRetries: 2,
+          baseDelayMs: 10,
+          maxDelayMs: 100,
+          backoffMultiplier: 2,
+        },
+      }),
     ).rejects.toMatchObject({
       code: ErrorCodes.NETWORK_ERROR,
     });
@@ -334,23 +401,28 @@ describe('youtubeApiRequest', () => {
 
   it('should respect Retry-After header', async () => {
     const startTime = Date.now();
-    
+
     mockFetch
       .mockResolvedValueOnce({
         ok: false,
         status: 429,
         headers: new Headers({ 'Retry-After': '1' }), // 1 second
-        json: async () => ({ error: { message: 'Rate limited' } }),
+        json: () => ({ error: { message: 'Rate limited' } }),
       })
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({ items: [] }),
+        json: () => ({ items: [] }),
       });
 
     await youtubeApiRequest('/playlists', 'test-token', {
-      retryConfig: { maxRetries: 3, baseDelayMs: 10, maxDelayMs: 100, backoffMultiplier: 2 },
+      retryConfig: {
+        maxRetries: 3,
+        baseDelayMs: 10,
+        maxDelayMs: 100,
+        backoffMultiplier: 2,
+      },
     });
 
     const elapsed = Date.now() - startTime;
@@ -373,8 +445,7 @@ describe('Playlist Fetching', () => {
   });
 
   describe('getBestThumbnailUrl', () => {
-    it('should return maxres thumbnail when available', async () => {
-      const { getBestThumbnailUrl } = await import('./youtube');
+    it('should return maxres thumbnail when available', () => {
       const thumbnails = {
         default: { url: 'default.jpg' },
         medium: { url: 'medium.jpg' },
@@ -385,8 +456,7 @@ describe('Playlist Fetching', () => {
       expect(getBestThumbnailUrl(thumbnails)).toBe('maxres.jpg');
     });
 
-    it('should fall back to lower quality thumbnails', async () => {
-      const { getBestThumbnailUrl } = await import('./youtube');
+    it('should fall back to lower quality thumbnails', () => {
       const thumbnails = {
         default: { url: 'default.jpg' },
         medium: { url: 'medium.jpg' },
@@ -394,28 +464,24 @@ describe('Playlist Fetching', () => {
       expect(getBestThumbnailUrl(thumbnails)).toBe('medium.jpg');
     });
 
-    it('should return empty string for undefined thumbnails', async () => {
-      const { getBestThumbnailUrl } = await import('./youtube');
+    it('should return empty string for undefined thumbnails', () => {
       expect(getBestThumbnailUrl(undefined)).toBe('');
     });
   });
 
   describe('isWatchLaterPlaylist', () => {
-    it('should return true for WL playlist ID', async () => {
-      const { isWatchLaterPlaylist } = await import('./youtube');
+    it('should return true for WL playlist ID', () => {
       expect(isWatchLaterPlaylist('WL')).toBe(true);
     });
 
-    it('should return false for other playlist IDs', async () => {
-      const { isWatchLaterPlaylist } = await import('./youtube');
+    it('should return false for other playlist IDs', () => {
       expect(isWatchLaterPlaylist('PLxyz123')).toBe(false);
       expect(isWatchLaterPlaylist('')).toBe(false);
     });
   });
 
   describe('normalizePlaylist', () => {
-    it('should normalize a YouTube playlist item', async () => {
-      const { normalizePlaylist } = await import('./youtube');
+    it('should normalize a YouTube playlist item', () => {
       const item = {
         kind: 'youtube#playlist',
         etag: 'abc123',
@@ -432,9 +498,9 @@ describe('Playlist Fetching', () => {
           itemCount: 42,
         },
       };
-      
+
       const result = normalizePlaylist(item);
-      
+
       expect(result.id).toBe('PLtest123');
       expect(result.title).toBe('Test Playlist'); // Trimmed
       expect(result.description).toBe('A test playlist');
@@ -444,8 +510,7 @@ describe('Playlist Fetching', () => {
       expect(result.isWatchLater).toBe(false);
     });
 
-    it('should flag Watch Later playlist', async () => {
-      const { normalizePlaylist } = await import('./youtube');
+    it('should flag Watch Later playlist', () => {
       const item = {
         kind: 'youtube#playlist',
         etag: 'abc123',
@@ -457,21 +522,20 @@ describe('Playlist Fetching', () => {
           itemCount: 10,
         },
       };
-      
+
       const result = normalizePlaylist(item);
       expect(result.isWatchLater).toBe(true);
     });
 
-    it('should handle missing optional fields', async () => {
-      const { normalizePlaylist } = await import('./youtube');
+    it('should handle missing optional fields', () => {
       const item = {
         kind: 'youtube#playlist',
         etag: 'abc123',
         id: 'PLtest',
       };
-      
+
       const result = normalizePlaylist(item);
-      
+
       expect(result.id).toBe('PLtest');
       expect(result.title).toBe('');
       expect(result.description).toBe('');
@@ -483,13 +547,11 @@ describe('Playlist Fetching', () => {
 
   describe('getPlaylists', () => {
     it('should fetch user playlists', async () => {
-      const { getPlaylists } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 2, resultsPerPage: 50 },
           items: [
@@ -510,21 +572,21 @@ describe('Playlist Fetching', () => {
           ],
         }),
       });
-      
+
       // Mock Watch Later fetch (returns empty)
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 0, resultsPerPage: 50 },
           items: [],
         }),
       });
-      
+
       const playlists = await getPlaylists('test-token');
-      
+
       expect(playlists).toHaveLength(2);
       expect(playlists[0].id).toBe('PL123');
       expect(playlists[0].title).toBe('Playlist 1');
@@ -532,85 +594,111 @@ describe('Playlist Fetching', () => {
     });
 
     it('should handle pagination', async () => {
-      const { getPlaylists } = await import('./youtube');
-      
       // First page
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 3, resultsPerPage: 2 },
           nextPageToken: 'page2token',
           items: [
-            { kind: 'youtube#playlist', etag: 'a', id: 'PL1', snippet: { title: 'P1' }, contentDetails: { itemCount: 1 } },
-            { kind: 'youtube#playlist', etag: 'b', id: 'PL2', snippet: { title: 'P2' }, contentDetails: { itemCount: 2 } },
+            {
+              kind: 'youtube#playlist',
+              etag: 'a',
+              id: 'PL1',
+              snippet: { title: 'P1' },
+              contentDetails: { itemCount: 1 },
+            },
+            {
+              kind: 'youtube#playlist',
+              etag: 'b',
+              id: 'PL2',
+              snippet: { title: 'P2' },
+              contentDetails: { itemCount: 2 },
+            },
           ],
         }),
       });
-      
+
       // Second page
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 3, resultsPerPage: 2 },
           items: [
-            { kind: 'youtube#playlist', etag: 'c', id: 'PL3', snippet: { title: 'P3' }, contentDetails: { itemCount: 3 } },
+            {
+              kind: 'youtube#playlist',
+              etag: 'c',
+              id: 'PL3',
+              snippet: { title: 'P3' },
+              contentDetails: { itemCount: 3 },
+            },
           ],
         }),
       });
-      
+
       // Watch Later fetch
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({ items: [] }),
+        json: () => ({ items: [] }),
       });
-      
+
       const playlists = await getPlaylists('test-token');
-      
+
       expect(playlists).toHaveLength(3);
       expect(mockFetch).toHaveBeenCalledTimes(3); // 2 pages + Watch Later check
     });
 
     it('should include Watch Later playlist when found', async () => {
-      const { getPlaylists } = await import('./youtube');
-      
       // Regular playlists (no Watch Later)
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 1, resultsPerPage: 50 },
           items: [
-            { kind: 'youtube#playlist', etag: 'a', id: 'PL1', snippet: { title: 'P1' }, contentDetails: { itemCount: 1 } },
+            {
+              kind: 'youtube#playlist',
+              etag: 'a',
+              id: 'PL1',
+              snippet: { title: 'P1' },
+              contentDetails: { itemCount: 1 },
+            },
           ],
         }),
       });
-      
+
       // Watch Later fetch succeeds
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 1, resultsPerPage: 50 },
           items: [
-            { kind: 'youtube#playlist', etag: 'wl', id: 'WL', snippet: { title: 'Watch Later' }, contentDetails: { itemCount: 25 } },
+            {
+              kind: 'youtube#playlist',
+              etag: 'wl',
+              id: 'WL',
+              snippet: { title: 'Watch Later' },
+              contentDetails: { itemCount: 25 },
+            },
           ],
         }),
       });
-      
+
       const playlists = await getPlaylists('test-token');
-      
+
       expect(playlists).toHaveLength(2);
       // Watch Later should be first
       expect(playlists[0].id).toBe('WL');
@@ -619,96 +707,120 @@ describe('Playlist Fetching', () => {
     });
 
     it('should call progress callback', async () => {
-      const { getPlaylists } = await import('./youtube');
       const onProgress = jest.fn();
-      
+
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 2, resultsPerPage: 50 },
           items: [
-            { kind: 'youtube#playlist', etag: 'a', id: 'PL1', snippet: { title: 'P1' }, contentDetails: { itemCount: 1 } },
-            { kind: 'youtube#playlist', etag: 'b', id: 'PL2', snippet: { title: 'P2' }, contentDetails: { itemCount: 2 } },
+            {
+              kind: 'youtube#playlist',
+              etag: 'a',
+              id: 'PL1',
+              snippet: { title: 'P1' },
+              contentDetails: { itemCount: 1 },
+            },
+            {
+              kind: 'youtube#playlist',
+              etag: 'b',
+              id: 'PL2',
+              snippet: { title: 'P2' },
+              contentDetails: { itemCount: 2 },
+            },
           ],
         }),
       });
-      
+
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({ items: [] }),
+        json: () => ({ items: [] }),
       });
-      
+
       await getPlaylists('test-token', { onProgress });
-      
+
       expect(onProgress).toHaveBeenCalledWith(2, 2);
     });
 
     it('should respect maxResults option', async () => {
-      const { getPlaylists } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 100, resultsPerPage: 50 },
           nextPageToken: 'nextpage',
           items: [
-            { kind: 'youtube#playlist', etag: 'a', id: 'PL1', snippet: { title: 'P1' }, contentDetails: { itemCount: 1 } },
-            { kind: 'youtube#playlist', etag: 'b', id: 'PL2', snippet: { title: 'P2' }, contentDetails: { itemCount: 2 } },
+            {
+              kind: 'youtube#playlist',
+              etag: 'a',
+              id: 'PL1',
+              snippet: { title: 'P1' },
+              contentDetails: { itemCount: 1 },
+            },
+            {
+              kind: 'youtube#playlist',
+              etag: 'b',
+              id: 'PL2',
+              snippet: { title: 'P2' },
+              contentDetails: { itemCount: 2 },
+            },
           ],
         }),
       });
-      
+
       // Watch Later fetch (still attempted even with maxResults)
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({ items: [] }),
+        json: () => ({ items: [] }),
       });
-      
+
       const playlists = await getPlaylists('test-token', { maxResults: 2 });
-      
+
       expect(playlists).toHaveLength(2);
       // Should stop pagination but still check Watch Later
       expect(mockFetch).toHaveBeenCalledTimes(2); // 1 page + Watch Later check
     });
 
     it('should handle Watch Later fetch failure gracefully', async () => {
-      const { getPlaylists } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistListResponse',
           pageInfo: { totalResults: 1, resultsPerPage: 50 },
           items: [
-            { kind: 'youtube#playlist', etag: 'a', id: 'PL1', snippet: { title: 'P1' }, contentDetails: { itemCount: 1 } },
+            {
+              kind: 'youtube#playlist',
+              etag: 'a',
+              id: 'PL1',
+              snippet: { title: 'P1' },
+              contentDetails: { itemCount: 1 },
+            },
           ],
         }),
       });
-      
+
       // Watch Later fetch fails
       mockFetch.mockRejectedValueOnce(new Error('Not found'));
-      
+
       const playlists = await getPlaylists('test-token');
-      
+
       // Should still return the regular playlists
       expect(playlists).toHaveLength(1);
       expect(playlists[0].id).toBe('PL1');
     });
   });
 });
-
 
 // ============================================
 // Video Retrieval Tests
@@ -729,88 +841,76 @@ describe('Video Retrieval', () => {
   });
 
   describe('parseIsoDuration', () => {
-    it('should parse hours, minutes, and seconds', async () => {
-      const { parseIsoDuration } = await import('./youtube');
+    it('should parse hours, minutes, and seconds', () => {
       expect(parseIsoDuration('PT1H2M3S')).toBe('1:02:03');
     });
 
-    it('should parse minutes and seconds only', async () => {
-      const { parseIsoDuration } = await import('./youtube');
+    it('should parse minutes and seconds only', () => {
       expect(parseIsoDuration('PT5M30S')).toBe('5:30');
     });
 
-    it('should parse seconds only', async () => {
-      const { parseIsoDuration } = await import('./youtube');
+    it('should parse seconds only', () => {
       expect(parseIsoDuration('PT45S')).toBe('0:45');
     });
 
-    it('should handle zero duration', async () => {
-      const { parseIsoDuration } = await import('./youtube');
+    it('should handle zero duration', () => {
       expect(parseIsoDuration('PT0S')).toBe('0:00');
     });
 
-    it('should return 0:00 for undefined', async () => {
-      const { parseIsoDuration } = await import('./youtube');
+    it('should return 0:00 for undefined', () => {
       expect(parseIsoDuration(undefined)).toBe('0:00');
     });
 
-    it('should return 0:00 for invalid format', async () => {
-      const { parseIsoDuration } = await import('./youtube');
+    it('should return 0:00 for invalid format', () => {
       expect(parseIsoDuration('invalid')).toBe('0:00');
     });
 
-    it('should pad minutes and seconds correctly', async () => {
-      const { parseIsoDuration } = await import('./youtube');
+    it('should pad minutes and seconds correctly', () => {
       expect(parseIsoDuration('PT1H5M5S')).toBe('1:05:05');
     });
   });
 
   describe('extractChaptersFromDescription', () => {
-    it('should extract chapters with MM:SS format', async () => {
-      const { extractChaptersFromDescription } = await import('./youtube');
+    it('should extract chapters with MM:SS format', () => {
       const description = `
 0:00 Introduction
 2:30 Main Topic
 5:45 Conclusion
       `;
       const chapters = extractChaptersFromDescription(description);
-      
+
       expect(chapters).toHaveLength(3);
       expect(chapters[0]).toEqual({ title: 'Introduction', startTime: 0 });
       expect(chapters[1]).toEqual({ title: 'Main Topic', startTime: 150 });
       expect(chapters[2]).toEqual({ title: 'Conclusion', startTime: 345 });
     });
 
-    it('should extract chapters with H:MM:SS format', async () => {
-      const { extractChaptersFromDescription } = await import('./youtube');
+    it('should extract chapters with H:MM:SS format', () => {
       const description = `
 0:00:00 Start
 1:30:00 Middle
 2:15:30 End
       `;
       const chapters = extractChaptersFromDescription(description);
-      
+
       expect(chapters).toHaveLength(3);
       expect(chapters[0]).toEqual({ title: 'Start', startTime: 0 });
       expect(chapters[1]).toEqual({ title: 'Middle', startTime: 5400 });
       expect(chapters[2]).toEqual({ title: 'End', startTime: 8130 });
     });
 
-    it('should return empty array for description without chapters', async () => {
-      const { extractChaptersFromDescription } = await import('./youtube');
+    it('should return empty array for description without chapters', () => {
       const description = 'This is a regular description without timestamps.';
       const chapters = extractChaptersFromDescription(description);
-      
+
       expect(chapters).toHaveLength(0);
     });
 
-    it('should return empty array for undefined description', async () => {
-      const { extractChaptersFromDescription } = await import('./youtube');
+    it('should return empty array for undefined description', () => {
       expect(extractChaptersFromDescription(undefined)).toHaveLength(0);
     });
 
-    it('should handle mixed content with chapters', async () => {
-      const { extractChaptersFromDescription } = await import('./youtube');
+    it('should handle mixed content with chapters', () => {
       const description = `
 Welcome to my video!
 
@@ -822,15 +922,13 @@ Chapters:
 Thanks for watching!
       `;
       const chapters = extractChaptersFromDescription(description);
-      
+
       expect(chapters).toHaveLength(3);
     });
   });
 
   describe('normalizeVideo', () => {
-    it('should normalize a video with full details', async () => {
-      const { normalizeVideo } = await import('./youtube');
-      
+    it('should normalize a video with full details', () => {
       const playlistItem = {
         kind: 'youtube#playlistItem',
         etag: 'abc',
@@ -848,7 +946,7 @@ Thanks for watching!
           videoPublishedAt: '2024-01-01T00:00:00Z',
         },
       };
-      
+
       const videoDetails = {
         kind: 'youtube#video',
         etag: 'def',
@@ -866,9 +964,9 @@ Thanks for watching!
           duration: 'PT5M30S',
         },
       };
-      
+
       const video = normalizeVideo(playlistItem, videoDetails);
-      
+
       expect(video.id).toBe('VIDEO123');
       expect(video.playlistItemId).toBe('PLI123');
       expect(video.title).toBe('Video Title'); // Trimmed
@@ -882,9 +980,7 @@ Thanks for watching!
       expect(video.chapters).toHaveLength(2);
     });
 
-    it('should fall back to playlist item data when video details missing', async () => {
-      const { normalizeVideo } = await import('./youtube');
-      
+    it('should fall back to playlist item data when video details missing', () => {
       const playlistItem = {
         kind: 'youtube#playlistItem',
         etag: 'abc',
@@ -901,9 +997,9 @@ Thanks for watching!
           videoPublishedAt: '2024-02-01T00:00:00Z',
         },
       };
-      
+
       const video = normalizeVideo(playlistItem, undefined);
-      
+
       expect(video.id).toBe('VIDEO456');
       expect(video.playlistItemId).toBe('PLI456');
       expect(video.title).toBe('Fallback Title');
@@ -915,9 +1011,7 @@ Thanks for watching!
       expect(video.channelName).toBe('Fallback Channel');
     });
 
-    it('should handle missing optional fields', async () => {
-      const { normalizeVideo } = await import('./youtube');
-      
+    it('should handle missing optional fields', () => {
       const playlistItem = {
         kind: 'youtube#playlistItem',
         etag: 'abc',
@@ -926,9 +1020,9 @@ Thanks for watching!
           videoId: 'VIDEO789',
         },
       };
-      
+
       const video = normalizeVideo(playlistItem, undefined);
-      
+
       expect(video.id).toBe('VIDEO789');
       expect(video.playlistItemId).toBe('PLI789');
       expect(video.title).toBe('');
@@ -941,14 +1035,12 @@ Thanks for watching!
 
   describe('getPlaylistVideos', () => {
     it('should fetch videos from a playlist', async () => {
-      const { getPlaylistVideos } = await import('./youtube');
-      
       // Mock playlistItems.list response
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistItemListResponse',
           pageInfo: { totalResults: 2, resultsPerPage: 50 },
           items: [
@@ -971,13 +1063,13 @@ Thanks for watching!
           ],
         }),
       });
-      
+
       // Mock videos.list response
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#videoListResponse',
           pageInfo: { totalResults: 2, resultsPerPage: 50 },
           items: [
@@ -985,22 +1077,30 @@ Thanks for watching!
               kind: 'youtube#video',
               etag: 'va',
               id: 'VID1',
-              snippet: { title: 'Full Video 1', tags: ['tag1'], categoryId: '22' },
+              snippet: {
+                title: 'Full Video 1',
+                tags: ['tag1'],
+                categoryId: '22',
+              },
               contentDetails: { duration: 'PT3M20S' },
             },
             {
               kind: 'youtube#video',
               etag: 'vb',
               id: 'VID2',
-              snippet: { title: 'Full Video 2', tags: ['tag2'], categoryId: '24' },
+              snippet: {
+                title: 'Full Video 2',
+                tags: ['tag2'],
+                categoryId: '24',
+              },
               contentDetails: { duration: 'PT10M0S' },
             },
           ],
         }),
       });
-      
+
       const videos = await getPlaylistVideos('test-token', 'PL123');
-      
+
       expect(videos).toHaveLength(2);
       expect(videos[0].id).toBe('VID1');
       expect(videos[0].title).toBe('Full Video 1');
@@ -1012,215 +1112,314 @@ Thanks for watching!
     });
 
     it('should handle pagination', async () => {
-      const { getPlaylistVideos } = await import('./youtube');
-      
       // First page of playlist items
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistItemListResponse',
           pageInfo: { totalResults: 3, resultsPerPage: 2 },
           nextPageToken: 'page2',
           items: [
-            { kind: 'youtube#playlistItem', etag: 'a', id: 'PLI1', contentDetails: { videoId: 'VID1' }, status: { privacyStatus: 'public' } },
-            { kind: 'youtube#playlistItem', etag: 'b', id: 'PLI2', contentDetails: { videoId: 'VID2' }, status: { privacyStatus: 'public' } },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'a',
+              id: 'PLI1',
+              contentDetails: { videoId: 'VID1' },
+              status: { privacyStatus: 'public' },
+            },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'b',
+              id: 'PLI2',
+              contentDetails: { videoId: 'VID2' },
+              status: { privacyStatus: 'public' },
+            },
           ],
         }),
       });
-      
+
       // Second page of playlist items
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistItemListResponse',
           pageInfo: { totalResults: 3, resultsPerPage: 2 },
           items: [
-            { kind: 'youtube#playlistItem', etag: 'c', id: 'PLI3', contentDetails: { videoId: 'VID3' }, status: { privacyStatus: 'public' } },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'c',
+              id: 'PLI3',
+              contentDetails: { videoId: 'VID3' },
+              status: { privacyStatus: 'public' },
+            },
           ],
         }),
       });
-      
+
       // Video details
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#videoListResponse',
           items: [
-            { kind: 'youtube#video', id: 'VID1', snippet: { title: 'V1' }, contentDetails: { duration: 'PT1M' } },
-            { kind: 'youtube#video', id: 'VID2', snippet: { title: 'V2' }, contentDetails: { duration: 'PT2M' } },
-            { kind: 'youtube#video', id: 'VID3', snippet: { title: 'V3' }, contentDetails: { duration: 'PT3M' } },
+            {
+              kind: 'youtube#video',
+              id: 'VID1',
+              snippet: { title: 'V1' },
+              contentDetails: { duration: 'PT1M' },
+            },
+            {
+              kind: 'youtube#video',
+              id: 'VID2',
+              snippet: { title: 'V2' },
+              contentDetails: { duration: 'PT2M' },
+            },
+            {
+              kind: 'youtube#video',
+              id: 'VID3',
+              snippet: { title: 'V3' },
+              contentDetails: { duration: 'PT3M' },
+            },
           ],
         }),
       });
-      
+
       const videos = await getPlaylistVideos('test-token', 'PL123');
-      
+
       expect(videos).toHaveLength(3);
       expect(mockFetch).toHaveBeenCalledTimes(3); // 2 pages + 1 video details
     });
 
     it('should skip private videos', async () => {
-      const { getPlaylistVideos } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistItemListResponse',
           pageInfo: { totalResults: 3, resultsPerPage: 50 },
           items: [
-            { kind: 'youtube#playlistItem', etag: 'a', id: 'PLI1', contentDetails: { videoId: 'VID1' }, status: { privacyStatus: 'public' } },
-            { kind: 'youtube#playlistItem', etag: 'b', id: 'PLI2', contentDetails: { videoId: 'VID2' }, status: { privacyStatus: 'private' } },
-            { kind: 'youtube#playlistItem', etag: 'c', id: 'PLI3', contentDetails: { videoId: 'VID3' }, status: { privacyStatus: 'public' } },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'a',
+              id: 'PLI1',
+              contentDetails: { videoId: 'VID1' },
+              status: { privacyStatus: 'public' },
+            },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'b',
+              id: 'PLI2',
+              contentDetails: { videoId: 'VID2' },
+              status: { privacyStatus: 'private' },
+            },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'c',
+              id: 'PLI3',
+              contentDetails: { videoId: 'VID3' },
+              status: { privacyStatus: 'public' },
+            },
           ],
         }),
       });
-      
+
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#videoListResponse',
           items: [
-            { kind: 'youtube#video', id: 'VID1', snippet: { title: 'V1' }, contentDetails: { duration: 'PT1M' } },
-            { kind: 'youtube#video', id: 'VID3', snippet: { title: 'V3' }, contentDetails: { duration: 'PT3M' } },
+            {
+              kind: 'youtube#video',
+              id: 'VID1',
+              snippet: { title: 'V1' },
+              contentDetails: { duration: 'PT1M' },
+            },
+            {
+              kind: 'youtube#video',
+              id: 'VID3',
+              snippet: { title: 'V3' },
+              contentDetails: { duration: 'PT3M' },
+            },
           ],
         }),
       });
-      
+
       const videos = await getPlaylistVideos('test-token', 'PL123');
-      
+
       expect(videos).toHaveLength(2);
-      expect(videos.map(v => v.id)).toEqual(['VID1', 'VID3']);
+      expect(videos.map((v) => v.id)).toEqual(['VID1', 'VID3']);
     });
 
     it('should call progress callback', async () => {
-      const { getPlaylistVideos } = await import('./youtube');
       const onProgress = jest.fn();
-      
+
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistItemListResponse',
           pageInfo: { totalResults: 2, resultsPerPage: 50 },
           items: [
-            { kind: 'youtube#playlistItem', etag: 'a', id: 'PLI1', contentDetails: { videoId: 'VID1' }, status: { privacyStatus: 'public' } },
-            { kind: 'youtube#playlistItem', etag: 'b', id: 'PLI2', contentDetails: { videoId: 'VID2' }, status: { privacyStatus: 'public' } },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'a',
+              id: 'PLI1',
+              contentDetails: { videoId: 'VID1' },
+              status: { privacyStatus: 'public' },
+            },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'b',
+              id: 'PLI2',
+              contentDetails: { videoId: 'VID2' },
+              status: { privacyStatus: 'public' },
+            },
           ],
         }),
       });
-      
+
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#videoListResponse',
           items: [
-            { kind: 'youtube#video', id: 'VID1', snippet: { title: 'V1' }, contentDetails: { duration: 'PT1M' } },
-            { kind: 'youtube#video', id: 'VID2', snippet: { title: 'V2' }, contentDetails: { duration: 'PT2M' } },
+            {
+              kind: 'youtube#video',
+              id: 'VID1',
+              snippet: { title: 'V1' },
+              contentDetails: { duration: 'PT1M' },
+            },
+            {
+              kind: 'youtube#video',
+              id: 'VID2',
+              snippet: { title: 'V2' },
+              contentDetails: { duration: 'PT2M' },
+            },
           ],
         }),
       });
-      
+
       await getPlaylistVideos('test-token', 'PL123', { onProgress });
-      
+
       // Progress should be called multiple times
       expect(onProgress).toHaveBeenCalled();
       // Final call should indicate completion
-      const lastCall = onProgress.mock.calls[onProgress.mock.calls.length - 1];
+      const lastCall = onProgress.mock.calls[
+        onProgress.mock.calls.length - 1
+      ] as [number, number];
       expect(lastCall[0]).toBe(lastCall[1]); // current === total
     });
 
     it('should respect maxResults option', async () => {
-      const { getPlaylistVideos } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistItemListResponse',
           pageInfo: { totalResults: 100, resultsPerPage: 50 },
           nextPageToken: 'nextpage',
           items: [
-            { kind: 'youtube#playlistItem', etag: 'a', id: 'PLI1', contentDetails: { videoId: 'VID1' }, status: { privacyStatus: 'public' } },
-            { kind: 'youtube#playlistItem', etag: 'b', id: 'PLI2', contentDetails: { videoId: 'VID2' }, status: { privacyStatus: 'public' } },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'a',
+              id: 'PLI1',
+              contentDetails: { videoId: 'VID1' },
+              status: { privacyStatus: 'public' },
+            },
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'b',
+              id: 'PLI2',
+              contentDetails: { videoId: 'VID2' },
+              status: { privacyStatus: 'public' },
+            },
           ],
         }),
       });
-      
+
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#videoListResponse',
           items: [
-            { kind: 'youtube#video', id: 'VID1', snippet: { title: 'V1' }, contentDetails: { duration: 'PT1M' } },
-            { kind: 'youtube#video', id: 'VID2', snippet: { title: 'V2' }, contentDetails: { duration: 'PT2M' } },
+            {
+              kind: 'youtube#video',
+              id: 'VID1',
+              snippet: { title: 'V1' },
+              contentDetails: { duration: 'PT1M' },
+            },
+            {
+              kind: 'youtube#video',
+              id: 'VID2',
+              snippet: { title: 'V2' },
+              contentDetails: { duration: 'PT2M' },
+            },
           ],
         }),
       });
-      
-      const videos = await getPlaylistVideos('test-token', 'PL123', { maxResults: 2 });
-      
+
+      const videos = await getPlaylistVideos('test-token', 'PL123', {
+        maxResults: 2,
+      });
+
       expect(videos).toHaveLength(2);
       // Should not fetch more pages
       expect(mockFetch).toHaveBeenCalledTimes(2); // 1 page + video details
     });
 
     it('should handle video details fetch failure gracefully', async () => {
-      const { getPlaylistVideos } = await import('./youtube');
-      
       // Suppress console.warn for this test
       const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-      
+
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistItemListResponse',
           pageInfo: { totalResults: 1, resultsPerPage: 50 },
           items: [
-            { 
-              kind: 'youtube#playlistItem', 
-              etag: 'a', 
-              id: 'PLI1', 
+            {
+              kind: 'youtube#playlistItem',
+              etag: 'a',
+              id: 'PLI1',
               snippet: { title: 'Fallback Title', channelTitle: 'Channel' },
-              contentDetails: { videoId: 'VID1' }, 
-              status: { privacyStatus: 'public' } 
+              contentDetails: { videoId: 'VID1' },
+              status: { privacyStatus: 'public' },
             },
           ],
         }),
       });
-      
+
       // Video details fetch fails
       mockFetch.mockRejectedValueOnce(new Error('API Error'));
-      
+
       const videos = await getPlaylistVideos('test-token', 'PL123');
-      
+
       // Should still return videos with playlist item data
       expect(videos).toHaveLength(1);
       expect(videos[0].id).toBe('VID1');
       expect(videos[0].title).toBe('Fallback Title');
-      
+
       warnSpy.mockRestore();
     });
   });
 });
-
 
 // ============================================
 // Video Metadata Extraction Tests
@@ -1229,48 +1428,44 @@ Thanks for watching!
 
 describe('Video Metadata Extraction', () => {
   describe('normalizeStringField', () => {
-    it('should return trimmed string for valid input', async () => {
-      const { normalizeStringField } = await import('./youtube');
+    it('should return trimmed string for valid input', () => {
       expect(normalizeStringField('  hello world  ')).toBe('hello world');
     });
 
-    it('should return empty string for non-string input', async () => {
-      const { normalizeStringField } = await import('./youtube');
+    it('should return empty string for non-string input', () => {
       expect(normalizeStringField(null)).toBe('');
       expect(normalizeStringField(undefined)).toBe('');
       expect(normalizeStringField(123)).toBe('');
       expect(normalizeStringField({})).toBe('');
     });
 
-    it('should preserve whitespace when trim is false', async () => {
-      const { normalizeStringField } = await import('./youtube');
+    it('should preserve whitespace when trim is false', () => {
       expect(normalizeStringField('  hello  ', false)).toBe('  hello  ');
     });
   });
 
   describe('normalizeStringArrayField', () => {
-    it('should filter and trim string arrays', async () => {
-      const { normalizeStringArrayField } = await import('./youtube');
-      expect(normalizeStringArrayField(['  tag1  ', 'tag2', '  ', ''])).toEqual(['tag1', 'tag2']);
+    it('should filter and trim string arrays', () => {
+      expect(normalizeStringArrayField(['  tag1  ', 'tag2', '  ', ''])).toEqual(
+        ['tag1', 'tag2'],
+      );
     });
 
-    it('should return empty array for non-array input', async () => {
-      const { normalizeStringArrayField } = await import('./youtube');
+    it('should return empty array for non-array input', () => {
       expect(normalizeStringArrayField(null)).toEqual([]);
       expect(normalizeStringArrayField(undefined)).toEqual([]);
       expect(normalizeStringArrayField('string')).toEqual([]);
     });
 
-    it('should filter out non-string elements', async () => {
-      const { normalizeStringArrayField } = await import('./youtube');
-      expect(normalizeStringArrayField(['valid', 123, null, 'also valid'])).toEqual(['valid', 'also valid']);
+    it('should filter out non-string elements', () => {
+      expect(
+        normalizeStringArrayField(['valid', 123, null, 'also valid']),
+      ).toEqual(['valid', 'also valid']);
     });
   });
 
   describe('extractVideoMetadata', () => {
-    it('should extract metadata from a complete video', async () => {
-      const { extractVideoMetadata } = await import('./youtube');
-      
+    it('should extract metadata from a complete video', () => {
       const video = {
         id: 'dQw4w9WgXcQ',
         playlistItemId: 'PLI123',
@@ -1288,9 +1483,9 @@ describe('Video Metadata Extraction', () => {
           { title: 'Main', startTime: 60 },
         ],
       };
-      
+
       const result = extractVideoMetadata(video, { logMissingFields: false });
-      
+
       expect(result.metadata.videoId).toBe('dQw4w9WgXcQ');
       expect(result.metadata.title).toBe('Test Video Title');
       expect(result.metadata.description).toBe('A test description');
@@ -1302,9 +1497,7 @@ describe('Video Metadata Extraction', () => {
       expect(result.restrictedFields).toHaveLength(0);
     });
 
-    it('should handle missing required fields', async () => {
-      const { extractVideoMetadata } = await import('./youtube');
-      
+    it('should handle missing required fields', () => {
       const video = {
         id: '',
         playlistItemId: 'PLI123',
@@ -1318,17 +1511,15 @@ describe('Video Metadata Extraction', () => {
         channelCategory: '',
         publishedAt: '',
       };
-      
+
       const result = extractVideoMetadata(video, { logMissingFields: false });
-      
+
       expect(result.missingFields).toContain('videoId');
       expect(result.missingFields).toContain('title');
       expect(result.missingFields).toContain('channelName');
     });
 
-    it('should handle video with captions', async () => {
-      const { extractVideoMetadata } = await import('./youtube');
-      
+    it('should handle video with captions', () => {
       const video = {
         id: 'VIDEO123',
         playlistItemId: 'PLI123',
@@ -1343,15 +1534,13 @@ describe('Video Metadata Extraction', () => {
         publishedAt: '',
         captions: 'This is the transcript text',
       };
-      
+
       const result = extractVideoMetadata(video, { logMissingFields: false });
-      
+
       expect(result.metadata.captions).toBe('This is the transcript text');
     });
 
-    it('should not include empty captions', async () => {
-      const { extractVideoMetadata } = await import('./youtube');
-      
+    it('should not include empty captions', () => {
       const video = {
         id: 'VIDEO123',
         playlistItemId: 'PLI123',
@@ -1366,20 +1555,18 @@ describe('Video Metadata Extraction', () => {
         publishedAt: '',
         captions: '   ',
       };
-      
+
       const result = extractVideoMetadata(video, { logMissingFields: false });
-      
+
       expect(result.metadata.captions).toBeUndefined();
     });
 
-    it('should use custom logger', async () => {
-      const { extractVideoMetadata } = await import('./youtube');
-      
+    it('should use custom logger', () => {
       const mockLogger = {
         warn: jest.fn(),
         info: jest.fn(),
       };
-      
+
       const video = {
         id: '',
         playlistItemId: 'PLI123',
@@ -1393,17 +1580,18 @@ describe('Video Metadata Extraction', () => {
         channelCategory: '',
         publishedAt: '',
       };
-      
-      extractVideoMetadata(video, { logger: mockLogger, logMissingFields: true });
-      
+
+      extractVideoMetadata(video, {
+        logger: mockLogger,
+        logMissingFields: true,
+      });
+
       expect(mockLogger.warn).toHaveBeenCalled();
     });
   });
 
   describe('extractVideoMetadataBatch', () => {
-    it('should extract metadata from multiple videos', async () => {
-      const { extractVideoMetadataBatch } = await import('./youtube');
-      
+    it('should extract metadata from multiple videos', () => {
       const videos = [
         {
           id: 'VID1',
@@ -1432,9 +1620,11 @@ describe('Video Metadata Extraction', () => {
           publishedAt: '',
         },
       ];
-      
-      const results = extractVideoMetadataBatch(videos, { logMissingFields: false });
-      
+
+      const results = extractVideoMetadataBatch(videos, {
+        logMissingFields: false,
+      });
+
       expect(results).toHaveLength(2);
       expect(results[0].metadata.videoId).toBe('VID1');
       expect(results[1].metadata.videoId).toBe('VID2');
@@ -1442,9 +1632,7 @@ describe('Video Metadata Extraction', () => {
   });
 
   describe('extractVideoMetadataSimple', () => {
-    it('should return just metadata objects', async () => {
-      const { extractVideoMetadataSimple } = await import('./youtube');
-      
+    it('should return just metadata objects', () => {
       const videos = [
         {
           id: 'VID1',
@@ -1460,9 +1648,11 @@ describe('Video Metadata Extraction', () => {
           publishedAt: '',
         },
       ];
-      
-      const metadata = extractVideoMetadataSimple(videos, { logMissingFields: false });
-      
+
+      const metadata = extractVideoMetadataSimple(videos, {
+        logMissingFields: false,
+      });
+
       expect(metadata).toHaveLength(1);
       expect(metadata[0].videoId).toBe('VID1');
       expect(metadata[0].title).toBe('Video 1');
@@ -1470,9 +1660,7 @@ describe('Video Metadata Extraction', () => {
   });
 
   describe('isValidVideoMetadata', () => {
-    it('should return true for valid metadata', async () => {
-      const { isValidVideoMetadata } = await import('./youtube');
-      
+    it('should return true for valid metadata', () => {
       const metadata = {
         videoId: 'dQw4w9WgXcQ',
         title: 'Test Video',
@@ -1481,13 +1669,11 @@ describe('Video Metadata Extraction', () => {
         channelName: 'Test Channel',
         channelCategory: 'Entertainment',
       };
-      
+
       expect(isValidVideoMetadata(metadata)).toBe(true);
     });
 
-    it('should return true for metadata with optional fields', async () => {
-      const { isValidVideoMetadata } = await import('./youtube');
-      
+    it('should return true for metadata with optional fields', () => {
       const metadata = {
         videoId: 'dQw4w9WgXcQ',
         title: 'Test Video',
@@ -1498,13 +1684,11 @@ describe('Video Metadata Extraction', () => {
         captions: 'Some captions',
         chapterTitles: ['Intro', 'Main'],
       };
-      
+
       expect(isValidVideoMetadata(metadata)).toBe(true);
     });
 
-    it('should return false for missing videoId', async () => {
-      const { isValidVideoMetadata } = await import('./youtube');
-      
+    it('should return false for missing videoId', () => {
       const metadata = {
         videoId: '',
         title: 'Test Video',
@@ -1513,13 +1697,11 @@ describe('Video Metadata Extraction', () => {
         channelName: 'Channel',
         channelCategory: '',
       };
-      
+
       expect(isValidVideoMetadata(metadata)).toBe(false);
     });
 
-    it('should return false for missing title', async () => {
-      const { isValidVideoMetadata } = await import('./youtube');
-      
+    it('should return false for missing title', () => {
       const metadata = {
         videoId: 'VID123',
         title: '',
@@ -1528,13 +1710,11 @@ describe('Video Metadata Extraction', () => {
         channelName: 'Channel',
         channelCategory: '',
       };
-      
+
       expect(isValidVideoMetadata(metadata)).toBe(false);
     });
 
-    it('should return false for invalid tags type', async () => {
-      const { isValidVideoMetadata } = await import('./youtube');
-      
+    it('should return false for invalid tags type', () => {
       const metadata = {
         videoId: 'VID123',
         title: 'Test',
@@ -1543,13 +1723,11 @@ describe('Video Metadata Extraction', () => {
         channelName: 'Channel',
         channelCategory: '',
       };
-      
+
       expect(isValidVideoMetadata(metadata)).toBe(false);
     });
 
-    it('should return false for invalid optional field types', async () => {
-      const { isValidVideoMetadata } = await import('./youtube');
-      
+    it('should return false for invalid optional field types', () => {
       const metadata = {
         videoId: 'VID123',
         title: 'Test',
@@ -1559,7 +1737,7 @@ describe('Video Metadata Extraction', () => {
         channelCategory: '',
         captions: 123 as unknown as string,
       };
-      
+
       expect(isValidVideoMetadata(metadata)).toBe(false);
     });
   });
@@ -1584,251 +1762,265 @@ describe('Caption and Chapter Retrieval', () => {
   });
 
   describe('hasCaptionsAvailable', () => {
-    it('should return true when caption field is "true"', async () => {
-      const { hasCaptionsAvailable } = await import('./youtube');
+    it('should return true when caption field is "true"', () => {
       expect(hasCaptionsAvailable('true')).toBe(true);
     });
 
-    it('should return false when caption field is "false"', async () => {
-      const { hasCaptionsAvailable } = await import('./youtube');
+    it('should return false when caption field is "false"', () => {
       expect(hasCaptionsAvailable('false')).toBe(false);
     });
 
-    it('should return false when caption field is undefined', async () => {
-      const { hasCaptionsAvailable } = await import('./youtube');
+    it('should return false when caption field is undefined', () => {
       expect(hasCaptionsAvailable(undefined)).toBe(false);
     });
 
-    it('should return false for other values', async () => {
-      const { hasCaptionsAvailable } = await import('./youtube');
+    it('should return false for other values', () => {
       expect(hasCaptionsAvailable('')).toBe(false);
       expect(hasCaptionsAvailable('yes')).toBe(false);
     });
   });
 
   describe('selectBestCaptionTrack', () => {
-    it('should prefer manual captions in preferred language', async () => {
-      const { selectBestCaptionTrack } = await import('./youtube');
-      
+    it('should prefer manual captions in preferred language', () => {
       const tracks = [
-        { id: '1', language: 'es', name: 'Spanish', isAutoGenerated: false, isCC: false },
-        { id: '2', language: 'en', name: 'English', isAutoGenerated: false, isCC: false },
-        { id: '3', language: 'en', name: 'English (auto)', isAutoGenerated: true, isCC: false },
+        {
+          id: '1',
+          language: 'es',
+          name: 'Spanish',
+          isAutoGenerated: false,
+          isCC: false,
+        },
+        {
+          id: '2',
+          language: 'en',
+          name: 'English',
+          isAutoGenerated: false,
+          isCC: false,
+        },
+        {
+          id: '3',
+          language: 'en',
+          name: 'English (auto)',
+          isAutoGenerated: true,
+          isCC: false,
+        },
       ];
-      
+
       const result = selectBestCaptionTrack(tracks, 'en');
       expect(result?.id).toBe('2');
     });
 
-    it('should fall back to manual captions in any language', async () => {
-      const { selectBestCaptionTrack } = await import('./youtube');
-      
+    it('should fall back to manual captions in any language', () => {
       const tracks = [
-        { id: '1', language: 'es', name: 'Spanish', isAutoGenerated: false, isCC: false },
-        { id: '2', language: 'en', name: 'English (auto)', isAutoGenerated: true, isCC: false },
+        {
+          id: '1',
+          language: 'es',
+          name: 'Spanish',
+          isAutoGenerated: false,
+          isCC: false,
+        },
+        {
+          id: '2',
+          language: 'en',
+          name: 'English (auto)',
+          isAutoGenerated: true,
+          isCC: false,
+        },
       ];
-      
+
       const result = selectBestCaptionTrack(tracks, 'en');
       expect(result?.id).toBe('1');
     });
 
-    it('should fall back to auto-generated in preferred language', async () => {
-      const { selectBestCaptionTrack } = await import('./youtube');
-      
+    it('should fall back to auto-generated in preferred language', () => {
       const tracks = [
-        { id: '1', language: 'es', name: 'Spanish (auto)', isAutoGenerated: true, isCC: false },
-        { id: '2', language: 'en', name: 'English (auto)', isAutoGenerated: true, isCC: false },
+        {
+          id: '1',
+          language: 'es',
+          name: 'Spanish (auto)',
+          isAutoGenerated: true,
+          isCC: false,
+        },
+        {
+          id: '2',
+          language: 'en',
+          name: 'English (auto)',
+          isAutoGenerated: true,
+          isCC: false,
+        },
       ];
-      
+
       const result = selectBestCaptionTrack(tracks, 'en');
       expect(result?.id).toBe('2');
     });
 
-    it('should fall back to any auto-generated track', async () => {
-      const { selectBestCaptionTrack } = await import('./youtube');
-      
+    it('should fall back to any auto-generated track', () => {
       const tracks = [
-        { id: '1', language: 'es', name: 'Spanish (auto)', isAutoGenerated: true, isCC: false },
+        {
+          id: '1',
+          language: 'es',
+          name: 'Spanish (auto)',
+          isAutoGenerated: true,
+          isCC: false,
+        },
       ];
-      
+
       const result = selectBestCaptionTrack(tracks, 'en');
       expect(result?.id).toBe('1');
     });
 
-    it('should return undefined for empty tracks', async () => {
-      const { selectBestCaptionTrack } = await import('./youtube');
+    it('should return undefined for empty tracks', () => {
       expect(selectBestCaptionTrack([], 'en')).toBeUndefined();
     });
   });
 
   describe('extractChaptersWithValidation', () => {
-    it('should extract valid chapters from description', async () => {
-      const { extractChaptersWithValidation } = await import('./youtube');
-      
+    it('should extract valid chapters from description', () => {
       const description = `
 0:00 Introduction
 2:30 Main Topic
 5:45 Conclusion
       `;
-      
+
       const chapters = extractChaptersWithValidation(description);
       expect(chapters).toHaveLength(3);
       expect(chapters[0]).toEqual({ title: 'Introduction', startTime: 0 });
     });
 
-    it('should return empty array if fewer than minChapters', async () => {
-      const { extractChaptersWithValidation } = await import('./youtube');
-      
+    it('should return empty array if fewer than minChapters', () => {
       const description = `
 0:00 Introduction
 2:30 Main Topic
       `;
-      
-      const chapters = extractChaptersWithValidation(description, { minChapters: 3 });
+
+      const chapters = extractChaptersWithValidation(description, {
+        minChapters: 3,
+      });
       expect(chapters).toHaveLength(0);
     });
 
-    it('should return empty array if first chapter does not start at 0:00', async () => {
-      const { extractChaptersWithValidation } = await import('./youtube');
-      
+    it('should return empty array if first chapter does not start at 0:00', () => {
       const description = `
 1:00 Introduction
 2:30 Main Topic
 5:45 Conclusion
       `;
-      
+
       const chapters = extractChaptersWithValidation(description);
       expect(chapters).toHaveLength(0);
     });
 
-    it('should allow chapters not starting at 0:00 when requireStartAtZero is false', async () => {
-      const { extractChaptersWithValidation } = await import('./youtube');
-      
+    it('should allow chapters not starting at 0:00 when requireStartAtZero is false', () => {
       const description = `
 1:00 Introduction
 2:30 Main Topic
 5:45 Conclusion
       `;
-      
-      const chapters = extractChaptersWithValidation(description, { requireStartAtZero: false });
+
+      const chapters = extractChaptersWithValidation(description, {
+        requireStartAtZero: false,
+      });
       expect(chapters).toHaveLength(3);
     });
 
-    it('should return empty array if chapters are not in chronological order', async () => {
-      const { extractChaptersWithValidation } = await import('./youtube');
-      
+    it('should return empty array if chapters are not in chronological order', () => {
       const description = `
 0:00 Introduction
 5:45 Conclusion
 2:30 Main Topic
       `;
-      
+
       const chapters = extractChaptersWithValidation(description);
       expect(chapters).toHaveLength(0);
     });
 
-    it('should return empty array for undefined description', async () => {
-      const { extractChaptersWithValidation } = await import('./youtube');
+    it('should return empty array for undefined description', () => {
       expect(extractChaptersWithValidation(undefined)).toHaveLength(0);
     });
   });
 
   describe('extractChapterTitles', () => {
-    it('should extract titles from chapters', async () => {
-      const { extractChapterTitles } = await import('./youtube');
-      
+    it('should extract titles from chapters', () => {
       const chapters = [
         { title: 'Introduction', startTime: 0 },
         { title: 'Main Topic', startTime: 150 },
         { title: 'Conclusion', startTime: 345 },
       ];
-      
+
       const titles = extractChapterTitles(chapters);
       expect(titles).toEqual(['Introduction', 'Main Topic', 'Conclusion']);
     });
 
-    it('should filter out empty titles', async () => {
-      const { extractChapterTitles } = await import('./youtube');
-      
+    it('should filter out empty titles', () => {
       const chapters = [
         { title: 'Introduction', startTime: 0 },
         { title: '', startTime: 150 },
         { title: '  ', startTime: 200 },
         { title: 'Conclusion', startTime: 345 },
       ];
-      
+
       const titles = extractChapterTitles(chapters);
       expect(titles).toEqual(['Introduction', 'Conclusion']);
     });
 
-    it('should return empty array for undefined chapters', async () => {
-      const { extractChapterTitles } = await import('./youtube');
+    it('should return empty array for undefined chapters', () => {
       expect(extractChapterTitles(undefined)).toEqual([]);
     });
 
-    it('should return empty array for empty chapters', async () => {
-      const { extractChapterTitles } = await import('./youtube');
+    it('should return empty array for empty chapters', () => {
       expect(extractChapterTitles([])).toEqual([]);
     });
   });
 
   describe('mergeChapterSources', () => {
-    it('should return description chapters when no API chapters', async () => {
-      const { mergeChapterSources } = await import('./youtube');
-      
+    it('should return description chapters when no API chapters', () => {
       const descChapters = [
         { title: 'Intro', startTime: 0 },
         { title: 'Main', startTime: 60 },
       ];
-      
+
       const result = mergeChapterSources(descChapters, undefined);
       expect(result).toEqual(descChapters);
     });
 
-    it('should return API chapters when no description chapters', async () => {
-      const { mergeChapterSources } = await import('./youtube');
-      
+    it('should return API chapters when no description chapters', () => {
       const apiChapters = [
         { title: 'API Intro', startTime: 0 },
         { title: 'API Main', startTime: 60 },
       ];
-      
+
       const result = mergeChapterSources([], apiChapters);
       expect(result).toEqual(apiChapters);
     });
 
-    it('should prefer API chapters when they have more entries', async () => {
-      const { mergeChapterSources } = await import('./youtube');
-      
+    it('should prefer API chapters when they have more entries', () => {
       const descChapters = [
         { title: 'Intro', startTime: 0 },
         { title: 'Main', startTime: 60 },
       ];
-      
+
       const apiChapters = [
         { title: 'API Intro', startTime: 0 },
         { title: 'API Main', startTime: 60 },
         { title: 'API End', startTime: 120 },
       ];
-      
+
       const result = mergeChapterSources(descChapters, apiChapters);
       expect(result).toEqual(apiChapters);
     });
 
-    it('should prefer description chapters when they have more entries', async () => {
-      const { mergeChapterSources } = await import('./youtube');
-      
+    it('should prefer description chapters when they have more entries', () => {
       const descChapters = [
         { title: 'Intro', startTime: 0 },
         { title: 'Main', startTime: 60 },
         { title: 'End', startTime: 120 },
       ];
-      
+
       const apiChapters = [
         { title: 'API Intro', startTime: 0 },
         { title: 'API Main', startTime: 60 },
       ];
-      
+
       const result = mergeChapterSources(descChapters, apiChapters);
       expect(result).toEqual(descChapters);
     });
@@ -1836,13 +2028,11 @@ describe('Caption and Chapter Retrieval', () => {
 
   describe('getVideoCaptionTracks', () => {
     it('should fetch caption tracks for a video', async () => {
-      const { getVideoCaptionTracks } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#captionListResponse',
           items: [
             {
@@ -1872,9 +2062,9 @@ describe('Caption and Chapter Retrieval', () => {
           ],
         }),
       });
-      
+
       const tracks = await getVideoCaptionTracks('test-token', 'VIDEO123');
-      
+
       expect(tracks).toHaveLength(2);
       expect(tracks[0]).toEqual({
         id: 'CAP1',
@@ -1893,34 +2083,30 @@ describe('Caption and Chapter Retrieval', () => {
     });
 
     it('should return empty array when no captions available', async () => {
-      const { getVideoCaptionTracks } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#captionListResponse',
           items: [],
         }),
       });
-      
+
       const tracks = await getVideoCaptionTracks('test-token', 'VIDEO123');
       expect(tracks).toHaveLength(0);
     });
 
     it('should return empty array on API error', async () => {
-      const { getVideoCaptionTracks } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 403,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           error: { message: 'Forbidden' },
         }),
       });
-      
+
       const tracks = await getVideoCaptionTracks('test-token', 'VIDEO123');
       expect(tracks).toHaveLength(0);
     });
@@ -1928,13 +2114,11 @@ describe('Caption and Chapter Retrieval', () => {
 
   describe('getVideoCaptionAndChapterInfo', () => {
     it('should return combined caption and chapter info', async () => {
-      const { getVideoCaptionAndChapterInfo } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#captionListResponse',
           items: [
             {
@@ -1949,44 +2133,46 @@ describe('Caption and Chapter Retrieval', () => {
           ],
         }),
       });
-      
+
       const description = `
 0:00 Introduction
 2:30 Main Topic
 5:45 Conclusion
       `;
-      
+
       const result = await getVideoCaptionAndChapterInfo(
         'test-token',
         'VIDEO123',
         description,
-        'true'
+        'true',
       );
-      
+
       expect(result.videoId).toBe('VIDEO123');
       expect(result.hasCaptions).toBe(true);
       expect(result.captionTracks).toHaveLength(1);
       expect(result.selectedCaptionTrack?.id).toBe('CAP1');
       expect(result.chapters).toHaveLength(3);
-      expect(result.chapterTitles).toEqual(['Introduction', 'Main Topic', 'Conclusion']);
+      expect(result.chapterTitles).toEqual([
+        'Introduction',
+        'Main Topic',
+        'Conclusion',
+      ]);
     });
 
     it('should skip caption fetch when captions not available', async () => {
-      const { getVideoCaptionAndChapterInfo } = await import('./youtube');
-      
       const description = `
 0:00 Introduction
 2:30 Main Topic
 5:45 Conclusion
       `;
-      
+
       const result = await getVideoCaptionAndChapterInfo(
         'test-token',
         'VIDEO123',
         description,
-        'false'
+        'false',
       );
-      
+
       expect(result.hasCaptions).toBe(false);
       expect(result.captionTracks).toHaveLength(0);
       expect(result.selectedCaptionTrack).toBeUndefined();
@@ -2015,13 +2201,11 @@ describe('Playlist Creation and Video Management', () => {
 
   describe('createPlaylist', () => {
     it('should create a new playlist', async () => {
-      const { createPlaylist } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlist',
           etag: 'abc123',
           id: 'NEW_PLAYLIST_ID',
@@ -2039,40 +2223,41 @@ describe('Playlist Creation and Video Management', () => {
           },
         }),
       });
-      
+
       const playlist = await createPlaylist('test-token', 'My New Playlist', {
         description: 'A test playlist',
         privacyStatus: 'private',
       });
-      
+
       expect(playlist.id).toBe('NEW_PLAYLIST_ID');
       expect(playlist.title).toBe('My New Playlist');
       expect(playlist.description).toBe('A test playlist');
       expect(playlist.videoCount).toBe(0);
       expect(playlist.isWatchLater).toBe(false);
-      
+
       // Verify the API was called correctly
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, options] = mockFetch.mock.calls[0];
+      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
       expect(url).toContain('/playlists');
       expect(url).toContain('part=snippet%2Cstatus');
       expect(options.method).toBe('POST');
-      
-      const body = JSON.parse(options.body);
+
+      const body = JSON.parse(options.body as string) as Record<
+        string,
+        Record<string, string>
+      >;
       expect(body.snippet.title).toBe('My New Playlist');
       expect(body.snippet.description).toBe('A test playlist');
       expect(body.status.privacyStatus).toBe('private');
     });
 
     it('should throw error for empty title', async () => {
-      const { createPlaylist } = await import('./youtube');
-      
       await expect(createPlaylist('test-token', '')).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
         userMessage: 'Please provide a title for the playlist.',
         retryable: false,
       });
-      
+
       await expect(createPlaylist('test-token', '   ')).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
         retryable: false,
@@ -2080,34 +2265,33 @@ describe('Playlist Creation and Video Management', () => {
     });
 
     it('should use default privacy status when not specified', async () => {
-      const { createPlaylist } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           id: 'NEW_PLAYLIST_ID',
           snippet: { title: 'Test' },
         }),
       });
-      
+
       await createPlaylist('test-token', 'Test');
-      
-      const [, options] = mockFetch.mock.calls[0];
-      const body = JSON.parse(options.body);
+
+      const [, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const body = JSON.parse(options.body as string) as Record<
+        string,
+        Record<string, string>
+      >;
       expect(body.status.privacyStatus).toBe('private');
     });
 
     it('should handle API errors', async () => {
-      const { createPlaylist } = await import('./youtube');
-      
       // 403 forbidden (not quota) is not retryable
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 403,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           error: {
             code: 403,
             message: 'Forbidden',
@@ -2115,7 +2299,7 @@ describe('Playlist Creation and Video Management', () => {
           },
         }),
       });
-      
+
       await expect(createPlaylist('test-token', 'Test')).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
         retryable: false,
@@ -2125,13 +2309,11 @@ describe('Playlist Creation and Video Management', () => {
 
   describe('addVideoToPlaylist', () => {
     it('should add a video to a playlist', async () => {
-      const { addVideoToPlaylist } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           kind: 'youtube#playlistItem',
           etag: 'abc123',
           id: 'PLAYLIST_ITEM_ID',
@@ -2145,48 +2327,58 @@ describe('Playlist Creation and Video Management', () => {
           },
         }),
       });
-      
-      const playlistItemId = await addVideoToPlaylist('test-token', 'PLAYLIST123', 'VIDEO123');
-      
+
+      const playlistItemId = await addVideoToPlaylist(
+        'test-token',
+        'PLAYLIST123',
+        'VIDEO123',
+      );
+
       expect(playlistItemId).toBe('PLAYLIST_ITEM_ID');
-      
+
       // Verify the API was called correctly
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, options] = mockFetch.mock.calls[0];
+      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
       expect(url).toContain('/playlistItems');
       expect(url).toContain('part=snippet');
       expect(options.method).toBe('POST');
-      
-      const body = JSON.parse(options.body);
+
+      const body = JSON.parse(options.body as string) as Record<
+        string,
+        Record<string, string>
+      >;
       expect(body.snippet.playlistId).toBe('PLAYLIST123');
       expect(body.snippet.resourceId.kind).toBe('youtube#video');
       expect(body.snippet.resourceId.videoId).toBe('VIDEO123');
     });
 
     it('should add video at specific position', async () => {
-      const { addVideoToPlaylist } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           id: 'PLAYLIST_ITEM_ID',
           snippet: { position: 5 },
         }),
       });
-      
-      await addVideoToPlaylist('test-token', 'PLAYLIST123', 'VIDEO123', { position: 5 });
-      
-      const [, options] = mockFetch.mock.calls[0];
-      const body = JSON.parse(options.body);
+
+      await addVideoToPlaylist('test-token', 'PLAYLIST123', 'VIDEO123', {
+        position: 5,
+      });
+
+      const [, options] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const body = JSON.parse(options.body as string) as Record<
+        string,
+        Record<string, unknown>
+      >;
       expect(body.snippet.position).toBe(5);
     });
 
     it('should throw error for empty playlist ID', async () => {
-      const { addVideoToPlaylist } = await import('./youtube');
-      
-      await expect(addVideoToPlaylist('test-token', '', 'VIDEO123')).rejects.toMatchObject({
+      await expect(
+        addVideoToPlaylist('test-token', '', 'VIDEO123'),
+      ).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
         userMessage: 'Please provide a valid playlist ID.',
         retryable: false,
@@ -2194,9 +2386,9 @@ describe('Playlist Creation and Video Management', () => {
     });
 
     it('should throw error for empty video ID', async () => {
-      const { addVideoToPlaylist } = await import('./youtube');
-      
-      await expect(addVideoToPlaylist('test-token', 'PLAYLIST123', '')).rejects.toMatchObject({
+      await expect(
+        addVideoToPlaylist('test-token', 'PLAYLIST123', ''),
+      ).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
         userMessage: 'Please provide a valid video ID.',
         retryable: false,
@@ -2204,22 +2396,22 @@ describe('Playlist Creation and Video Management', () => {
     });
 
     it('should handle non-retryable errors', async () => {
-      const { addVideoToPlaylist } = await import('./youtube');
-      
       // 404 is not retryable
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 404,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           error: {
             code: 404,
             message: 'Video not found',
           },
         }),
       });
-      
-      await expect(addVideoToPlaylist('test-token', 'PLAYLIST123', 'VIDEO123')).rejects.toMatchObject({
+
+      await expect(
+        addVideoToPlaylist('test-token', 'PLAYLIST123', 'VIDEO123'),
+      ).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
         retryable: false,
       });
@@ -2228,29 +2420,29 @@ describe('Playlist Creation and Video Management', () => {
 
   describe('removeVideoFromPlaylist', () => {
     it('should remove a video from a playlist', async () => {
-      const { removeVideoFromPlaylist } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 204,
         headers: new Headers(),
-        json: async () => ({}),
+        json: () => ({}),
       });
-      
-      await expect(removeVideoFromPlaylist('test-token', 'PLAYLIST_ITEM_ID')).resolves.toBeUndefined();
-      
+
+      await expect(
+        removeVideoFromPlaylist('test-token', 'PLAYLIST_ITEM_ID'),
+      ).resolves.toBeUndefined();
+
       // Verify the API was called correctly
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, options] = mockFetch.mock.calls[0];
+      const [url, options] = mockFetch.mock.calls[0] as [string, RequestInit];
       expect(url).toContain('/playlistItems');
       expect(url).toContain('id=PLAYLIST_ITEM_ID');
       expect(options.method).toBe('DELETE');
     });
 
     it('should throw error for empty playlist item ID', async () => {
-      const { removeVideoFromPlaylist } = await import('./youtube');
-      
-      await expect(removeVideoFromPlaylist('test-token', '')).rejects.toMatchObject({
+      await expect(
+        removeVideoFromPlaylist('test-token', ''),
+      ).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
         userMessage: 'Please provide a valid playlist item ID.',
         retryable: false,
@@ -2258,21 +2450,21 @@ describe('Playlist Creation and Video Management', () => {
     });
 
     it('should handle API errors', async () => {
-      const { removeVideoFromPlaylist } = await import('./youtube');
-      
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 404,
         headers: new Headers(),
-        json: async () => ({
+        json: () => ({
           error: {
             code: 404,
             message: 'Playlist item not found',
           },
         }),
       });
-      
-      await expect(removeVideoFromPlaylist('test-token', 'INVALID_ID')).rejects.toMatchObject({
+
+      await expect(
+        removeVideoFromPlaylist('test-token', 'INVALID_ID'),
+      ).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
       });
     });
@@ -2280,56 +2472,61 @@ describe('Playlist Creation and Video Management', () => {
 
   describe('addVideosToPlaylist', () => {
     it('should add multiple videos to a playlist', async () => {
-      const { addVideosToPlaylist } = await import('./youtube');
-      
       // Mock successful responses for each video
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
           headers: new Headers(),
-          json: async () => ({ id: 'ITEM1' }),
+          json: () => ({ id: 'ITEM1' }),
         })
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
           headers: new Headers(),
-          json: async () => ({ id: 'ITEM2' }),
+          json: () => ({ id: 'ITEM2' }),
         })
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
           headers: new Headers(),
-          json: async () => ({ id: 'ITEM3' }),
+          json: () => ({ id: 'ITEM3' }),
         });
-      
-      const results = await addVideosToPlaylist(
-        'test-token',
-        'PLAYLIST123',
-        ['VIDEO1', 'VIDEO2', 'VIDEO3']
-      );
-      
+
+      const results = await addVideosToPlaylist('test-token', 'PLAYLIST123', [
+        'VIDEO1',
+        'VIDEO2',
+        'VIDEO3',
+      ]);
+
       expect(results).toHaveLength(3);
-      expect(results[0]).toEqual({ videoId: 'VIDEO1', playlistItemId: 'ITEM1' });
-      expect(results[1]).toEqual({ videoId: 'VIDEO2', playlistItemId: 'ITEM2' });
-      expect(results[2]).toEqual({ videoId: 'VIDEO3', playlistItemId: 'ITEM3' });
+      expect(results[0]).toEqual({
+        videoId: 'VIDEO1',
+        playlistItemId: 'ITEM1',
+      });
+      expect(results[1]).toEqual({
+        videoId: 'VIDEO2',
+        playlistItemId: 'ITEM2',
+      });
+      expect(results[2]).toEqual({
+        videoId: 'VIDEO3',
+        playlistItemId: 'ITEM3',
+      });
     });
 
     it('should continue on individual failures and report errors', async () => {
-      const { addVideosToPlaylist } = await import('./youtube');
-      
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
           headers: new Headers(),
-          json: async () => ({ id: 'ITEM1' }),
+          json: () => ({ id: 'ITEM1' }),
         })
         .mockResolvedValueOnce({
           ok: false,
           status: 404,
           headers: new Headers(),
-          json: async () => ({
+          json: () => ({
             error: { message: 'Video not found' },
           }),
         })
@@ -2337,15 +2534,15 @@ describe('Playlist Creation and Video Management', () => {
           ok: true,
           status: 200,
           headers: new Headers(),
-          json: async () => ({ id: 'ITEM3' }),
+          json: () => ({ id: 'ITEM3' }),
         });
-      
-      const results = await addVideosToPlaylist(
-        'test-token',
-        'PLAYLIST123',
-        ['VIDEO1', 'VIDEO2', 'VIDEO3']
-      );
-      
+
+      const results = await addVideosToPlaylist('test-token', 'PLAYLIST123', [
+        'VIDEO1',
+        'VIDEO2',
+        'VIDEO3',
+      ]);
+
       expect(results).toHaveLength(3);
       expect(results[0].playlistItemId).toBe('ITEM1');
       expect(results[1].error).toBeDefined();
@@ -2353,24 +2550,22 @@ describe('Playlist Creation and Video Management', () => {
     });
 
     it('should call progress callback', async () => {
-      const { addVideosToPlaylist } = await import('./youtube');
-      
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
           headers: new Headers(),
-          json: async () => ({ id: 'ITEM1' }),
+          json: () => ({ id: 'ITEM1' }),
         })
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
           headers: new Headers(),
-          json: async () => ({ id: 'ITEM2' }),
+          json: () => ({ id: 'ITEM2' }),
         });
-      
+
       const progressCalls: Array<[number, number]> = [];
-      
+
       await addVideosToPlaylist(
         'test-token',
         'PLAYLIST123',
@@ -2379,9 +2574,9 @@ describe('Playlist Creation and Video Management', () => {
           onProgress: (current, total) => {
             progressCalls.push([current, total]);
           },
-        }
+        },
       );
-      
+
       expect(progressCalls).toEqual([
         [1, 2],
         [2, 2],
@@ -2391,47 +2586,43 @@ describe('Playlist Creation and Video Management', () => {
 
   describe('removeVideosFromPlaylist', () => {
     it('should remove multiple videos from a playlist', async () => {
-      const { removeVideosFromPlaylist } = await import('./youtube');
-      
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
           status: 204,
           headers: new Headers(),
-          json: async () => ({}),
+          json: () => ({}),
         })
         .mockResolvedValueOnce({
           ok: true,
           status: 204,
           headers: new Headers(),
-          json: async () => ({}),
+          json: () => ({}),
         });
-      
-      const results = await removeVideosFromPlaylist(
-        'test-token',
-        ['ITEM1', 'ITEM2']
-      );
-      
+
+      const results = await removeVideosFromPlaylist('test-token', [
+        'ITEM1',
+        'ITEM2',
+      ]);
+
       expect(results).toHaveLength(2);
       expect(results[0]).toEqual({ playlistItemId: 'ITEM1', success: true });
       expect(results[1]).toEqual({ playlistItemId: 'ITEM2', success: true });
     });
 
     it('should continue on individual failures and report errors', async () => {
-      const { removeVideosFromPlaylist } = await import('./youtube');
-      
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
           status: 204,
           headers: new Headers(),
-          json: async () => ({}),
+          json: () => ({}),
         })
         .mockResolvedValueOnce({
           ok: false,
           status: 404,
           headers: new Headers(),
-          json: async () => ({
+          json: () => ({
             error: { message: 'Item not found' },
           }),
         })
@@ -2439,14 +2630,15 @@ describe('Playlist Creation and Video Management', () => {
           ok: true,
           status: 204,
           headers: new Headers(),
-          json: async () => ({}),
+          json: () => ({}),
         });
-      
-      const results = await removeVideosFromPlaylist(
-        'test-token',
-        ['ITEM1', 'ITEM2', 'ITEM3']
-      );
-      
+
+      const results = await removeVideosFromPlaylist('test-token', [
+        'ITEM1',
+        'ITEM2',
+        'ITEM3',
+      ]);
+
       expect(results).toHaveLength(3);
       expect(results[0].success).toBe(true);
       expect(results[1].success).toBe(false);
@@ -2455,34 +2647,28 @@ describe('Playlist Creation and Video Management', () => {
     });
 
     it('should call progress callback', async () => {
-      const { removeVideosFromPlaylist } = await import('./youtube');
-      
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
           status: 204,
           headers: new Headers(),
-          json: async () => ({}),
+          json: () => ({}),
         })
         .mockResolvedValueOnce({
           ok: true,
           status: 204,
           headers: new Headers(),
-          json: async () => ({}),
+          json: () => ({}),
         });
-      
+
       const progressCalls: Array<[number, number]> = [];
-      
-      await removeVideosFromPlaylist(
-        'test-token',
-        ['ITEM1', 'ITEM2'],
-        {
-          onProgress: (current, total) => {
-            progressCalls.push([current, total]);
-          },
-        }
-      );
-      
+
+      await removeVideosFromPlaylist('test-token', ['ITEM1', 'ITEM2'], {
+        onProgress: (current, total) => {
+          progressCalls.push([current, total]);
+        },
+      });
+
       expect(progressCalls).toEqual([
         [1, 2],
         [2, 2],

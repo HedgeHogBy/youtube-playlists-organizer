@@ -7,8 +7,8 @@ import {
   analyzeVideosWithFailureHandling,
   mergeCategorizationResults,
 } from './analysis-failure-handler';
-import type { CategorizationResult, LLMProvider } from './types';
-import { videoMetadataArbitrary } from '@/test/arbitraries';
+import type { CategorizationResult, LLMProvider } from '../types';
+import { videoMetadataArbitrary } from '../test/arbitraries';
 
 describe('Analysis Failure Handler - Property Tests', () => {
   describe('Property 11: Analysis Failure Resilience', () => {
