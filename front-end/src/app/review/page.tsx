@@ -7,7 +7,7 @@ import { ReviewClient } from './ReviewClient';
 
 /**
  * Review page component (Server Component)
- * 
+ *
  * Requirements:
  * - 6.1: Display CategoryList with all suggested categories
  * - 6.2: Enable category editing (rename, merge, split)
@@ -18,7 +18,7 @@ import { ReviewClient } from './ReviewClient';
 export default async function ReviewPage() {
   // Check if user is authenticated
   const session = await auth();
-  
+
   // Redirect unauthenticated users to landing page
   if (!session?.user) {
     redirect('/');

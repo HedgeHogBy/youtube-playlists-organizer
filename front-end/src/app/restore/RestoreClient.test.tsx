@@ -83,19 +83,21 @@ describe('RestoreClient', () => {
 
   it('renders import section initially', () => {
     render(<RestoreClient />);
-    
+
     expect(screen.getByText('Restore Playlist')).toBeInTheDocument();
-    expect(screen.getByText('Import a backup file to restore your playlist')).toBeInTheDocument();
+    expect(
+      screen.getByText('Import a backup file to restore your playlist'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('snapshot-import')).toBeInTheDocument();
   });
 
   it('displays preview after valid snapshot import', async () => {
     const user = userEvent.setup();
     render(<RestoreClient />);
-    
+
     const importButton = screen.getByText('Import Valid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('restore-preview')).toBeInTheDocument();
       expect(screen.getByText('Snapshot: Test Playlist')).toBeInTheDocument();
@@ -106,10 +108,10 @@ describe('RestoreClient', () => {
   it('displays validation errors for invalid snapshot', async () => {
     const user = userEvent.setup();
     render(<RestoreClient />);
-    
+
     const importButton = screen.getByText('Import Invalid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Invalid Backup File')).toBeInTheDocument();
       expect(screen.getByText(/Invalid JSON format/)).toBeInTheDocument();
@@ -119,20 +121,20 @@ describe('RestoreClient', () => {
   it('allows customizing playlist title', async () => {
     const user = userEvent.setup();
     render(<RestoreClient />);
-    
+
     // Import snapshot
     const importButton = screen.getByText('Import Valid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('restore-preview')).toBeInTheDocument();
     });
-    
+
     // Find and update title input
     const titleInput = screen.getByLabelText('Playlist Title');
     await user.clear(titleInput);
     await user.type(titleInput, 'My Custom Title');
-    
+
     expect(titleInput).toHaveValue('My Custom Title');
   });
 
@@ -146,26 +148,26 @@ describe('RestoreClient', () => {
       failedVideos: [],
       preview: false,
     };
-    
+
     (global.fetch as any).mockResolvedValueOnce({
       ok: true,
       json: async () => mockResponse,
     });
-    
+
     render(<RestoreClient />);
-    
+
     // Import snapshot
     const importButton = screen.getByText('Import Valid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('restore-preview')).toBeInTheDocument();
     });
-    
+
     // Confirm restore
     const confirmButton = screen.getByText('Confirm Restore');
     await user.click(confirmButton);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Restoration Complete')).toBeInTheDocument();
       expect(screen.getByText(/1 video restored/)).toBeInTheDocument();
@@ -188,25 +190,25 @@ describe('RestoreClient', () => {
       ],
       preview: false,
     };
-    
+
     (global.fetch as any).mockResolvedValueOnce({
       ok: true,
       json: async () => mockResponse,
     });
-    
+
     render(<RestoreClient />);
-    
+
     // Import and restore
     const importButton = screen.getByText('Import Valid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('restore-preview')).toBeInTheDocument();
     });
-    
+
     const confirmButton = screen.getByText('Confirm Restore');
     await user.click(confirmButton);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Restoration Complete')).toBeInTheDocument();
       expect(screen.getByText('Failed Videos (1)')).toBeInTheDocument();
@@ -217,26 +219,26 @@ describe('RestoreClient', () => {
 
   it('handles restoration errors', async () => {
     const user = userEvent.setup();
-    
+
     (global.fetch as any).mockResolvedValueOnce({
       ok: false,
       json: async () => ({ message: 'Network error' }),
     });
-    
+
     render(<RestoreClient />);
-    
+
     // Import snapshot
     const importButton = screen.getByText('Import Valid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('restore-preview')).toBeInTheDocument();
     });
-    
+
     // Confirm restore
     const confirmButton = screen.getByText('Confirm Restore');
     await user.click(confirmButton);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Restoration Error')).toBeInTheDocument();
       expect(screen.getByText('Network error')).toBeInTheDocument();
@@ -246,19 +248,19 @@ describe('RestoreClient', () => {
   it('allows canceling preview', async () => {
     const user = userEvent.setup();
     render(<RestoreClient />);
-    
+
     // Import snapshot
     const importButton = screen.getByText('Import Valid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('restore-preview')).toBeInTheDocument();
     });
-    
+
     // Cancel
     const cancelButton = screen.getByText('Cancel');
     await user.click(cancelButton);
-    
+
     await waitFor(() => {
       expect(screen.queryByTestId('restore-preview')).not.toBeInTheDocument();
       expect(screen.getByTestId('snapshot-import')).toBeInTheDocument();
@@ -275,35 +277,37 @@ describe('RestoreClient', () => {
       failedVideos: [],
       preview: false,
     };
-    
+
     (global.fetch as any).mockResolvedValueOnce({
       ok: true,
       json: async () => mockResponse,
     });
-    
+
     render(<RestoreClient />);
-    
+
     // Import and restore
     const importButton = screen.getByText('Import Valid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('restore-preview')).toBeInTheDocument();
     });
-    
+
     const confirmButton = screen.getByText('Confirm Restore');
     await user.click(confirmButton);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Restoration Complete')).toBeInTheDocument();
     });
-    
+
     // Start new restoration
     const startNewButton = screen.getByText('Restore Another Playlist');
     await user.click(startNewButton);
-    
+
     await waitFor(() => {
-      expect(screen.queryByText('Restoration Complete')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Restoration Complete'),
+      ).not.toBeInTheDocument();
       expect(screen.getByTestId('snapshot-import')).toBeInTheDocument();
     });
   });
@@ -322,26 +326,26 @@ describe('RestoreClient', () => {
       }),
     });
     global.fetch = mockFetch;
-    
+
     render(<RestoreClient />);
-    
+
     // Import snapshot
     const importButton = screen.getByText('Import Valid Snapshot');
     await user.click(importButton);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('restore-preview')).toBeInTheDocument();
     });
-    
+
     // Update title
     const titleInput = screen.getByLabelText('Playlist Title');
     await user.clear(titleInput);
     await user.type(titleInput, 'Custom Title');
-    
+
     // Confirm restore
     const confirmButton = screen.getByText('Confirm Restore');
     await user.click(confirmButton);
-    
+
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
         '/api/backup/restore',
@@ -349,7 +353,7 @@ describe('RestoreClient', () => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: expect.stringContaining('Custom Title'),
-        })
+        }),
       );
     });
   });

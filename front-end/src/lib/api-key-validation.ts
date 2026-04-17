@@ -33,13 +33,13 @@ const API_KEY_PATTERNS: Record<LLMProvider, RegExp> = {
   // OpenAI keys start with "sk-" followed by alphanumeric characters
   // Modern keys can be "sk-proj-" or "sk-" followed by 48+ chars
   openai: /^sk-(?:proj-)?[a-zA-Z0-9]{32,}$/,
-  
+
   // Google API keys are typically 39 characters, alphanumeric with underscores
   google: /^AIza[a-zA-Z0-9_-]{35}$/,
-  
+
   // Anthropic keys start with "sk-ant-" followed by alphanumeric characters
   anthropic: /^sk-ant-[a-zA-Z0-9-]{32,}$/,
-  
+
   // Groq keys start with "gsk_" followed by alphanumeric characters
   groq: /^gsk_[a-zA-Z0-9]{32,}$/,
 };
@@ -48,25 +48,27 @@ const API_KEY_PATTERNS: Record<LLMProvider, RegExp> = {
  * Human-readable descriptions of expected key formats
  */
 const API_KEY_FORMAT_DESCRIPTIONS: Record<LLMProvider, string> = {
-  openai: 'OpenAI keys should start with "sk-" or "sk-proj-" followed by alphanumeric characters',
+  openai:
+    'OpenAI keys should start with "sk-" or "sk-proj-" followed by alphanumeric characters',
   google: 'Google API keys should start with "AIza" followed by 35 characters',
-  anthropic: 'Anthropic keys should start with "sk-ant-" followed by alphanumeric characters',
+  anthropic:
+    'Anthropic keys should start with "sk-ant-" followed by alphanumeric characters',
   groq: 'Groq keys should start with "gsk_" followed by alphanumeric characters',
 };
 
 /**
  * Validates the format of an API key for a specific provider.
  * Does not make network requests - only validates the key structure.
- * 
+ *
  * Requirements: 4.3 - Validate the key format
- * 
+ *
  * @param apiKey - The API key to validate
  * @param provider - The LLM provider to validate against
  * @returns Validation result with valid flag and optional error message
  */
 export function validateApiKeyFormat(
   apiKey: string,
-  provider: LLMProvider
+  provider: LLMProvider,
 ): ApiKeyFormatValidation {
   // Check for empty or whitespace-only keys
   if (!apiKey || apiKey.trim().length === 0) {
@@ -105,7 +107,7 @@ export function validateApiKeyFormat(
 /**
  * Detects the provider from an API key based on its format.
  * Returns null if the key doesn't match any known provider format.
- * 
+ *
  * @param apiKey - The API key to detect provider for
  * @returns The detected provider or null
  */
@@ -128,11 +130,13 @@ export function detectProviderFromKey(apiKey: string): LLMProvider | null {
 /**
  * Validates an API key format by auto-detecting the provider.
  * Useful when the user hasn't explicitly selected a provider.
- * 
+ *
  * @param apiKey - The API key to validate
  * @returns Validation result with detected provider
  */
-export function validateApiKeyFormatAutoDetect(apiKey: string): ApiKeyFormatValidation {
+export function validateApiKeyFormatAutoDetect(
+  apiKey: string,
+): ApiKeyFormatValidation {
   if (!apiKey || apiKey.trim().length === 0) {
     return {
       valid: false,
@@ -153,7 +157,8 @@ export function validateApiKeyFormatAutoDetect(apiKey: string): ApiKeyFormatVali
   return {
     valid: false,
     provider: null,
-    error: 'API key format not recognized. Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)',
+    error:
+      'API key format not recognized. Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)',
   };
 }
 
@@ -170,7 +175,6 @@ export function getSupportedProviders(): LLMProvider[] {
 export function getApiKeyFormatDescription(provider: LLMProvider): string {
   return API_KEY_FORMAT_DESCRIPTIONS[provider] || 'Unknown provider';
 }
-
 
 // ============================================
 // Connectivity Testing
@@ -190,16 +194,16 @@ const API_TEST_ENDPOINTS: Record<LLMProvider, string> = {
 /**
  * Tests connectivity to an LLM provider using the provided API key.
  * Makes a lightweight API request to verify the key is valid and has access.
- * 
+ *
  * Requirements: 4.4 - Test connectivity before proceeding
- * 
+ *
  * @param apiKey - The API key to test
  * @param provider - The LLM provider to test against
  * @returns Connectivity test result
  */
 export async function testApiKeyConnectivity(
   apiKey: string,
-  provider: LLMProvider
+  provider: LLMProvider,
 ): Promise<ApiKeyConnectivityResult> {
   // First validate the format
   const formatValidation = validateApiKeyFormat(apiKey, provider);
@@ -223,10 +227,15 @@ export async function testApiKeyConnectivity(
   }
 
   try {
-    const response = await makeProviderTestRequest(trimmedKey, provider, endpoint);
+    const response = await makeProviderTestRequest(
+      trimmedKey,
+      provider,
+      endpoint,
+    );
     return response;
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    const errorMessage =
+      error instanceof Error ? error.message : 'Unknown error occurred';
     return {
       valid: false,
       provider,
@@ -242,7 +251,7 @@ export async function testApiKeyConnectivity(
 async function makeProviderTestRequest(
   apiKey: string,
   provider: LLMProvider,
-  endpoint: string
+  endpoint: string,
 ): Promise<ApiKeyConnectivityResult> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -308,7 +317,7 @@ async function makeProviderTestRequest(
 
   // Handle specific error codes
   const status = response.status;
-  
+
   if (status === 401 || status === 403) {
     return {
       valid: false,
@@ -367,12 +376,12 @@ async function makeProviderTestRequest(
 /**
  * Tests connectivity with auto-detected provider.
  * Useful when the user hasn't explicitly selected a provider.
- * 
+ *
  * @param apiKey - The API key to test
  * @returns Connectivity test result with detected provider
  */
 export async function testApiKeyConnectivityAutoDetect(
-  apiKey: string
+  apiKey: string,
 ): Promise<ApiKeyConnectivityResult> {
   const provider = detectProviderFromKey(apiKey);
 
@@ -390,16 +399,16 @@ export async function testApiKeyConnectivityAutoDetect(
 /**
  * Validates and tests an API key in one operation.
  * First validates format, then tests connectivity if format is valid.
- * 
+ *
  * Requirements: 4.3, 4.4 - Validate format and test connectivity
- * 
+ *
  * @param apiKey - The API key to validate and test
  * @param provider - Optional provider (auto-detected if not provided)
  * @returns Combined validation and connectivity result
  */
 export async function validateAndTestApiKey(
   apiKey: string,
-  provider?: LLMProvider
+  provider?: LLMProvider,
 ): Promise<ApiKeyConnectivityResult> {
   // Auto-detect provider if not provided
   const detectedProvider = provider || detectProviderFromKey(apiKey);
@@ -408,7 +417,8 @@ export async function validateAndTestApiKey(
     return {
       valid: false,
       provider: 'openai', // Default for error reporting
-      error: 'API key format not recognized. Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)',
+      error:
+        'API key format not recognized. Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)',
     };
   }
 

@@ -13,7 +13,8 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
         },
       ]),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_SECRET || 'super-secret-default-key-change-me',
+      secretOrKey:
+        process.env.JWT_SECRET || 'super-secret-default-key-change-me',
     });
   }
 

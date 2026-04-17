@@ -81,10 +81,15 @@ export class ErrorBoundary extends Component<Props, State> {
                   </details>
                 )}
                 <div className="flex gap-3">
-                  {retryable ? <Button onClick={this.reset} className="flex items-center gap-2">
+                  {retryable ? (
+                    <Button
+                      onClick={this.reset}
+                      className="flex items-center gap-2"
+                    >
                       <RefreshCw className="w-4 h-4" />
                       Try Again
-                    </Button> : null}
+                    </Button>
+                  ) : null}
                   <Button
                     variant="outline"
                     onClick={() => (window.location.href = '/')}

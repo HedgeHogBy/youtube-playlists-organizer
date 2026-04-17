@@ -5,7 +5,11 @@
 
 import { AlertCircle, RefreshCw, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { normalizeError, isRetryableError, getRetryDelay } from '@/lib/error-utils';
+import {
+  normalizeError,
+  isRetryableError,
+  getRetryDelay,
+} from '@/lib/error-utils';
 import { useEffect, useState } from 'react';
 
 interface ErrorMessageProps {
@@ -18,7 +22,12 @@ interface ErrorMessageProps {
 /**
  * Inline error message component with retry functionality
  */
-export function ErrorMessage({ error, onRetry, onDismiss, className = '' }: ErrorMessageProps) {
+export function ErrorMessage({
+  error,
+  onRetry,
+  onDismiss,
+  className = '',
+}: ErrorMessageProps) {
   const appError = normalizeError(error);
   const retryable = isRetryableError(error);
   const retryDelay = getRetryDelay(error);
@@ -41,12 +50,15 @@ export function ErrorMessage({ error, onRetry, onDismiss, className = '' }: Erro
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-red-900 mb-1">Error</p>
           <p className="text-sm text-red-700">{appError.userMessage}</p>
-          {retryDelay && countdown && countdown > 0 ? <p className="text-xs text-red-600 mt-2">
+          {retryDelay && countdown && countdown > 0 ? (
+            <p className="text-xs text-red-600 mt-2">
               Retry available in {countdown} seconds...
-            </p> : null}
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          {retryable && onRetry ? <Button
+          {retryable && onRetry ? (
+            <Button
               size="sm"
               variant="outline"
               onClick={onRetry}
@@ -55,14 +67,17 @@ export function ErrorMessage({ error, onRetry, onDismiss, className = '' }: Erro
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Retry
-            </Button> : null}
-          {onDismiss ? <button
+            </Button>
+          ) : null}
+          {onDismiss ? (
+            <button
               onClick={onDismiss}
               className="text-red-400 hover:text-red-600 transition-colors"
               aria-label="Dismiss error"
             >
               <XCircle className="w-4 h-4" />
-            </button> : null}
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

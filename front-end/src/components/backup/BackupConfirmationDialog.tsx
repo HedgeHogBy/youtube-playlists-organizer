@@ -70,7 +70,9 @@ export function BackupConfirmationDialog({
               <p>
                 You are about to remove{' '}
                 {videoCount !== undefined ? (
-                  <strong>{videoCount} video{videoCount !== 1 ? 's' : ''}</strong>
+                  <strong>
+                    {videoCount} video{videoCount !== 1 ? 's' : ''}
+                  </strong>
                 ) : (
                   'videos'
                 )}{' '}
@@ -80,8 +82,8 @@ export function BackupConfirmationDialog({
                 This action cannot be undone without a backup.
               </p>
               <p>
-                Please confirm that you have downloaded a backup of this playlist
-                before proceeding.
+                Please confirm that you have downloaded a backup of this
+                playlist before proceeding.
               </p>
             </div>
           </DialogDescription>
@@ -103,11 +105,7 @@ export function BackupConfirmationDialog({
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            variant="outline"
-            onClick={handleCancel}
-            disabled={loading}
-          >
+          <Button variant="outline" onClick={handleCancel} disabled={loading}>
             Cancel
           </Button>
           <Button

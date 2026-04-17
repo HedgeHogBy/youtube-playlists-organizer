@@ -1,7 +1,7 @@
 import type { Video, VideoMetadata } from './types';
 
 export function extractVideoMetadataSimple(videos: Video[]): VideoMetadata[] {
-  return videos.map(video => ({
+  return videos.map((video) => ({
     videoId: video.id || '',
     title: video.title || '',
     description: video.description || '',
@@ -11,10 +11,10 @@ export function extractVideoMetadataSimple(videos: Video[]): VideoMetadata[] {
   }));
 }
 
-export function extractVideoMetadata(video: Video, options?: any) {
+export function extractVideoMetadata(video: Video, _options?: unknown) {
   return {
     metadata: extractVideoMetadataSimple([video])[0],
     missingFields: [],
-    restrictedFields: []
+    restrictedFields: [],
   };
 }

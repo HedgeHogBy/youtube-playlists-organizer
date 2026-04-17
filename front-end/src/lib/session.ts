@@ -1,7 +1,7 @@
 /**
  * Session management utilities
  * Requirements: 9.4
- * 
+ *
  * - Track session activity
  * - Handle session expiration gracefully
  * - Provide session status checks
@@ -13,10 +13,10 @@ import type { YouTubeSession } from '@/lib/next-auth';
 /**
  * Session status types
  */
-export type SessionStatus = 
-  | 'active'           // Session is valid and active
-  | 'expired'          // Session has expired
-  | 'refresh_error'    // Token refresh failed
+export type SessionStatus =
+  | 'active' // Session is valid and active
+  | 'expired' // Session has expired
+  | 'refresh_error' // Token refresh failed
   | 'unauthenticated'; // No session exists
 
 /**
@@ -31,12 +31,12 @@ export interface SessionInfo {
 /**
  * Check the current session status
  * Requirement 9.4: Handle session expiration gracefully
- * 
+ *
  * @returns Session information including status and session object
  */
 export async function getSessionStatus(): Promise<SessionInfo> {
   try {
-    const session = await auth() as YouTubeSession | null;
+    const session = (await auth()) as YouTubeSession | null;
 
     // No session exists
     if (!session?.user) {
@@ -82,7 +82,7 @@ export async function getSessionStatus(): Promise<SessionInfo> {
 
 /**
  * Check if the session is valid and active
- * 
+ *
  * @returns True if session is active, false otherwise
  */
 export async function isSessionActive(): Promise<boolean> {
@@ -93,16 +93,16 @@ export async function isSessionActive(): Promise<boolean> {
 /**
  * Get the access token from the current session
  * Returns null if session is invalid or token is missing
- * 
+ *
  * @returns Access token or null
  */
 export async function getAccessToken(): Promise<string | null> {
   const { status, session } = await getSessionStatus();
-  
+
   if (status !== 'active' || !session?.accessToken) {
     return null;
   }
-  
+
   return session.accessToken;
 }
 
@@ -198,7 +198,7 @@ export class SessionActivityTracker {
  */
 export function createSessionChecker(
   onSessionExpired: () => void,
-  checkInterval = 5 * 60 * 1000 // Check every 5 minutes
+  checkInterval = 5 * 60 * 1000, // Check every 5 minutes
 ): () => void {
   let intervalId: NodeJS.Timeout;
 
@@ -206,7 +206,7 @@ export function createSessionChecker(
     intervalId = setInterval(async () => {
       try {
         const response = await fetch('/api/auth/session');
-        
+
         if (!response.ok || response.status === 401) {
           onSessionExpired();
         }

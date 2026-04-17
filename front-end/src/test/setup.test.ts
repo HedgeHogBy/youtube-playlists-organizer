@@ -1,6 +1,6 @@
 /**
  * Test framework setup verification
- * 
+ *
  * This test file verifies that:
  * 1. Vitest is properly configured with TypeScript
  * 2. fast-check is working for property-based testing
@@ -38,7 +38,7 @@ describe('fast-check Integration', () => {
       fc.property(fc.integer(), fc.integer(), (a, b) => {
         return a + b === b + a; // Commutativity
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
@@ -47,7 +47,7 @@ describe('fast-check Integration', () => {
       fc.property(fc.string(), (s) => {
         return s.length >= 0;
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 });
@@ -59,7 +59,7 @@ describe('Custom Arbitraries', () => {
         // YouTube video IDs are 11 characters
         return videoId.length === 11 && /^[a-zA-Z0-9_-]+$/.test(videoId);
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
@@ -74,7 +74,7 @@ describe('Custom Arbitraries', () => {
           typeof metadata.channelName === 'string'
         );
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
@@ -90,7 +90,7 @@ describe('Custom Arbitraries', () => {
           typeof playlist.isWatchLater === 'boolean'
         );
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
@@ -107,7 +107,7 @@ describe('Custom Arbitraries', () => {
           category.confidence <= 1
         );
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
@@ -123,7 +123,7 @@ describe('Custom Arbitraries', () => {
           snapshot.contentHash.length === 64
         );
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
@@ -140,7 +140,7 @@ describe('Custom Arbitraries', () => {
           typeof cache.expiresAt === 'string'
         );
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
@@ -149,14 +149,16 @@ describe('Custom Arbitraries', () => {
       fc.property(executionStateArbitrary, (state) => {
         return (
           typeof state.executionId === 'string' &&
-          ['in_progress', 'paused', 'completed', 'failed'].includes(state.status) &&
+          ['in_progress', 'paused', 'completed', 'failed'].includes(
+            state.status,
+          ) &&
           Array.isArray(state.completedOperations) &&
           Array.isArray(state.pendingOperations) &&
           typeof state.lastSuccessfulIndex === 'number' &&
           state.lastSuccessfulIndex >= 0
         );
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
@@ -165,7 +167,7 @@ describe('Custom Arbitraries', () => {
       fc.property(openAiApiKeyArbitrary, (apiKey) => {
         return apiKey.startsWith('sk-') && apiKey.length >= 48;
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 });

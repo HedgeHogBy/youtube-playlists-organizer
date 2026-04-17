@@ -7,7 +7,7 @@ import { VideosClient } from './VideosClient';
 
 /**
  * Videos page component (Server Component)
- * 
+ *
  * Requirements:
  * - 2.5: Fetch and display videos from selected playlist
  * - 2.7: Display video preview grid with thumbnails, titles, and duration overlays
@@ -19,7 +19,7 @@ import { VideosClient } from './VideosClient';
 export default async function VideosPage() {
   // Check if user is authenticated
   const session = await auth();
-  
+
   // Redirect unauthenticated users to landing page
   if (!session?.user) {
     redirect('/');

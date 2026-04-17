@@ -18,7 +18,7 @@ import type { Video } from '@/lib/types';
 
 /**
  * VideosClient component
- * 
+ *
  * Handles:
  * - Fetching videos from selected playlist
  * - Displaying progress during video retrieval
@@ -48,7 +48,7 @@ export function VideosClient() {
   // Get selected playlist
   const selectedPlaylist = React.useMemo(
     () => playlists.find((p) => p.id === selectedPlaylistId) ?? null,
-    [playlists, selectedPlaylistId]
+    [playlists, selectedPlaylistId],
   );
 
   // Redirect if no playlist selected
@@ -102,13 +102,13 @@ export function VideosClient() {
           headers: {
             'Content-Type': 'application/json',
           },
-        }
+        },
       );
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(
-          errorData.error || `Failed to fetch videos: ${response.statusText}`
+          errorData.error || `Failed to fetch videos: ${response.statusText}`,
         );
       }
 
@@ -360,10 +360,7 @@ export function VideosClient() {
 
       {/* Actions */}
       <div className="flex justify-between items-center">
-        <Button
-          onClick={() => router.push('/dashboard')}
-          variant="outline"
-        >
+        <Button onClick={() => router.push('/dashboard')} variant="outline">
           Back
         </Button>
         <Button onClick={handleContinue} variant="default" size="lg">

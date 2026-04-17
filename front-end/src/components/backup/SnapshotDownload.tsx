@@ -36,7 +36,10 @@ export interface SnapshotDownloadProps {
  * Generates a filename for the snapshot download
  * Format: playlist-title_YYYY-MM-DD.json
  */
-function generateFilename(snapshot: PlaylistSnapshot, customFilename?: string): string {
+function generateFilename(
+  snapshot: PlaylistSnapshot,
+  customFilename?: string,
+): string {
   if (customFilename) {
     return `${customFilename}.json`;
   }
@@ -114,12 +117,21 @@ export function SnapshotDownload({
 
       onDownloadComplete?.();
     } catch (error) {
-      const err = error instanceof Error ? error : new Error('Failed to download snapshot');
+      const err =
+        error instanceof Error
+          ? error
+          : new Error('Failed to download snapshot');
       onDownloadError?.(err);
     } finally {
       setIsDownloading(false);
     }
-  }, [snapshot, filename, onDownloadStart, onDownloadComplete, onDownloadError]);
+  }, [
+    snapshot,
+    filename,
+    onDownloadStart,
+    onDownloadComplete,
+    onDownloadError,
+  ]);
 
   const isDisabled = disabled || !snapshot || isDownloading;
 
@@ -130,7 +142,11 @@ export function SnapshotDownload({
       disabled={isDisabled}
       onClick={handleDownload}
       className={cn('gap-2', className)}
-      aria-label={snapshot ? `Download backup for ${snapshot.playlistTitle}` : 'Download backup'}
+      aria-label={
+        snapshot
+          ? `Download backup for ${snapshot.playlistTitle}`
+          : 'Download backup'
+      }
     >
       <DownloadIcon className="h-4 w-4" />
       {children ?? (isDownloading ? 'Downloading...' : 'Download Backup')}
@@ -177,13 +193,14 @@ export function useSnapshotDownload() {
         setIsDownloading(false);
         return true;
       } catch (err) {
-        const error = err instanceof Error ? err : new Error('Failed to download snapshot');
+        const error =
+          err instanceof Error ? err : new Error('Failed to download snapshot');
         setError(error);
         setIsDownloading(false);
         return false;
       }
     },
-    []
+    [],
   );
 
   return {

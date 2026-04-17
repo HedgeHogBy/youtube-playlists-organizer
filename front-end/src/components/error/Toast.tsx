@@ -20,7 +20,13 @@ interface ToastProps {
 /**
  * Toast notification component with auto-dismiss
  */
-export function Toast({ type, message, error, duration = 5000, onClose }: ToastProps) {
+export function Toast({
+  type,
+  message,
+  error,
+  duration = 5000,
+  onClose,
+}: ToastProps) {
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
@@ -65,7 +71,9 @@ export function Toast({ type, message, error, duration = 5000, onClose }: ToastP
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0">{icons[type]}</div>
         <div className="flex-1 min-w-0">
-          <p className={`text-sm font-medium ${textColors[type]}`}>{displayMessage}</p>
+          <p className={`text-sm font-medium ${textColors[type]}`}>
+            {displayMessage}
+          </p>
         </div>
         <button
           onClick={() => {

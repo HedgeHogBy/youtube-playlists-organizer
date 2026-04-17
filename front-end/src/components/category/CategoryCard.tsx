@@ -72,8 +72,10 @@ export function CategoryCard({
         // Selected state
         isSelected && 'ring-2 ring-primary border-primary shadow-md',
         // Matching playlist indicator
-        category.matchingPlaylistId && !isSelected && 'border-green-500/50 bg-green-50/30 dark:bg-green-950/20',
-        className
+        category.matchingPlaylistId &&
+          !isSelected &&
+          'border-green-500/50 bg-green-50/30 dark:bg-green-950/20',
+        className,
       )}
     >
       {/* Thumbnail Grid Preview */}
@@ -106,7 +108,10 @@ export function CategoryCard({
               </div>
             ))}
             {/* Fill empty slots if less than 4 videos */}
-            {Array.from({ length: Math.max(0, 4 - previewVideos.length) }, (_, i) => `empty-slot-${i}`).map((key) => (
+            {Array.from(
+              { length: Math.max(0, 4 - previewVideos.length) },
+              (_, i) => `empty-slot-${i}`,
+            ).map((key) => (
               <div
                 key={key}
                 className="flex items-center justify-center bg-muted"
@@ -153,7 +158,10 @@ export function CategoryCard({
           <h3 className="line-clamp-2 text-sm font-semibold leading-tight">
             {category.name}
           </h3>
-          <ConfidenceBadge level={confidenceLevel} confidence={category.confidence} />
+          <ConfidenceBadge
+            level={confidenceLevel}
+            confidence={category.confidence}
+          />
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           {videos.length} {videos.length === 1 ? 'video' : 'videos'} assigned
@@ -162,7 +170,6 @@ export function CategoryCard({
     </div>
   );
 }
-
 
 // Helper types and functions
 type ConfidenceLevel = 'high' | 'medium' | 'low';
@@ -180,10 +187,11 @@ interface ConfidenceBadgeProps {
 
 function ConfidenceBadge({ level, confidence }: ConfidenceBadgeProps) {
   const percentage = Math.round(confidence * 100);
-  
+
   const colorClasses = {
     high: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-    medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
+    medium:
+      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
     low: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
   };
 
@@ -191,7 +199,7 @@ function ConfidenceBadge({ level, confidence }: ConfidenceBadgeProps) {
     <span
       className={cn(
         'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
-        colorClasses[level]
+        colorClasses[level],
       )}
       title={`Confidence: ${percentage}%`}
     >

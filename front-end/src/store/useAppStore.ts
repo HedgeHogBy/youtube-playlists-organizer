@@ -45,7 +45,11 @@ export interface AppState {
   executionStatus: 'idle' | 'running' | 'completed' | 'error';
   executionResult: ExecutionResult | null;
   executionState: ExecutionState | null;
-  executionProgress: { current: number; total: number; currentOperation: string };
+  executionProgress: {
+    current: number;
+    total: number;
+    currentOperation: string;
+  };
 
   // Backup & Recovery State
   currentSnapshot: PlaylistSnapshot | null;
@@ -72,26 +76,43 @@ export interface AppState {
   setTokenEstimate: (estimate: TokenEstimate | null) => void;
   setCategories: (categories: CategorySuggestion[]) => void;
   updateCategory: (id: string, updates: Partial<CategorySuggestion>) => void;
-  moveVideo: (videoId: string, fromCategoryId: string, toCategoryId: string) => void;
+  moveVideo: (
+    videoId: string,
+    fromCategoryId: string,
+    toCategoryId: string,
+  ) => void;
   removeVideoFromCategory: (videoId: string, categoryId: string) => void;
   mergeCategories: (sourceId: string, targetId: string) => void;
-  splitCategory: (categoryId: string, newCategoryName: string, videoIds: string[]) => void;
+  splitCategory: (
+    categoryId: string,
+    newCategoryName: string,
+    videoIds: string[],
+  ) => void;
   renameCategory: (categoryId: string, newName: string) => void;
   setAnalysisProgress: (current: number, total: number) => void;
   setAnalysisLoading: (loading: boolean) => void;
   clearAnalysis: () => void;
 
   // Execution Actions
-  setExecutionStatus: (status: 'idle' | 'running' | 'completed' | 'error') => void;
+  setExecutionStatus: (
+    status: 'idle' | 'running' | 'completed' | 'error',
+  ) => void;
   setExecutionResult: (result: ExecutionResult | null) => void;
   setExecutionState: (state: ExecutionState | null) => void;
-  setExecutionProgress: (current: number, total: number, currentOperation: string) => void;
+  setExecutionProgress: (
+    current: number,
+    total: number,
+    currentOperation: string,
+  ) => void;
   clearExecution: () => void;
 
   // Backup & Recovery Actions
   setSnapshot: (snapshot: PlaylistSnapshot | null) => void;
   setCachedAnalysis: (playlistId: string, cache: AnalysisCache) => void;
-  getCachedAnalysis: (playlistId: string, contentHash: string) => AnalysisCache | null;
+  getCachedAnalysis: (
+    playlistId: string,
+    contentHash: string,
+  ) => AnalysisCache | null;
   removeCachedAnalysis: (playlistId: string) => void;
   confirmBackup: () => void;
   resetBackupConfirmation: () => void;
@@ -137,255 +158,261 @@ const initialState = {
   backupConfirmed: false,
 };
 
-
 // ============================================================================
 // Store Implementation with Persistence
 // ============================================================================
-
-
 
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       ...initialState,
 
-  // --------------------------------------------------------------------------
-  // Auth Actions
-  // --------------------------------------------------------------------------
+      // --------------------------------------------------------------------------
+      // Auth Actions
+      // --------------------------------------------------------------------------
 
-  setUser: (user) =>
-    set({
-      user,
-      isAuthenticated: !!user,
-    }),
+      setUser: (user) =>
+        set({
+          user,
+          isAuthenticated: !!user,
+        }),
 
-  logout: () =>
-    set({
-      user: null,
-      isAuthenticated: false,
-    }),
+      logout: () =>
+        set({
+          user: null,
+          isAuthenticated: false,
+        }),
 
-  // --------------------------------------------------------------------------
-  // Playlist Actions
-  // --------------------------------------------------------------------------
+      // --------------------------------------------------------------------------
+      // Playlist Actions
+      // --------------------------------------------------------------------------
 
-  setPlaylists: (playlists) => set({ playlists }),
+      setPlaylists: (playlists) => set({ playlists }),
 
-  selectPlaylist: (id) => set({ selectedPlaylistId: id }),
+      selectPlaylist: (id) => set({ selectedPlaylistId: id }),
 
-  clearPlaylistSelection: () =>
-    set({
-      selectedPlaylistId: null,
-      videos: [],
-      videosProgress: { current: 0, total: 0 },
-    }),
+      clearPlaylistSelection: () =>
+        set({
+          selectedPlaylistId: null,
+          videos: [],
+          videosProgress: { current: 0, total: 0 },
+        }),
 
-  // --------------------------------------------------------------------------
-  // Video Actions
-  // --------------------------------------------------------------------------
+      // --------------------------------------------------------------------------
+      // Video Actions
+      // --------------------------------------------------------------------------
 
-  setVideos: (videos) => set({ videos }),
+      setVideos: (videos) => set({ videos }),
 
-  setVideosLoading: (loading) => set({ videosLoading: loading }),
+      setVideosLoading: (loading) => set({ videosLoading: loading }),
 
-  setVideosProgress: (current, total) =>
-    set({ videosProgress: { current, total } }),
+      setVideosProgress: (current, total) =>
+        set({ videosProgress: { current, total } }),
 
-  clearVideos: () =>
-    set({
-      videos: [],
-      videosLoading: false,
-      videosProgress: { current: 0, total: 0 },
-    }),
+      clearVideos: () =>
+        set({
+          videos: [],
+          videosLoading: false,
+          videosProgress: { current: 0, total: 0 },
+        }),
 
-  // --------------------------------------------------------------------------
-  // Analysis Actions
-  // --------------------------------------------------------------------------
+      // --------------------------------------------------------------------------
+      // Analysis Actions
+      // --------------------------------------------------------------------------
 
-  setApiKey: (apiKey) => set({ apiKey }),
+      setApiKey: (apiKey) => set({ apiKey }),
 
-  setTokenEstimate: (estimate) => set({ tokenEstimate: estimate }),
+      setTokenEstimate: (estimate) => set({ tokenEstimate: estimate }),
 
-  setCategories: (categories) => set({ categories }),
+      setCategories: (categories) => set({ categories }),
 
-  updateCategory: (id, updates) =>
-    set((state) => ({
-      categories: state.categories.map((cat) =>
-        cat.id === id ? { ...cat, ...updates } : cat
-      ),
-    })),
-
-  moveVideo: (videoId, fromCategoryId, toCategoryId) =>
-    set((state) => ({
-      categories: state.categories.map((cat) => {
-        if (cat.id === fromCategoryId) {
-          return {
-            ...cat,
-            videoIds: cat.videoIds.filter((id) => id !== videoId),
-          };
-        }
-        if (cat.id === toCategoryId) {
-          return {
-            ...cat,
-            videoIds: [...cat.videoIds, videoId],
-          };
-        }
-        return cat;
-      }),
-    })),
-
-  removeVideoFromCategory: (videoId, categoryId) =>
-    set((state) => ({
-      categories: state.categories.map((cat) =>
-        cat.id === categoryId
-          ? { ...cat, videoIds: cat.videoIds.filter((id) => id !== videoId) }
-          : cat
-      ),
-    })),
-
-  mergeCategories: (sourceId, targetId) =>
-    set((state) => {
-      const sourceCategory = state.categories.find((cat) => cat.id === sourceId);
-      const targetCategory = state.categories.find((cat) => cat.id === targetId);
-
-      if (!sourceCategory || !targetCategory) return state;
-
-      // Merge video IDs (avoid duplicates)
-      const mergedVideoIds = Array.from(
-        new Set([...targetCategory.videoIds, ...sourceCategory.videoIds])
-      );
-
-      return {
-        categories: state.categories
-          .filter((cat) => cat.id !== sourceId)
-          .map((cat) =>
-            cat.id === targetId ? { ...cat, videoIds: mergedVideoIds } : cat
+      updateCategory: (id, updates) =>
+        set((state) => ({
+          categories: state.categories.map((cat) =>
+            cat.id === id ? { ...cat, ...updates } : cat,
           ),
-      };
-    }),
+        })),
 
-  splitCategory: (categoryId, newCategoryName, videoIds) =>
-    set((state) => {
-      const originalCategory = state.categories.find(
-        (cat) => cat.id === categoryId
-      );
+      moveVideo: (videoId, fromCategoryId, toCategoryId) =>
+        set((state) => ({
+          categories: state.categories.map((cat) => {
+            if (cat.id === fromCategoryId) {
+              return {
+                ...cat,
+                videoIds: cat.videoIds.filter((id) => id !== videoId),
+              };
+            }
+            if (cat.id === toCategoryId) {
+              return {
+                ...cat,
+                videoIds: [...cat.videoIds, videoId],
+              };
+            }
+            return cat;
+          }),
+        })),
 
-      if (!originalCategory) return state;
-
-      // Remove videos from original category
-      const updatedOriginal = {
-        ...originalCategory,
-        videoIds: originalCategory.videoIds.filter(
-          (id) => !videoIds.includes(id)
-        ),
-      };
-
-      // Create new category with split videos
-      const newCategory: CategorySuggestion = {
-        id: `cat_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
-        name: newCategoryName,
-        videoIds,
-        confidence: originalCategory.confidence,
-      };
-
-      return {
-        categories: [
-          ...state.categories.map((cat) =>
-            cat.id === categoryId ? updatedOriginal : cat
+      removeVideoFromCategory: (videoId, categoryId) =>
+        set((state) => ({
+          categories: state.categories.map((cat) =>
+            cat.id === categoryId
+              ? {
+                  ...cat,
+                  videoIds: cat.videoIds.filter((id) => id !== videoId),
+                }
+              : cat,
           ),
-          newCategory,
-        ],
-      };
-    }),
+        })),
 
-  renameCategory: (categoryId, newName) =>
-    set((state) => ({
-      categories: state.categories.map((cat) =>
-        cat.id === categoryId ? { ...cat, name: newName } : cat
-      ),
-    })),
+      mergeCategories: (sourceId, targetId) =>
+        set((state) => {
+          const sourceCategory = state.categories.find(
+            (cat) => cat.id === sourceId,
+          );
+          const targetCategory = state.categories.find(
+            (cat) => cat.id === targetId,
+          );
 
-  setAnalysisProgress: (current, total) =>
-    set({ analysisProgress: { current, total } }),
+          if (!sourceCategory || !targetCategory) return state;
 
-  setAnalysisLoading: (loading) => set({ analysisLoading: loading }),
+          // Merge video IDs (avoid duplicates)
+          const mergedVideoIds = Array.from(
+            new Set([...targetCategory.videoIds, ...sourceCategory.videoIds]),
+          );
 
-  clearAnalysis: () =>
-    set({
-      apiKey: '',
-      tokenEstimate: null,
-      categories: [],
-      analysisProgress: { current: 0, total: 0 },
-      analysisLoading: false,
-    }),
+          return {
+            categories: state.categories
+              .filter((cat) => cat.id !== sourceId)
+              .map((cat) =>
+                cat.id === targetId
+                  ? { ...cat, videoIds: mergedVideoIds }
+                  : cat,
+              ),
+          };
+        }),
 
-  // --------------------------------------------------------------------------
-  // Execution Actions
-  // --------------------------------------------------------------------------
+      splitCategory: (categoryId, newCategoryName, videoIds) =>
+        set((state) => {
+          const originalCategory = state.categories.find(
+            (cat) => cat.id === categoryId,
+          );
 
-  setExecutionStatus: (status) => set({ executionStatus: status }),
+          if (!originalCategory) return state;
 
-  setExecutionResult: (result) => set({ executionResult: result }),
+          // Remove videos from original category
+          const updatedOriginal = {
+            ...originalCategory,
+            videoIds: originalCategory.videoIds.filter(
+              (id) => !videoIds.includes(id),
+            ),
+          };
 
-  setExecutionState: (state) => set({ executionState: state }),
+          // Create new category with split videos
+          const newCategory: CategorySuggestion = {
+            id: `cat_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
+            name: newCategoryName,
+            videoIds,
+            confidence: originalCategory.confidence,
+          };
 
-  setExecutionProgress: (current, total, currentOperation) =>
-    set({ executionProgress: { current, total, currentOperation } }),
+          return {
+            categories: [
+              ...state.categories.map((cat) =>
+                cat.id === categoryId ? updatedOriginal : cat,
+              ),
+              newCategory,
+            ],
+          };
+        }),
 
-  clearExecution: () =>
-    set({
-      executionStatus: 'idle',
-      executionResult: null,
-      executionState: null,
-      executionProgress: { current: 0, total: 0, currentOperation: '' },
-    }),
+      renameCategory: (categoryId, newName) =>
+        set((state) => ({
+          categories: state.categories.map((cat) =>
+            cat.id === categoryId ? { ...cat, name: newName } : cat,
+          ),
+        })),
 
-  // --------------------------------------------------------------------------
-  // Backup & Recovery Actions
-  // --------------------------------------------------------------------------
+      setAnalysisProgress: (current, total) =>
+        set({ analysisProgress: { current, total } }),
 
-  setSnapshot: (snapshot) => set({ currentSnapshot: snapshot }),
+      setAnalysisLoading: (loading) => set({ analysisLoading: loading }),
 
-  setCachedAnalysis: (playlistId, cache) =>
-    set((state) => {
-      const newCache = new Map(state.analysisCache);
-      newCache.set(playlistId, cache);
-      return { analysisCache: newCache };
-    }),
+      clearAnalysis: () =>
+        set({
+          apiKey: '',
+          tokenEstimate: null,
+          categories: [],
+          analysisProgress: { current: 0, total: 0 },
+          analysisLoading: false,
+        }),
 
-  getCachedAnalysis: (playlistId, contentHash) => {
-    const state = get();
-    const cache = state.analysisCache.get(playlistId);
+      // --------------------------------------------------------------------------
+      // Execution Actions
+      // --------------------------------------------------------------------------
 
-    if (!cache) return null;
+      setExecutionStatus: (status) => set({ executionStatus: status }),
 
-    // Check if content hash matches
-    if (cache.contentHash !== contentHash) return null;
+      setExecutionResult: (result) => set({ executionResult: result }),
 
-    return cache;
-  },
+      setExecutionState: (state) => set({ executionState: state }),
 
-  removeCachedAnalysis: (playlistId) =>
-    set((state) => {
-      const newCache = new Map(state.analysisCache);
-      newCache.delete(playlistId);
-      return { analysisCache: newCache };
-    }),
+      setExecutionProgress: (current, total, currentOperation) =>
+        set({ executionProgress: { current, total, currentOperation } }),
 
-  confirmBackup: () => set({ backupConfirmed: true }),
+      clearExecution: () =>
+        set({
+          executionStatus: 'idle',
+          executionResult: null,
+          executionState: null,
+          executionProgress: { current: 0, total: 0, currentOperation: '' },
+        }),
 
-  resetBackupConfirmation: () => set({ backupConfirmed: false }),
+      // --------------------------------------------------------------------------
+      // Backup & Recovery Actions
+      // --------------------------------------------------------------------------
 
-  // --------------------------------------------------------------------------
-  // Global Actions
-  // --------------------------------------------------------------------------
+      setSnapshot: (snapshot) => set({ currentSnapshot: snapshot }),
 
-  reset: () =>
-    set({
-      ...initialState,
-      // Create a new Map instance to avoid reference issues
-      analysisCache: new Map<string, AnalysisCache>(),
-    }),
+      setCachedAnalysis: (playlistId, cache) =>
+        set((state) => {
+          const newCache = new Map(state.analysisCache);
+          newCache.set(playlistId, cache);
+          return { analysisCache: newCache };
+        }),
+
+      getCachedAnalysis: (playlistId, contentHash) => {
+        const state = get();
+        const cache = state.analysisCache.get(playlistId);
+
+        if (!cache) return null;
+
+        // Check if content hash matches
+        if (cache.contentHash !== contentHash) return null;
+
+        return cache;
+      },
+
+      removeCachedAnalysis: (playlistId) =>
+        set((state) => {
+          const newCache = new Map(state.analysisCache);
+          newCache.delete(playlistId);
+          return { analysisCache: newCache };
+        }),
+
+      confirmBackup: () => set({ backupConfirmed: true }),
+
+      resetBackupConfirmation: () => set({ backupConfirmed: false }),
+
+      // --------------------------------------------------------------------------
+      // Global Actions
+      // --------------------------------------------------------------------------
+
+      reset: () =>
+        set({
+          ...initialState,
+          // Create a new Map instance to avoid reference issues
+          analysisCache: new Map<string, AnalysisCache>(),
+        }),
     }),
     {
       name: 'youtube-playlist-organizer-storage',
@@ -408,20 +435,22 @@ export const useAppStore = create<AppState>()(
         backupConfirmed: state.backupConfirmed,
       }),
       merge: (persistedState: unknown, currentState: AppState) => {
-        const state = persistedState as Partial<AppState> & { analysisCache?: [string, AnalysisCache][] };
+        const state = persistedState as Partial<AppState> & {
+          analysisCache?: [string, AnalysisCache][];
+        };
         return {
           ...currentState,
           ...state,
           // Deserialize Array of tuples back to Map
-          analysisCache: state.analysisCache 
+          analysisCache: state.analysisCache
             ? new Map(state.analysisCache)
             : new Map(),
         };
       },
       // Version for migration support
       version: 1,
-    }
-  )
+    },
+  ),
 );
 
 // ============================================================================
@@ -429,45 +458,54 @@ export const useAppStore = create<AppState>()(
 // ============================================================================
 
 export const useUser = () => useAppStore((state) => state.user);
-export const useIsAuthenticated = () => useAppStore((state) => state.isAuthenticated);
+export const useIsAuthenticated = () =>
+  useAppStore((state) => state.isAuthenticated);
 export const usePlaylists = () => useAppStore((state) => state.playlists);
-export const useSelectedPlaylistId = () => useAppStore((state) => state.selectedPlaylistId);
+export const useSelectedPlaylistId = () =>
+  useAppStore((state) => state.selectedPlaylistId);
 export const useVideos = () => useAppStore((state) => state.videos);
 export const useCategories = () => useAppStore((state) => state.categories);
-export const useExecutionStatus = () => useAppStore((state) => state.executionStatus);
-export const useCurrentSnapshot = () => useAppStore((state) => state.currentSnapshot);
+export const useExecutionStatus = () =>
+  useAppStore((state) => state.executionStatus);
+export const useCurrentSnapshot = () =>
+  useAppStore((state) => state.currentSnapshot);
 
 // Derived selectors
 export const useSelectedPlaylist = () =>
-  useAppStore((state) =>
-    state.playlists.find((p) => p.id === state.selectedPlaylistId) ?? null
+  useAppStore(
+    (state) =>
+      state.playlists.find((p) => p.id === state.selectedPlaylistId) ?? null,
   );
 
 export const useVideoById = (videoId: string) =>
   useAppStore((state) => state.videos.find((v) => v.id === videoId) ?? null);
 
 export const useCategoryById = (categoryId: string) =>
-  useAppStore((state) =>
-    state.categories.find((c) => c.id === categoryId) ?? null
+  useAppStore(
+    (state) => state.categories.find((c) => c.id === categoryId) ?? null,
   );
 
 export const useVideosInCategory = (categoryId: string) =>
-  useAppStore(useShallow((state) => {
-    const category = state.categories.find((c) => c.id === categoryId);
-    if (!category) return [];
-    return state.videos.filter((v) => category.videoIds.includes(v.id));
-  }));
+  useAppStore(
+    useShallow((state) => {
+      const category = state.categories.find((c) => c.id === categoryId);
+      if (!category) return [];
+      return state.videos.filter((v) => category.videoIds.includes(v.id));
+    }),
+  );
 
 export const useHasResumableExecution = () =>
   useAppStore(
     (state) =>
       state.executionState !== null &&
       (state.executionState.status === 'paused' ||
-        state.executionState.status === 'in_progress')
+        state.executionState.status === 'in_progress'),
   );
 
 export const useHasCachedAnalysis = (playlistId: string, contentHash: string) =>
   useAppStore((state) => {
     const cache = state.analysisCache.get(playlistId);
-    return cache !== null && cache !== undefined && cache.contentHash === contentHash;
+    return (
+      cache !== null && cache !== undefined && cache.contentHash === contentHash
+    );
   });

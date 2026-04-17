@@ -1,6 +1,6 @@
 /**
  * Property-based tests for YouTube API client
- * 
+ *
  * These tests verify universal properties that should hold across all inputs
  * using fast-check for property-based testing.
  */
@@ -11,16 +11,20 @@ import {
   deserializeVideoMetadata,
   extractVideoMetadata,
 } from './youtube.api';
-import { videoMetadataArbitrary, videoArbitrary, defaultPropertyConfig } from '../test';
+import {
+  videoMetadataArbitrary,
+  videoArbitrary,
+  defaultPropertyConfig,
+} from '../test';
 
 describe('YouTube Metadata Normalization Properties', () => {
   /**
    * **Feature: youtube-playlist-organizer, Property 6: Metadata Normalization Consistency**
    * **Validates: Requirements 3.6**
-   * 
+   *
    * Property: For any VideoMetadata object, serializing then deserializing
    * SHALL produce an equivalent object (round-trip consistency).
-   * 
+   *
    * This ensures that normalized metadata can be safely serialized to JSON
    * and deserialized back without data loss or corruption.
    */
@@ -29,10 +33,10 @@ describe('YouTube Metadata Normalization Properties', () => {
       fc.property(videoMetadataArbitrary, (metadata) => {
         // Serialize the metadata to JSON
         const serialized = serializeVideoMetadata(metadata);
-        
+
         // Deserialize back to VideoMetadata
         const deserialized = deserializeVideoMetadata(serialized);
-        
+
         // Check that all required fields are preserved
         const requiredFieldsMatch =
           deserialized.videoId === metadata.videoId &&
@@ -40,11 +44,11 @@ describe('YouTube Metadata Normalization Properties', () => {
           deserialized.description === metadata.description &&
           deserialized.channelName === metadata.channelName &&
           deserialized.channelCategory === metadata.channelCategory;
-        
+
         if (!requiredFieldsMatch) {
           return false;
         }
-        
+
         // Check that tags array is preserved
         if (deserialized.tags.length !== metadata.tags.length) {
           return false;
@@ -54,7 +58,7 @@ describe('YouTube Metadata Normalization Properties', () => {
             return false;
           }
         }
-        
+
         // Check optional captions field
         if (metadata.captions !== undefined) {
           if (deserialized.captions !== metadata.captions) {
@@ -65,13 +69,15 @@ describe('YouTube Metadata Normalization Properties', () => {
             return false;
           }
         }
-        
+
         // Check optional chapterTitles field
         if (metadata.chapterTitles !== undefined) {
           if (deserialized.chapterTitles === undefined) {
             return false;
           }
-          if (deserialized.chapterTitles.length !== metadata.chapterTitles.length) {
+          if (
+            deserialized.chapterTitles.length !== metadata.chapterTitles.length
+          ) {
             return false;
           }
           for (let i = 0; i < metadata.chapterTitles.length; i++) {
@@ -84,10 +90,10 @@ describe('YouTube Metadata Normalization Properties', () => {
             return false;
           }
         }
-        
+
         return true;
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 });
@@ -96,11 +102,11 @@ describe('YouTube Metadata Extraction Properties', () => {
   /**
    * **Feature: youtube-playlist-organizer, Property 4: Metadata Extraction Completeness**
    * **Validates: Requirements 2.6, 3.1, 3.4**
-   * 
+   *
    * Property: For any Video object, the extraction function SHALL produce a VideoMetadata
    * object containing all required fields: videoId, title, description, tags, channelName,
    * and channelCategory.
-   * 
+   *
    * This ensures that metadata extraction always produces complete VideoMetadata objects
    * with all required fields present, even if some fields are empty strings or empty arrays.
    */
@@ -110,7 +116,7 @@ describe('YouTube Metadata Extraction Properties', () => {
         // Extract metadata from the video
         const result = extractVideoMetadata(video);
         const metadata = result.metadata;
-        
+
         // Verify all required fields are present and have correct types
         const hasVideoId = typeof metadata.videoId === 'string';
         const hasTitle = typeof metadata.title === 'string';
@@ -118,47 +124,61 @@ describe('YouTube Metadata Extraction Properties', () => {
         const hasTags = Array.isArray(metadata.tags);
         const hasChannelName = typeof metadata.channelName === 'string';
         const hasChannelCategory = typeof metadata.channelCategory === 'string';
-        
+
         // All required fields must be present
-        if (!hasVideoId || !hasTitle || !hasDescription || !hasTags || !hasChannelName || !hasChannelCategory) {
+        if (
+          !hasVideoId ||
+          !hasTitle ||
+          !hasDescription ||
+          !hasTags ||
+          !hasChannelName ||
+          !hasChannelCategory
+        ) {
           return false;
         }
-        
+
         // Verify tags array contains only strings
-        const allTagsAreStrings = metadata.tags.every(tag => typeof tag === 'string');
+        const allTagsAreStrings = metadata.tags.every(
+          (tag) => typeof tag === 'string',
+        );
         if (!allTagsAreStrings) {
           return false;
         }
-        
+
         // Verify optional fields have correct types if present
-        if (metadata.captions !== undefined && typeof metadata.captions !== 'string') {
+        if (
+          metadata.captions !== undefined &&
+          typeof metadata.captions !== 'string'
+        ) {
           return false;
         }
-        
+
         if (metadata.chapterTitles !== undefined) {
           if (!Array.isArray(metadata.chapterTitles)) {
             return false;
           }
-          const allChaptersAreStrings = metadata.chapterTitles.every(title => typeof title === 'string');
+          const allChaptersAreStrings = metadata.chapterTitles.every(
+            (title) => typeof title === 'string',
+          );
           if (!allChaptersAreStrings) {
             return false;
           }
         }
-        
+
         return true;
       }),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 
   /**
    * **Feature: youtube-playlist-organizer, Property 5: Metadata Extraction Resilience**
    * **Validates: Requirements 3.5**
-   * 
+   *
    * Property: For any YouTube API video response with missing or restricted fields,
    * the extraction function SHALL log missing fields and return a valid VideoMetadata
    * object with available data (no exceptions thrown).
-   * 
+   *
    * This ensures that the system handles incomplete or restricted video data gracefully,
    * continuing to process videos even when some metadata is unavailable.
    */
@@ -166,13 +186,22 @@ describe('YouTube Metadata Extraction Properties', () => {
     fc.assert(
       fc.property(
         // Generate videos with potentially empty/missing field values
-        videoArbitrary.map(video => ({
+        videoArbitrary.map((video) => ({
           ...video,
           // Randomly make some fields empty strings to simulate missing data
           id: fc.sample(fc.oneof(fc.constant(video.id), fc.constant('')), 1)[0],
-          title: fc.sample(fc.oneof(fc.constant(video.title), fc.constant('')), 1)[0],
-          channelName: fc.sample(fc.oneof(fc.constant(video.channelName), fc.constant('')), 1)[0],
-          channelCategory: fc.sample(fc.oneof(fc.constant(video.channelCategory), fc.constant('')), 1)[0],
+          title: fc.sample(
+            fc.oneof(fc.constant(video.title), fc.constant('')),
+            1,
+          )[0],
+          channelName: fc.sample(
+            fc.oneof(fc.constant(video.channelName), fc.constant('')),
+            1,
+          )[0],
+          channelCategory: fc.sample(
+            fc.oneof(fc.constant(video.channelCategory), fc.constant('')),
+            1,
+          )[0],
         })),
         (video) => {
           // Mock logger to capture warnings
@@ -190,7 +219,7 @@ describe('YouTube Metadata Extraction Properties', () => {
           // Extract metadata with custom logger
           let result;
           let threwException = false;
-          
+
           try {
             result = extractVideoMetadata(video, { logger: mockLogger });
           } catch {
@@ -218,10 +247,16 @@ describe('YouTube Metadata Extraction Properties', () => {
           if (typeof metadata.channelCategory !== 'string') return false;
 
           // Property 4: Optional fields must have correct types if present
-          if (metadata.captions !== undefined && typeof metadata.captions !== 'string') {
+          if (
+            metadata.captions !== undefined &&
+            typeof metadata.captions !== 'string'
+          ) {
             return false;
           }
-          if (metadata.chapterTitles !== undefined && !Array.isArray(metadata.chapterTitles)) {
+          if (
+            metadata.chapterTitles !== undefined &&
+            !Array.isArray(metadata.chapterTitles)
+          ) {
             return false;
           }
 
@@ -242,9 +277,9 @@ describe('YouTube Metadata Extraction Properties', () => {
           }
 
           return true;
-        }
+        },
       ),
-      defaultPropertyConfig
+      defaultPropertyConfig,
     );
   });
 });

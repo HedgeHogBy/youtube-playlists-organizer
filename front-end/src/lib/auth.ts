@@ -8,8 +8,8 @@ import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'crypto';
  * Requirement 10.3: Only request minimum necessary OAuth scopes
  */
 export const YOUTUBE_OAUTH_SCOPES = [
-  'https://www.googleapis.com/auth/youtube.readonly',      // Read playlists and videos
-  'https://www.googleapis.com/auth/youtube',               // Manage playlists (create, add/remove videos)
+  'https://www.googleapis.com/auth/youtube.readonly', // Read playlists and videos
+  'https://www.googleapis.com/auth/youtube', // Manage playlists (create, add/remove videos)
 ] as const;
 
 /**
@@ -33,7 +33,10 @@ export interface OAuthUrlResult {
  * State parameter storage for CSRF validation
  * In production, this would be stored in a secure session or database
  */
-const stateStore = new Map<string, { createdAt: number; redirectUri: string }>();
+const stateStore = new Map<
+  string,
+  { createdAt: number; redirectUri: string }
+>();
 
 /**
  * State parameter expiration time (10 minutes)
@@ -43,7 +46,7 @@ const STATE_EXPIRATION_MS = 10 * 60 * 1000;
 /**
  * Generates a cryptographically random state parameter for CSRF protection
  * Requirement 1.1: CSRF protection via state parameter
- * 
+ *
  * @returns A 32-character hex string
  */
 export function generateStateParameter(): string {
@@ -53,7 +56,7 @@ export function generateStateParameter(): string {
 
 /**
  * Validates a state parameter format
- * 
+ *
  * @param state - The state parameter to validate
  * @returns true if the state parameter has valid format
  */
@@ -64,7 +67,7 @@ export function isValidStateFormat(state: string): boolean {
 
 /**
  * Stores a state parameter for later validation
- * 
+ *
  * @param state - The state parameter to store
  * @param redirectUri - The redirect URI associated with this state
  */
@@ -88,12 +91,15 @@ export function storeState(state: string, redirectUri: string): void {
 
 /**
  * Validates and consumes a state parameter
- * 
+ *
  * @param state - The state parameter to validate
  * @param redirectUri - The redirect URI to match
  * @returns true if the state is valid and matches the redirect URI
  */
-export function validateAndConsumeState(state: string, redirectUri: string): boolean {
+export function validateAndConsumeState(
+  state: string,
+  redirectUri: string,
+): boolean {
   const stored = stateStore.get(state);
 
   if (!stored) {
@@ -120,7 +126,7 @@ export function validateAndConsumeState(state: string, redirectUri: string): boo
  * Generates a YouTube OAuth 2.0 authorization URL with CSRF protection
  * Requirement 1.1: Initiate YouTube OAuth 2.0 authorization flow with playlist read and write scopes and CSRF protection
  * Requirement 10.3: Only request minimum necessary OAuth scopes
- * 
+ *
  * @param config - OAuth configuration containing clientId and redirectUri
  * @returns Object containing the authorization URL and state parameter
  */
@@ -132,7 +138,11 @@ export function generateOAuthUrl(config: OAuthConfig): OAuthUrlResult {
     throw new Error('clientId is required');
   }
 
-  if (!redirectUri || typeof redirectUri !== 'string' || redirectUri.trim() === '') {
+  if (
+    !redirectUri ||
+    typeof redirectUri !== 'string' ||
+    redirectUri.trim() === ''
+  ) {
     throw new Error('redirectUri is required');
   }
 
@@ -150,8 +160,8 @@ export function generateOAuthUrl(config: OAuthConfig): OAuthUrlResult {
     response_type: 'code',
     scope: scopes.join(' '),
     state: state,
-    access_type: 'offline',        // Request refresh token
-    prompt: 'consent',             // Force consent screen to get refresh token
+    access_type: 'offline', // Request refresh token
+    prompt: 'consent', // Force consent screen to get refresh token
     include_granted_scopes: 'true', // Enable incremental authorization
   });
 
@@ -163,7 +173,7 @@ export function generateOAuthUrl(config: OAuthConfig): OAuthUrlResult {
 /**
  * Parses an OAuth authorization URL and extracts its components
  * Useful for testing and validation
- * 
+ *
  * @param url - The OAuth URL to parse
  * @returns Parsed URL components or null if invalid
  */
@@ -210,7 +220,7 @@ export function parseOAuthUrl(url: string): {
 
 /**
  * Checks if the provided scopes include the minimum required YouTube scopes
- * 
+ *
  * @param scopes - Space-separated scope string or array of scopes
  * @returns true if all required scopes are present
  */
@@ -218,13 +228,13 @@ export function hasRequiredScopes(scopes: string | string[]): boolean {
   const scopeArray = Array.isArray(scopes) ? scopes : scopes.split(' ');
   const scopeSet = new Set(scopeArray);
 
-  return YOUTUBE_OAUTH_SCOPES.every(required => scopeSet.has(required));
+  return YOUTUBE_OAUTH_SCOPES.every((required) => scopeSet.has(required));
 }
 
 /**
  * Checks if the provided scopes are exactly the minimum required (no extra scopes)
  * Requirement 10.3: Only request minimum necessary OAuth scopes
- * 
+ *
  * @param scopes - Space-separated scope string or array of scopes
  * @returns true if scopes are exactly the minimum required
  */
@@ -234,8 +244,10 @@ export function hasMinimalScopes(scopes: string | string[]): boolean {
   const requiredSet = new Set(YOUTUBE_OAUTH_SCOPES);
 
   // Check same size and all required scopes present
-  return scopeSet.size === requiredSet.size &&
-    YOUTUBE_OAUTH_SCOPES.every(required => scopeSet.has(required));
+  return (
+    scopeSet.size === requiredSet.size &&
+    YOUTUBE_OAUTH_SCOPES.every((required) => scopeSet.has(required))
+  );
 }
 
 // Service interface for dependency injection
@@ -292,7 +304,7 @@ export interface TokenPair {
  */
 export interface EncryptedData {
   encrypted: string; // Base64 encoded encrypted data
-  version: number;   // Encryption version for future upgrades
+  version: number; // Encryption version for future upgrades
 }
 
 /**
@@ -311,16 +323,16 @@ export interface SecureCookieOptions {
  * Default secure cookie options
  */
 export const DEFAULT_COOKIE_OPTIONS: SecureCookieOptions = {
-  httpOnly: true,      // Prevent JavaScript access
-  secure: true,        // HTTPS only (except in development)
-  sameSite: 'lax',     // CSRF protection
-  path: '/',           // Available across the site
+  httpOnly: true, // Prevent JavaScript access
+  secure: true, // HTTPS only (except in development)
+  sameSite: 'lax', // CSRF protection
+  path: '/', // Available across the site
   maxAge: 30 * 24 * 60 * 60, // 30 days
 };
 
 /**
  * Derives an encryption key from a secret using scrypt
- * 
+ *
  * @param secret - The secret to derive the key from
  * @param salt - The salt for key derivation
  * @returns The derived key
@@ -333,22 +345,31 @@ export async function deriveKey(secret: string, salt: Buffer): Promise<Buffer> {
   // Use scrypt for key derivation (memory-hard, resistant to GPU attacks)
   // Parameters: N=16384, r=8, p=1 (recommended by OWASP)
   return new Promise((resolve, reject) => {
-    scrypt(secret, salt, KEY_LENGTH, { N: 16384, r: 8, p: 1 }, (err, derivedKey) => {
-      if (err) reject(err);
-      else resolve(derivedKey);
-    });
+    scrypt(
+      secret,
+      salt,
+      KEY_LENGTH,
+      { N: 16384, r: 8, p: 1 },
+      (err, derivedKey) => {
+        if (err) reject(err);
+        else resolve(derivedKey);
+      },
+    );
   });
 }
 
 /**
  * Encrypts a plaintext string using AES-256-GCM
  * Requirement 10.1: Encrypt tokens at rest using industry-standard encryption
- * 
+ *
  * @param plaintext - The string to encrypt
  * @param secret - The encryption secret (should be from environment variable)
  * @returns Encrypted data object with base64-encoded ciphertext
  */
-export async function encryptToken(plaintext: string, secret: string): Promise<EncryptedData> {
+export async function encryptToken(
+  plaintext: string,
+  secret: string,
+): Promise<EncryptedData> {
   if (!plaintext || typeof plaintext !== 'string') {
     throw new Error('Plaintext is required for encryption');
   }
@@ -389,12 +410,15 @@ export async function encryptToken(plaintext: string, secret: string): Promise<E
 
 /**
  * Decrypts an encrypted token using AES-256-GCM
- * 
+ *
  * @param encryptedData - The encrypted data object
  * @param secret - The encryption secret
  * @returns The decrypted plaintext string
  */
-export async function decryptToken(encryptedData: EncryptedData, secret: string): Promise<string> {
+export async function decryptToken(
+  encryptedData: EncryptedData,
+  secret: string,
+): Promise<string> {
   if (!encryptedData || !encryptedData.encrypted) {
     throw new Error('Encrypted data is required for decryption');
   }
@@ -415,8 +439,13 @@ export async function decryptToken(encryptedData: EncryptedData, secret: string)
   // Extract components
   const salt = combined.subarray(0, SALT_LENGTH);
   const iv = combined.subarray(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
-  const authTag = combined.subarray(SALT_LENGTH + IV_LENGTH, SALT_LENGTH + IV_LENGTH + AUTH_TAG_LENGTH);
-  const ciphertext = combined.subarray(SALT_LENGTH + IV_LENGTH + AUTH_TAG_LENGTH);
+  const authTag = combined.subarray(
+    SALT_LENGTH + IV_LENGTH,
+    SALT_LENGTH + IV_LENGTH + AUTH_TAG_LENGTH,
+  );
+  const ciphertext = combined.subarray(
+    SALT_LENGTH + IV_LENGTH + AUTH_TAG_LENGTH,
+  );
 
   // Derive key from secret
   const key = await deriveKey(secret, salt);
@@ -440,24 +469,30 @@ export async function decryptToken(encryptedData: EncryptedData, secret: string)
 
 /**
  * Encrypts a TokenPair for secure storage
- * 
+ *
  * @param tokens - The token pair to encrypt
  * @param secret - The encryption secret
  * @returns Encrypted data object
  */
-export async function encryptTokenPair(tokens: TokenPair, secret: string): Promise<EncryptedData> {
+export async function encryptTokenPair(
+  tokens: TokenPair,
+  secret: string,
+): Promise<EncryptedData> {
   const json = JSON.stringify(tokens);
   return await encryptToken(json, secret);
 }
 
 /**
  * Decrypts an encrypted TokenPair
- * 
+ *
  * @param encryptedData - The encrypted data object
  * @param secret - The encryption secret
  * @returns The decrypted token pair
  */
-export async function decryptTokenPair(encryptedData: EncryptedData, secret: string): Promise<TokenPair> {
+export async function decryptTokenPair(
+  encryptedData: EncryptedData,
+  secret: string,
+): Promise<TokenPair> {
   const json = await decryptToken(encryptedData, secret);
   const parsed = JSON.parse(json);
 
@@ -482,7 +517,7 @@ export async function decryptTokenPair(encryptedData: EncryptedData, secret: str
 /**
  * Checks if encrypted data is in valid format (not plaintext)
  * Requirement 10.1: Tokens must be encrypted, not stored in plaintext
- * 
+ *
  * @param data - The data to check
  * @returns true if the data appears to be encrypted
  */
@@ -505,7 +540,9 @@ export function isEncrypted(data: unknown): data is EncryptedData {
 
   // Encrypted data should be base64 and have minimum length
   const encrypted = obj.encrypted;
-  const minBase64Length = Math.ceil((SALT_LENGTH + IV_LENGTH + AUTH_TAG_LENGTH + 1) * 4 / 3);
+  const minBase64Length = Math.ceil(
+    ((SALT_LENGTH + IV_LENGTH + AUTH_TAG_LENGTH + 1) * 4) / 3,
+  );
 
   if (encrypted.length < minBase64Length) {
     return false;
@@ -523,7 +560,7 @@ export function isEncrypted(data: unknown): data is EncryptedData {
 
 /**
  * Serializes encrypted data for cookie storage
- * 
+ *
  * @param encryptedData - The encrypted data to serialize
  * @returns JSON string for cookie value
  */
@@ -533,7 +570,7 @@ export function serializeForCookie(encryptedData: EncryptedData): string {
 
 /**
  * Deserializes encrypted data from cookie storage
- * 
+ *
  * @param cookieValue - The cookie value to deserialize
  * @returns The encrypted data object
  */
@@ -553,14 +590,14 @@ export function deserializeFromCookie(cookieValue: string): EncryptedData {
 
 /**
  * Creates secure cookie options, adjusting for development environment
- * 
+ *
  * @param isDevelopment - Whether running in development mode
  * @param maxAge - Optional custom max age in seconds
  * @returns Cookie options object
  */
 export function createCookieOptions(
   isDevelopment: boolean = false,
-  maxAge?: number
+  maxAge?: number,
 ): SecureCookieOptions {
   return {
     ...DEFAULT_COOKIE_OPTIONS,

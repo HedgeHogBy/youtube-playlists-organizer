@@ -5,9 +5,9 @@
 
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  CheckCircle2, 
-  XCircle, 
+import {
+  CheckCircle2,
+  XCircle,
   AlertCircle,
   ExternalLink,
   ArrowLeft,
@@ -35,12 +35,14 @@ interface RestoreResult {
 
 export function RestoreClient() {
   const router = useRouter();
-  
+
   // Local state
   const [snapshot, setSnapshot] = useState<PlaylistSnapshot | null>(null);
   const [customTitle, setCustomTitle] = useState('');
   const [isRestoring, setIsRestoring] = useState(false);
-  const [restoreResult, setRestoreResult] = useState<RestoreResult | null>(null);
+  const [restoreResult, setRestoreResult] = useState<RestoreResult | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
@@ -60,42 +62,48 @@ export function RestoreClient() {
   }, []);
 
   // Execute restoration
-  const executeRestore = useCallback(async (snapshotToRestore: PlaylistSnapshot) => {
-    setIsRestoring(true);
-    setError(null);
-    
-    try {
-      const response = await fetch('/api/backup/restore', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          snapshotJson: JSON.stringify(snapshotToRestore),
-          previewOnly: false,
-          newPlaylistTitle: customTitle || undefined,
-        }),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to restore playlist');
+  const executeRestore = useCallback(
+    async (snapshotToRestore: PlaylistSnapshot) => {
+      setIsRestoring(true);
+      setError(null);
+
+      try {
+        const response = await fetch('/api/backup/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            snapshotJson: JSON.stringify(snapshotToRestore),
+            previewOnly: false,
+            newPlaylistTitle: customTitle || undefined,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || 'Failed to restore playlist');
+        }
+
+        const data = await response.json();
+
+        if (data.preview) {
+          // This shouldn't happen in execute mode, but handle it
+          throw new Error('Unexpected preview response');
+        }
+
+        setRestoreResult(data);
+      } catch (err) {
+        console.error('Restore error:', err);
+        const errorMessage =
+          err instanceof Error
+            ? err.message
+            : 'An unexpected error occurred during restoration';
+        setError(errorMessage);
+      } finally {
+        setIsRestoring(false);
       }
-      
-      const data = await response.json();
-      
-      if (data.preview) {
-        // This shouldn't happen in execute mode, but handle it
-        throw new Error('Unexpected preview response');
-      }
-      
-      setRestoreResult(data);
-    } catch (err) {
-      console.error('Restore error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred during restoration';
-      setError(errorMessage);
-    } finally {
-      setIsRestoring(false);
-    }
-  }, [customTitle]);
+    },
+    [customTitle],
+  );
 
   // Cancel and reset
   const handleCancel = useCallback(() => {
@@ -121,7 +129,9 @@ export function RestoreClient() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Restore Playlist</h1>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Restore Playlist
+            </h1>
             <p className="mt-2 text-gray-600">
               Import a backup file to restore your playlist
             </p>
@@ -157,13 +167,16 @@ export function RestoreClient() {
                       {customTitle || snapshot?.playlistTitle}
                     </p>
                     <p className="text-sm text-gray-600">
-                      {restoreResult.videosRestored} video{restoreResult.videosRestored !== 1 ? 's' : ''} restored
+                      {restoreResult.videosRestored} video
+                      {restoreResult.videosRestored !== 1 ? 's' : ''} restored
                     </p>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => window.open(restoreResult.playlistUrl, '_blank')}
+                    onClick={() =>
+                      window.open(restoreResult.playlistUrl, '_blank')
+                    }
                     className="gap-2"
                   >
                     <ExternalLink className="w-4 h-4" />
@@ -184,9 +197,15 @@ export function RestoreClient() {
                         key={video.videoId}
                         className="p-3 bg-red-50 rounded-lg border border-red-200"
                       >
-                        <p className="font-medium text-gray-900">{video.title}</p>
-                        <p className="text-sm text-red-700 mt-1">{video.error}</p>
-                        <p className="text-xs text-gray-500 mt-1">Video ID: {video.videoId}</p>
+                        <p className="font-medium text-gray-900">
+                          {video.title}
+                        </p>
+                        <p className="text-sm text-red-700 mt-1">
+                          {video.error}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Video ID: {video.videoId}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -198,10 +217,7 @@ export function RestoreClient() {
                 <Button onClick={() => router.push('/dashboard')}>
                   Return to Dashboard
                 </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleStartNew}
-                >
+                <Button variant="outline" onClick={handleStartNew}>
                   Restore Another Playlist
                 </Button>
               </div>
@@ -235,7 +251,9 @@ export function RestoreClient() {
                   <div className="flex items-start gap-4">
                     <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
                     <div className="flex-1">
-                      <h3 className="font-semibold text-gray-900">Invalid Backup File</h3>
+                      <h3 className="font-semibold text-gray-900">
+                        Invalid Backup File
+                      </h3>
                       <p className="mt-1 text-sm text-gray-700">
                         The uploaded file is not a valid playlist backup:
                       </p>
@@ -244,7 +262,9 @@ export function RestoreClient() {
                           <li key={err}>{err}</li>
                         ))}
                         {validationErrors.length > 5 && (
-                          <li>...and {validationErrors.length - 5} more errors</li>
+                          <li>
+                            ...and {validationErrors.length - 5} more errors
+                          </li>
                         )}
                       </ul>
                     </div>
@@ -254,12 +274,15 @@ export function RestoreClient() {
             )}
 
             {/* Error Display */}
-            {error ? <Card className="border-red-200 bg-red-50">
+            {error ? (
+              <Card className="border-red-200 bg-red-50">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
                     <div className="flex-1">
-                      <h3 className="font-semibold text-gray-900">Restoration Error</h3>
+                      <h3 className="font-semibold text-gray-900">
+                        Restoration Error
+                      </h3>
                       <p className="mt-1 text-sm text-gray-700">{error}</p>
                       <Button
                         onClick={() => setError(null)}
@@ -272,19 +295,19 @@ export function RestoreClient() {
                     </div>
                   </div>
                 </CardContent>
-              </Card> : null}
+              </Card>
+            ) : null}
 
             {/* Preview and Restore */}
-            {snapshot ? <Card>
+            {snapshot ? (
+              <Card>
                 <CardHeader>
                   <CardTitle>Preview Restoration</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   {/* Custom Title Input */}
                   <div className="space-y-2">
-                    <Label htmlFor="customTitle">
-                      Playlist Title
-                    </Label>
+                    <Label htmlFor="customTitle">Playlist Title</Label>
                     <Input
                       id="customTitle"
                       value={customTitle}
@@ -293,7 +316,9 @@ export function RestoreClient() {
                       disabled={isRestoring}
                     />
                     <p className="text-xs text-gray-500">
-                      The playlist will be created with this title. Leave empty to use the original title with &ldquo;(Restored)&rdquo; suffix.
+                      The playlist will be created with this title. Leave empty
+                      to use the original title with &ldquo;(Restored)&rdquo;
+                      suffix.
                     </p>
                   </div>
 
@@ -305,7 +330,8 @@ export function RestoreClient() {
                         A new playlist will be created
                       </p>
                       <p className="text-gray-600 mt-1">
-                        Videos will be added to a new playlist. Your original playlists will not be modified.
+                        Videos will be added to a new playlist. Your original
+                        playlists will not be modified.
                       </p>
                     </div>
                   </div>
@@ -319,7 +345,8 @@ export function RestoreClient() {
                     maxHeight={400}
                   />
                 </CardContent>
-              </Card> : null}
+              </Card>
+            ) : null}
           </>
         )}
       </div>

@@ -9,7 +9,11 @@ export interface VideoAssignmentProps {
   /** All videos (used to resolve video IDs to Video objects) */
   videos: Video[];
   /** Callback when a video is moved between categories */
-  onMoveVideo?: (videoId: string, fromCategoryId: string, toCategoryId: string) => void;
+  onMoveVideo?: (
+    videoId: string,
+    fromCategoryId: string,
+    toCategoryId: string,
+  ) => void;
   /** Callback when a video is removed from categorization */
   onRemoveVideo?: (videoId: string, categoryId: string) => void;
   /** Additional CSS classes */

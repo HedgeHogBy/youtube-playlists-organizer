@@ -30,11 +30,11 @@ export default function GlobalError({
                 <AlertCircle className="w-8 h-8 text-red-500" />
               </div>
             </div>
-            
+
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
               Application Error
             </h1>
-            
+
             <p className="text-gray-700 mb-6">
               An unexpected error occurred. Please try refreshing the page.
             </p>

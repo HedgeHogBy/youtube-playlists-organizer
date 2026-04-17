@@ -2,10 +2,10 @@
 // Requirements: 5.1, 5.2, 5.3, 5.7
 
 import type { VideoMetadata } from '../../types';
-import type { 
-  LLMProvider, 
-  LLMCategorizationConfig, 
-  CategorizationResult 
+import type {
+  LLMProvider,
+  LLMCategorizationConfig,
+  CategorizationResult,
 } from '../types';
 import { DEFAULT_LLM_CONFIG } from '../types';
 import { buildCategorizationMessages } from '../prompt';
@@ -32,7 +32,7 @@ interface AnthropicResponse {
 export class AnthropicProvider implements LLMProvider {
   readonly providerId = 'anthropic';
   readonly providerName = 'Anthropic';
-  
+
   private readonly baseUrl = 'https://api.anthropic.com/v1';
   private readonly defaultModel = 'claude-3-haiku-20240307';
   private readonly apiVersion = '2023-06-01';
@@ -44,7 +44,7 @@ export class AnthropicProvider implements LLMProvider {
   async categorizeVideos(
     videos: VideoMetadata[],
     apiKey: string,
-    config?: LLMCategorizationConfig
+    config?: LLMCategorizationConfig,
   ): Promise<CategorizationResult> {
     if (videos.length === 0) {
       return {
@@ -56,12 +56,13 @@ export class AnthropicProvider implements LLMProvider {
 
     const mergedConfig = { ...DEFAULT_LLM_CONFIG, ...config };
     const messages = buildCategorizationMessages(videos);
-    
+
     // Anthropic uses a different message format
-    const systemMessage = messages.find(m => m.role === 'system')?.content || '';
+    const systemMessage =
+      messages.find((m) => m.role === 'system')?.content || '';
     const userMessages = messages
-      .filter(m => m.role === 'user')
-      .map(m => ({ role: 'user' as const, content: m.content }));
+      .filter((m) => m.role === 'user')
+      .map((m) => ({ role: 'user' as const, content: m.content }));
 
     try {
       const response = await fetch(`${this.baseUrl}/messages`, {
@@ -82,18 +83,19 @@ export class AnthropicProvider implements LLMProvider {
 
       if (!response.ok) {
         const errorBody = await response.json().catch(() => ({}));
-        const errorMessage = (errorBody as { error?: { message?: string } })?.error?.message 
-          || `Anthropic API error: ${response.status}`;
+        const errorMessage =
+          (errorBody as { error?: { message?: string } })?.error?.message ||
+          `Anthropic API error: ${response.status}`;
         throw new Error(errorMessage);
       }
 
-      const data = await response.json() as AnthropicResponse;
-      
+      const data = (await response.json()) as AnthropicResponse;
+
       if (!data.content || data.content.length === 0) {
         throw new Error('Anthropic returned empty response');
       }
 
-      const textContent = data.content.find(c => c.type === 'text');
+      const textContent = data.content.find((c) => c.type === 'text');
       if (!textContent?.text) {
         throw new Error('Anthropic returned no text content');
       }
@@ -104,7 +106,7 @@ export class AnthropicProvider implements LLMProvider {
         throw error;
       }
       throw new Error(
-        `Anthropic categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Anthropic categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }

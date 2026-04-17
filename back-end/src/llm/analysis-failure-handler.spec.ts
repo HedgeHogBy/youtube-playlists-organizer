@@ -12,7 +12,10 @@ import {
   getRetryableFailedVideos,
   analyzeVideosWithFailureHandling,
 } from './analysis-failure-handler';
-import type { AnalysisFailureReason, BatchAnalysisResult } from './analysis-failure-handler';
+import type {
+  AnalysisFailureReason,
+  BatchAnalysisResult,
+} from './analysis-failure-handler';
 import type { VideoMetadata, FailedVideo } from '../types';
 import type { CategorizationResult, LLMProvider } from '../types';
 
@@ -53,7 +56,7 @@ describe('Analysis Failure Handler', () => {
         'video123',
         'Test Video',
         'llm_error',
-        'API returned 500'
+        'API returned 500',
       );
 
       expect(result.videoId).toBe('video123');
@@ -68,7 +71,7 @@ describe('Analysis Failure Handler', () => {
       const result = createFailedVideo(
         'video123',
         'Test Video',
-        'not_categorized'
+        'not_categorized',
       );
 
       expect(result.reason).toBe('Video was not assigned to any category');
@@ -147,7 +150,7 @@ describe('Analysis Failure Handler', () => {
         },
       ];
 
-      const videoMap = new Map(sampleVideos.map(v => [v.videoId, v]));
+      const videoMap = new Map(sampleVideos.map((v) => [v.videoId, v]));
       const result = convertToManualReview(failedVideos, videoMap);
 
       expect(result).toHaveLength(1);
@@ -185,7 +188,13 @@ describe('Analysis Failure Handler', () => {
           ],
           failedVideoIds: ['v2'],
           failedVideos: [
-            { videoId: 'v2', title: 'V2', reason: 'Failed', retryable: true, failedAt: '' },
+            {
+              videoId: 'v2',
+              title: 'V2',
+              reason: 'Failed',
+              retryable: true,
+              failedAt: '',
+            },
           ],
         },
         {
@@ -194,7 +203,13 @@ describe('Analysis Failure Handler', () => {
           ],
           failedVideoIds: ['v4'],
           failedVideos: [
-            { videoId: 'v4', title: 'V4', reason: 'Failed', retryable: false, failedAt: '' },
+            {
+              videoId: 'v4',
+              title: 'V4',
+              reason: 'Failed',
+              retryable: false,
+              failedAt: '',
+            },
           ],
         },
       ];
@@ -212,14 +227,26 @@ describe('Analysis Failure Handler', () => {
           categories: [],
           failedVideoIds: ['v1', 'v2'],
           failedVideos: [
-            { videoId: 'v1', title: 'V1', reason: 'Failed', retryable: true, failedAt: '' },
+            {
+              videoId: 'v1',
+              title: 'V1',
+              reason: 'Failed',
+              retryable: true,
+              failedAt: '',
+            },
           ],
         },
         {
           categories: [],
           failedVideoIds: ['v2', 'v3'],
           failedVideos: [
-            { videoId: 'v2', title: 'V2', reason: 'Failed', retryable: true, failedAt: '' },
+            {
+              videoId: 'v2',
+              title: 'V2',
+              reason: 'Failed',
+              retryable: true,
+              failedAt: '',
+            },
           ],
         },
       ];
@@ -238,14 +265,26 @@ describe('Analysis Failure Handler', () => {
           categories: [],
           failedVideoIds: ['v1'],
           failedVideos: [
-            { videoId: 'v1', title: 'V1 First', reason: 'First failure', retryable: true, failedAt: '2024-01-01' },
+            {
+              videoId: 'v1',
+              title: 'V1 First',
+              reason: 'First failure',
+              retryable: true,
+              failedAt: '2024-01-01',
+            },
           ],
         },
         {
           categories: [],
           failedVideoIds: ['v1'],
           failedVideos: [
-            { videoId: 'v1', title: 'V1 Second', reason: 'Second failure', retryable: false, failedAt: '2024-01-02' },
+            {
+              videoId: 'v1',
+              title: 'V1 Second',
+              reason: 'Second failure',
+              retryable: false,
+              failedAt: '2024-01-02',
+            },
           ],
         },
       ];
@@ -259,31 +298,51 @@ describe('Analysis Failure Handler', () => {
 
   describe('determineFailureReason', () => {
     it('should detect timeout errors', () => {
-      expect(determineFailureReason(new Error('Request timed out'))).toBe('timeout');
-      expect(determineFailureReason(new Error('Connection timeout'))).toBe('timeout');
+      expect(determineFailureReason(new Error('Request timed out'))).toBe(
+        'timeout',
+      );
+      expect(determineFailureReason(new Error('Connection timeout'))).toBe(
+        'timeout',
+      );
     });
 
     it('should detect rate limit errors', () => {
-      expect(determineFailureReason(new Error('Rate limit exceeded'))).toBe('rate_limit');
-      expect(determineFailureReason(new Error('Error 429: Too many requests'))).toBe('rate_limit');
+      expect(determineFailureReason(new Error('Rate limit exceeded'))).toBe(
+        'rate_limit',
+      );
+      expect(
+        determineFailureReason(new Error('Error 429: Too many requests')),
+      ).toBe('rate_limit');
     });
 
     it('should detect parse errors', () => {
-      expect(determineFailureReason(new Error('Failed to parse JSON'))).toBe('parse_error');
-      expect(determineFailureReason(new Error('Invalid JSON response'))).toBe('parse_error');
+      expect(determineFailureReason(new Error('Failed to parse JSON'))).toBe(
+        'parse_error',
+      );
+      expect(determineFailureReason(new Error('Invalid JSON response'))).toBe(
+        'parse_error',
+      );
     });
 
     it('should detect invalid response errors', () => {
-      expect(determineFailureReason(new Error('Empty response'))).toBe('invalid_response');
-      expect(determineFailureReason(new Error('Invalid content'))).toBe('invalid_response');
+      expect(determineFailureReason(new Error('Empty response'))).toBe(
+        'invalid_response',
+      );
+      expect(determineFailureReason(new Error('Invalid content'))).toBe(
+        'invalid_response',
+      );
     });
 
     it('should detect API errors', () => {
-      expect(determineFailureReason(new Error('API request failed'))).toBe('llm_error');
+      expect(determineFailureReason(new Error('API request failed'))).toBe(
+        'llm_error',
+      );
     });
 
     it('should return unknown for unrecognized errors', () => {
-      expect(determineFailureReason(new Error('Something went wrong'))).toBe('unknown');
+      expect(determineFailureReason(new Error('Something went wrong'))).toBe(
+        'unknown',
+      );
       expect(determineFailureReason(null)).toBe('unknown');
     });
   });
@@ -292,7 +351,12 @@ describe('Analysis Failure Handler', () => {
     it('should return videos not in any category', () => {
       const result: CategorizationResult = {
         categories: [
-          { id: 'cat1', name: 'Tech', videoIds: ['dQw4w9WgXcQ'], confidence: 0.9 },
+          {
+            id: 'cat1',
+            name: 'Tech',
+            videoIds: ['dQw4w9WgXcQ'],
+            confidence: 0.9,
+          },
         ],
         failedVideoIds: ['abc123xyz45', 'xyz789abc12'],
         failedVideos: [],
@@ -301,14 +365,19 @@ describe('Analysis Failure Handler', () => {
       const uncategorized = getUncategorizedVideos(sampleVideos, result);
 
       expect(uncategorized).toHaveLength(2);
-      expect(uncategorized.map(v => v.videoId)).toContain('abc123xyz45');
-      expect(uncategorized.map(v => v.videoId)).toContain('xyz789abc12');
+      expect(uncategorized.map((v) => v.videoId)).toContain('abc123xyz45');
+      expect(uncategorized.map((v) => v.videoId)).toContain('xyz789abc12');
     });
 
     it('should return empty array when all videos are categorized', () => {
       const result: CategorizationResult = {
         categories: [
-          { id: 'cat1', name: 'All', videoIds: ['dQw4w9WgXcQ', 'abc123xyz45', 'xyz789abc12'], confidence: 0.9 },
+          {
+            id: 'cat1',
+            name: 'All',
+            videoIds: ['dQw4w9WgXcQ', 'abc123xyz45', 'xyz789abc12'],
+            confidence: 0.9,
+          },
         ],
         failedVideoIds: [],
         failedVideos: [],
@@ -326,8 +395,20 @@ describe('Analysis Failure Handler', () => {
         categories: [],
         failedVideoIds: ['dQw4w9WgXcQ', 'abc123xyz45'],
         failedVideos: [
-          { videoId: 'dQw4w9WgXcQ', title: 'V1', reason: 'Timeout', retryable: true, failedAt: '' },
-          { videoId: 'abc123xyz45', title: 'V2', reason: 'Not categorized', retryable: false, failedAt: '' },
+          {
+            videoId: 'dQw4w9WgXcQ',
+            title: 'V1',
+            reason: 'Timeout',
+            retryable: true,
+            failedAt: '',
+          },
+          {
+            videoId: 'abc123xyz45',
+            title: 'V2',
+            reason: 'Not categorized',
+            retryable: false,
+            failedAt: '',
+          },
         ],
         videosForManualReview: [],
         totalProcessed: 2,
@@ -336,7 +417,7 @@ describe('Analysis Failure Handler', () => {
         completed: true,
       };
 
-      const videoMap = new Map(sampleVideos.map(v => [v.videoId, v]));
+      const videoMap = new Map(sampleVideos.map((v) => [v.videoId, v]));
       const retryable = getRetryableFailedVideos(result, videoMap);
 
       expect(retryable).toHaveLength(1);
@@ -356,7 +437,7 @@ describe('Analysis Failure Handler', () => {
       const result = await analyzeVideosWithFailureHandling(
         [],
         mockProvider,
-        'test-key'
+        'test-key',
       );
 
       expect(result.categories).toHaveLength(0);
@@ -368,11 +449,22 @@ describe('Analysis Failure Handler', () => {
     it('should return successful result when provider succeeds', async () => {
       const mockResult: CategorizationResult = {
         categories: [
-          { id: 'cat1', name: 'Tech', videoIds: ['dQw4w9WgXcQ', 'abc123xyz45'], confidence: 0.9 },
+          {
+            id: 'cat1',
+            name: 'Tech',
+            videoIds: ['dQw4w9WgXcQ', 'abc123xyz45'],
+            confidence: 0.9,
+          },
         ],
         failedVideoIds: ['xyz789abc12'],
         failedVideos: [
-          { videoId: 'xyz789abc12', title: 'Cooking Recipe', reason: 'Not categorized', retryable: true, failedAt: '' },
+          {
+            videoId: 'xyz789abc12',
+            title: 'Cooking Recipe',
+            reason: 'Not categorized',
+            retryable: true,
+            failedAt: '',
+          },
         ],
       };
 
@@ -386,7 +478,7 @@ describe('Analysis Failure Handler', () => {
       const result = await analyzeVideosWithFailureHandling(
         sampleVideos,
         mockProvider,
-        'test-key'
+        'test-key',
       );
 
       expect(result.categories).toHaveLength(1);
@@ -410,7 +502,7 @@ describe('Analysis Failure Handler', () => {
         sampleVideos,
         mockProvider,
         'test-key',
-        { maxRetries: 0, continueOnFailure: true }
+        { maxRetries: 0, continueOnFailure: true },
       );
 
       expect(result.categories).toHaveLength(0);
@@ -436,17 +528,25 @@ describe('Analysis Failure Handler', () => {
           sampleVideos,
           mockProvider,
           'test-key',
-          { maxRetries: 0, continueOnFailure: false }
-        )
+          { maxRetries: 0, continueOnFailure: false },
+        ),
       ).rejects.toThrow('API error');
     });
 
     it('should retry on failure before giving up', async () => {
-      const mockCategorize = jest.fn()
+      const mockCategorize = jest
+        .fn()
         .mockRejectedValueOnce(new Error('First failure'))
         .mockRejectedValueOnce(new Error('Second failure'))
         .mockResolvedValueOnce({
-          categories: [{ id: 'cat1', name: 'Tech', videoIds: ['dQw4w9WgXcQ'], confidence: 0.9 }],
+          categories: [
+            {
+              id: 'cat1',
+              name: 'Tech',
+              videoIds: ['dQw4w9WgXcQ'],
+              confidence: 0.9,
+            },
+          ],
           failedVideoIds: ['abc123xyz45', 'xyz789abc12'],
           failedVideos: [],
         });
@@ -462,7 +562,7 @@ describe('Analysis Failure Handler', () => {
         sampleVideos,
         mockProvider,
         'test-key',
-        { maxRetries: 2, retryDelayMs: 10 }
+        { maxRetries: 2, retryDelayMs: 10 },
       );
 
       expect(mockCategorize).toHaveBeenCalledTimes(3);

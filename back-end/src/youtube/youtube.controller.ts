@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Delete, Param, Body, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { YoutubeService } from './youtube.service';
 import { Request } from 'express';
@@ -15,7 +24,10 @@ export class YoutubeController {
   }
 
   @Get('playlists/:playlistId/videos')
-  async getPlaylistVideos(@Req() req: Request, @Param('playlistId') playlistId: string) {
+  async getPlaylistVideos(
+    @Req() req: Request,
+    @Param('playlistId') playlistId: string,
+  ) {
     const userId = (req.user as any).id;
     return this.youtubeService.getPlaylistVideos(userId, playlistId);
   }
@@ -30,7 +42,7 @@ export class YoutubeController {
   async addVideoToPlaylist(
     @Req() req: Request,
     @Param('playlistId') playlistId: string,
-    @Body('videoId') videoId: string
+    @Body('videoId') videoId: string,
   ) {
     const userId = (req.user as any).id;
     return this.youtubeService.addVideoToPlaylist(userId, playlistId, videoId);
@@ -39,7 +51,7 @@ export class YoutubeController {
   @Delete('playlists/videos/:playlistItemId')
   async removeVideoFromPlaylist(
     @Req() req: Request,
-    @Param('playlistItemId') playlistItemId: string
+    @Param('playlistItemId') playlistItemId: string,
   ) {
     const userId = (req.user as any).id;
     return this.youtubeService.removeVideoFromPlaylist(userId, playlistItemId);

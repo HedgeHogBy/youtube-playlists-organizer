@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * ReviewClient provides the interface for reviewing and editing AI-generated categories.
- * 
+ *
  * Requirements:
  * - 6.1: Display CategoryList with all suggested categories
  * - 6.2: Enable category editing (rename, merge, split)
@@ -25,13 +25,15 @@ import { cn } from '@/lib/utils';
  */
 export function ReviewClient() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = React.useState<'overview' | 'edit' | 'assign'>('overview');
+  const [activeTab, setActiveTab] = React.useState<
+    'overview' | 'edit' | 'assign'
+  >('overview');
 
   // Get state from store
   const categories = useAppStore((state) => state.categories);
   const videos = useAppStore((state) => state.videos);
   const selectedPlaylist = useAppStore((state) =>
-    state.playlists.find((p) => p.id === state.selectedPlaylistId)
+    state.playlists.find((p) => p.id === state.selectedPlaylistId),
   );
 
   // Get actions from store
@@ -39,7 +41,9 @@ export function ReviewClient() {
   const mergeCategories = useAppStore((state) => state.mergeCategories);
   const splitCategory = useAppStore((state) => state.splitCategory);
   const moveVideo = useAppStore((state) => state.moveVideo);
-  const removeVideoFromCategory = useAppStore((state) => state.removeVideoFromCategory);
+  const removeVideoFromCategory = useAppStore(
+    (state) => state.removeVideoFromCategory,
+  );
 
   // Redirect if no categories
   React.useEffect(() => {
@@ -81,9 +85,12 @@ export function ReviewClient() {
             <span>→</span>
             <span>Review Categories</span>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">Review & Edit Categories</h1>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Review & Edit Categories
+          </h1>
           <p className="mt-2 text-gray-600">
-            Review the AI-generated categories, make adjustments, and organize your videos before creating playlists.
+            Review the AI-generated categories, make adjustments, and organize
+            your videos before creating playlists.
           </p>
         </div>
 
@@ -134,10 +141,7 @@ export function ReviewClient() {
         {/* Tab Content */}
         <div className="mb-8">
           {activeTab === 'overview' && (
-            <CategoryList
-              categories={categories}
-              videos={videos}
-            />
+            <CategoryList categories={categories} videos={videos} />
           )}
 
           {activeTab === 'edit' && (
@@ -162,10 +166,7 @@ export function ReviewClient() {
 
         {/* Action Buttons */}
         <div className="flex items-center justify-between border-t border-gray-200 pt-6">
-          <Button
-            variant="outline"
-            onClick={handleBack}
-          >
+          <Button variant="outline" onClick={handleBack}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Analysis
           </Button>
@@ -195,18 +196,18 @@ interface StatCardProps {
 
 function StatCard({ label, value, icon, warning }: StatCardProps) {
   return (
-    <div className={cn(
-      'rounded-lg border bg-white p-6 shadow-sm',
-      warning && 'border-amber-200 bg-amber-50'
-    )}>
+    <div
+      className={cn(
+        'rounded-lg border bg-white p-6 shadow-sm',
+        warning && 'border-amber-200 bg-amber-50',
+      )}
+    >
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-gray-600">{label}</p>
           <p className="mt-2 text-3xl font-bold text-gray-900">{value}</p>
         </div>
-        <div className="rounded-full bg-gray-100 p-3">
-          {icon}
-        </div>
+        <div className="rounded-full bg-gray-100 p-3">{icon}</div>
       </div>
     </div>
   );
@@ -226,7 +227,7 @@ function TabButton({ active, onClick, children }: TabButtonProps) {
         'whitespace-nowrap border-b-2 px-1 py-4 text-sm font-medium transition-colors',
         active
           ? 'border-blue-500 text-blue-600'
-          : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+          : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700',
       )}
       aria-current={active ? 'page' : undefined}
     >

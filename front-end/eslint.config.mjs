@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url';
 import { FlatCompat } from '@eslint/eslintrc';
 import globals from 'globals';
 import testingLibrary from 'eslint-plugin-testing-library';
+import eslintConfigPrettier from 'eslint-config-prettier';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -116,6 +117,7 @@ const eslintConfig = [
       'testing-library/prefer-find-by': 'warn',
     },
   },
+  eslintConfigPrettier,
 ];
 
 export default eslintConfig;

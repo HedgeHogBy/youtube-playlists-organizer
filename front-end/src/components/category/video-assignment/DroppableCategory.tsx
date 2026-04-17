@@ -26,7 +26,7 @@ export function DroppableCategory({
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    
+
     // Only show drop indicator if dragging from a different category
     if (dragState && dragState.fromCategoryId !== category.id) {
       setIsDragOver(true);
@@ -43,13 +43,14 @@ export function DroppableCategory({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
-    
+
     if (dragState && dragState.fromCategoryId !== category.id) {
       onDrop(category.id);
     }
   };
 
-  const isValidDropTarget = dragState !== null && dragState.fromCategoryId !== category.id;
+  const isValidDropTarget =
+    dragState !== null && dragState.fromCategoryId !== category.id;
 
   return (
     <div
@@ -58,8 +59,10 @@ export function DroppableCategory({
       onDrop={handleDrop}
       className={cn(
         'rounded-lg border bg-card transition-all duration-200',
-        isDragOver && isValidDropTarget && 'border-primary border-2 bg-primary/5',
-        isValidDropTarget && !isDragOver && 'border-dashed'
+        isDragOver &&
+          isValidDropTarget &&
+          'border-primary border-2 bg-primary/5',
+        isValidDropTarget && !isDragOver && 'border-dashed',
       )}
     >
       {/* Category Header */}
@@ -69,7 +72,12 @@ export function DroppableCategory({
         aria-expanded={isExpanded}
       >
         <div className="flex items-center gap-3">
-          <ChevronIcon className={cn('h-4 w-4 transition-transform', isExpanded && 'rotate-90')} />
+          <ChevronIcon
+            className={cn(
+              'h-4 w-4 transition-transform',
+              isExpanded && 'rotate-90',
+            )}
+          />
           <div>
             <h3 className="font-semibold">{category.name}</h3>
             <p className="text-sm text-muted-foreground">
@@ -92,10 +100,14 @@ export function DroppableCategory({
       {isExpanded ? (
         <div className="border-t p-4">
           {videos.length === 0 ? (
-            <div className={cn(
-              'flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center',
-              isDragOver && isValidDropTarget && 'border-primary bg-primary/10'
-            )}>
+            <div
+              className={cn(
+                'flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center',
+                isDragOver &&
+                  isValidDropTarget &&
+                  'border-primary bg-primary/10',
+              )}
+            >
               <DropIcon className="h-8 w-8 text-muted-foreground" />
               <p className="mt-2 text-sm text-muted-foreground">
                 {isDragOver ? 'Drop video here' : 'Drag videos here to assign'}

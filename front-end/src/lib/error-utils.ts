@@ -11,7 +11,7 @@ export function createAppError(
   message: string,
   userMessage: string,
   retryable: boolean = false,
-  retryAfter?: number
+  retryAfter?: number,
 ): AppError {
   return {
     code,
@@ -37,7 +37,7 @@ export function normalizeError(error: unknown): AppError {
       ErrorCodes.NETWORK_ERROR,
       error.message,
       'Network connection failed. Please check your internet connection and try again.',
-      true
+      true,
     );
   }
 
@@ -52,7 +52,7 @@ export function normalizeError(error: unknown): AppError {
       ErrorCodes.UNKNOWN_ERROR,
       error.message,
       'An unexpected error occurred. Please try again.',
-      true
+      true,
     );
   }
 
@@ -61,7 +61,7 @@ export function normalizeError(error: unknown): AppError {
     ErrorCodes.UNKNOWN_ERROR,
     String(error),
     'An unexpected error occurred. Please try again.',
-    true
+    true,
   );
 }
 
@@ -82,7 +82,9 @@ export function isAppError(error: unknown): error is AppError {
 /**
  * Type guard for YouTube API errors
  */
-function isYouTubeAPIError(error: unknown): error is { status: number; message: string } {
+function isYouTubeAPIError(
+  error: unknown,
+): error is { status: number; message: string } {
   return (
     typeof error === 'object' &&
     error !== null &&
@@ -94,14 +96,17 @@ function isYouTubeAPIError(error: unknown): error is { status: number; message: 
 /**
  * Handles YouTube API specific errors
  */
-function handleYouTubeError(error: { status: number; message: string }): AppError {
+function handleYouTubeError(error: {
+  status: number;
+  message: string;
+}): AppError {
   switch (error.status) {
     case 401:
       return createAppError(
         ErrorCodes.AUTH_EXPIRED,
         'YouTube authentication expired',
         'Your YouTube session has expired. Please reconnect your account.',
-        false
+        false,
       );
 
     case 403:
@@ -111,14 +116,14 @@ function handleYouTubeError(error: { status: number; message: string }): AppErro
           ErrorCodes.YOUTUBE_QUOTA,
           'YouTube API quota exceeded',
           'YouTube API quota has been exceeded. Please try again tomorrow.',
-          false
+          false,
         );
       }
       return createAppError(
         ErrorCodes.AUTH_REVOKED,
         'YouTube access revoked',
         'Access to your YouTube account has been revoked. Please reconnect your account.',
-        false
+        false,
       );
 
     case 429:
@@ -127,7 +132,7 @@ function handleYouTubeError(error: { status: number; message: string }): AppErro
         'YouTube API rate limit exceeded',
         'Too many requests. Please wait a moment and try again.',
         true,
-        60 // Retry after 60 seconds
+        60, // Retry after 60 seconds
       );
 
     case 404:
@@ -135,7 +140,7 @@ function handleYouTubeError(error: { status: number; message: string }): AppErro
         ErrorCodes.RESOURCE_NOT_FOUND,
         'YouTube resource not found',
         'The requested playlist or video was not found.',
-        false
+        false,
       );
 
     case 500:
@@ -145,7 +150,7 @@ function handleYouTubeError(error: { status: number; message: string }): AppErro
         ErrorCodes.YOUTUBE_SERVER_ERROR,
         'YouTube server error',
         'YouTube is experiencing issues. Please try again later.',
-        true
+        true,
       );
 
     default:
@@ -153,7 +158,7 @@ function handleYouTubeError(error: { status: number; message: string }): AppErro
         ErrorCodes.YOUTUBE_API_ERROR,
         error.message || 'YouTube API error',
         'An error occurred while communicating with YouTube. Please try again.',
-        true
+        true,
       );
   }
 }

@@ -59,7 +59,7 @@ describe('PlaylistGrid', () => {
     it('applies custom className', () => {
       const playlists = [createMockPlaylist()];
       const { container } = render(
-        <PlaylistGrid playlists={playlists} className="custom-class" />
+        <PlaylistGrid playlists={playlists} className="custom-class" />,
       );
       expect(container.firstChild).toHaveClass('custom-class');
     });
@@ -74,7 +74,7 @@ describe('PlaylistGrid', () => {
 
     it('renders specified number of skeleton cards', () => {
       const { container } = render(
-        <PlaylistGrid playlists={[]} isLoading skeletonCount={4} />
+        <PlaylistGrid playlists={[]} isLoading skeletonCount={4} />,
       );
       // Count skeleton items (divs with animate-pulse class)
       const skeletons = container.querySelectorAll('.animate-pulse');
@@ -85,7 +85,7 @@ describe('PlaylistGrid', () => {
       render(<PlaylistGrid playlists={[]} isLoading />);
       expect(screen.getByRole('status')).toHaveAttribute(
         'aria-label',
-        'Loading playlists'
+        'Loading playlists',
       );
     });
   });
@@ -93,15 +93,30 @@ describe('PlaylistGrid', () => {
   describe('Watch Later sorting (Requirement 2.3)', () => {
     it('sorts Watch Later playlist first', () => {
       const playlists = [
-        createMockPlaylist({ id: '1', title: 'Regular Playlist', isWatchLater: false }),
-        createMockPlaylist({ id: '2', title: 'Watch Later', isWatchLater: true }),
-        createMockPlaylist({ id: '3', title: 'Another Playlist', isWatchLater: false }),
+        createMockPlaylist({
+          id: '1',
+          title: 'Regular Playlist',
+          isWatchLater: false,
+        }),
+        createMockPlaylist({
+          id: '2',
+          title: 'Watch Later',
+          isWatchLater: true,
+        }),
+        createMockPlaylist({
+          id: '3',
+          title: 'Another Playlist',
+          isWatchLater: false,
+        }),
       ];
       render(<PlaylistGrid playlists={playlists} />);
 
       const buttons = screen.getAllByRole('button');
       // Watch Later should be first
-      expect(buttons[0]).toHaveAttribute('aria-label', expect.stringContaining('Watch Later'));
+      expect(buttons[0]).toHaveAttribute(
+        'aria-label',
+        expect.stringContaining('Watch Later'),
+      );
     });
   });
 
@@ -111,16 +126,14 @@ describe('PlaylistGrid', () => {
         createMockPlaylist({ id: '1', title: 'Playlist 1' }),
         createMockPlaylist({ id: '2', title: 'Playlist 2' }),
       ];
-      render(
-        <PlaylistGrid playlists={playlists} selectedPlaylistId="2" />
-      );
+      render(<PlaylistGrid playlists={playlists} selectedPlaylistId="2" />);
 
       const buttons = screen.getAllByRole('button');
-      const playlist1Button = buttons.find(b => 
-        b.getAttribute('aria-label')?.includes('Playlist 1')
+      const playlist1Button = buttons.find((b) =>
+        b.getAttribute('aria-label')?.includes('Playlist 1'),
       );
-      const playlist2Button = buttons.find(b => 
-        b.getAttribute('aria-label')?.includes('Playlist 2')
+      const playlist2Button = buttons.find((b) =>
+        b.getAttribute('aria-label')?.includes('Playlist 2'),
       );
 
       expect(playlist1Button).toHaveAttribute('aria-pressed', 'false');
@@ -128,15 +141,13 @@ describe('PlaylistGrid', () => {
     });
 
     it('calls onSelectPlaylist when playlist is clicked', () => {
-      const playlists = [
-        createMockPlaylist({ id: '1', title: 'Playlist 1' }),
-      ];
+      const playlists = [createMockPlaylist({ id: '1', title: 'Playlist 1' })];
       const onSelectPlaylist = vi.fn();
       render(
         <PlaylistGrid
           playlists={playlists}
           onSelectPlaylist={onSelectPlaylist}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole('button'));
@@ -145,11 +156,12 @@ describe('PlaylistGrid', () => {
 
     it('handles null selectedPlaylistId', () => {
       const playlists = [createMockPlaylist({ id: '1' })];
-      render(
-        <PlaylistGrid playlists={playlists} selectedPlaylistId={null} />
-      );
+      render(<PlaylistGrid playlists={playlists} selectedPlaylistId={null} />);
 
-      expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('button')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
     });
   });
 
@@ -172,14 +184,25 @@ describe('PlaylistGrid', () => {
       const newDate = new Date('2024-01-01').toISOString();
 
       const playlists = [
-        createMockPlaylist({ id: '1', title: 'Old Playlist', updatedAt: oldDate }),
-        createMockPlaylist({ id: '2', title: 'New Playlist', updatedAt: newDate }),
+        createMockPlaylist({
+          id: '1',
+          title: 'Old Playlist',
+          updatedAt: oldDate,
+        }),
+        createMockPlaylist({
+          id: '2',
+          title: 'New Playlist',
+          updatedAt: newDate,
+        }),
       ];
       render(<PlaylistGrid playlists={playlists} />);
 
       const buttons = screen.getAllByRole('button');
       // New playlist should come first (after Watch Later if any)
-      expect(buttons[0]).toHaveAttribute('aria-label', expect.stringContaining('New Playlist'));
+      expect(buttons[0]).toHaveAttribute(
+        'aria-label',
+        expect.stringContaining('New Playlist'),
+      );
     });
   });
 });

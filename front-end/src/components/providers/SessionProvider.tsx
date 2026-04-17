@@ -3,7 +3,7 @@
 /**
  * Session Provider for client-side session management
  * Requirements: 9.4
- * 
+ *
  * - Maintain session state during idle periods
  * - Handle session expiration gracefully
  * - Track user activity
@@ -42,7 +42,7 @@ interface SessionProviderProps {
 /**
  * SessionProvider component
  * Manages session persistence and activity tracking
- * 
+ *
  * Requirement 9.4: Maintain session state during idle periods
  */
 export function SessionProvider({
@@ -53,7 +53,7 @@ export function SessionProvider({
   const router = useRouter();
   const logout = useAppStore((state) => state.logout);
   const reset = useAppStore((state) => state.reset);
-  
+
   const [isActive, setIsActive] = React.useState(true);
   const [lastActivity, setLastActivity] = React.useState(Date.now());
   const trackerRef = React.useRef<SessionActivityTracker | null>(null);
@@ -65,11 +65,11 @@ export function SessionProvider({
   const handleSessionExpired = React.useCallback(() => {
     console.warn('Session expired due to inactivity');
     setIsActive(false);
-    
+
     // Clear local state
     logout();
     reset();
-    
+
     // Redirect to landing page with message
     router.push('/?session_expired=true');
   }, [logout, reset, router]);
@@ -109,7 +109,7 @@ export function SessionProvider({
     const intervalId = setInterval(async () => {
       try {
         const response = await fetch('/api/auth/session');
-        
+
         if (!response.ok || response.status === 401) {
           handleSessionExpired();
         }
@@ -144,7 +144,7 @@ export function SessionProvider({
       lastActivity,
       resetActivity,
     }),
-    [isActive, lastActivity, resetActivity]
+    [isActive, lastActivity, resetActivity],
   );
 
   return (
@@ -159,11 +159,11 @@ export function SessionProvider({
  */
 export function useSession() {
   const context = React.useContext(SessionContext);
-  
+
   if (!context) {
     throw new Error('useSession must be used within SessionProvider');
   }
-  
+
   return context;
 }
 

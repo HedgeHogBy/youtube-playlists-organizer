@@ -91,7 +91,7 @@ interface DisconnectError {
 
 /**
  * UserMenu component for displaying user profile and disconnect option
- * 
+ *
  * Requirements:
  * - 1.5: Display user's YouTube profile picture and channel name
  * - 1.6: Implement "Disconnect Account" functionality
@@ -105,7 +105,7 @@ export function UserMenu({
   const user = useAppStore((state) => state.user);
   const reset = useAppStore((state) => state.reset);
   const logout = useAppStore((state) => state.logout);
-  
+
   const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [error, setError] = useState<DisconnectError | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -140,25 +140,32 @@ export function UserMenu({
       // Clear local state
       logout();
       reset();
-      
+
       onDisconnectSuccess?.();
-      
+
       // Close the dropdown
       setIsOpen(false);
-      
+
       // Redirect to landing page
       window.location.href = '/';
     } catch (err) {
-      const errorMessage = err instanceof Error 
-        ? err.message 
-        : 'Unable to disconnect. Please try again.';
-      
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : 'Unable to disconnect. Please try again.';
+
       setError({ message: errorMessage });
       onDisconnectError?.(errorMessage);
     } finally {
       setIsDisconnecting(false);
     }
-  }, [onDisconnectStart, onDisconnectSuccess, onDisconnectError, logout, reset]);
+  }, [
+    onDisconnectStart,
+    onDisconnectSuccess,
+    onDisconnectError,
+    logout,
+    reset,
+  ]);
 
   // Don't render if no user is authenticated
   if (!user) {
@@ -186,7 +193,7 @@ export function UserMenu({
                 onError={() => setImageError(true)}
               />
             ) : (
-              <div 
+              <div
                 className="flex h-8 w-8 rounded-full bg-primary text-primary-foreground items-center justify-center text-sm font-medium"
                 aria-hidden="true"
               >
@@ -199,19 +206,21 @@ export function UserMenu({
             </span>
           </Button>
         </DropdownMenuTrigger>
-        
+
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">{user.channelName}</p>
+              <p className="text-sm font-medium leading-none">
+                {user.channelName}
+              </p>
               <p className="text-xs leading-none text-muted-foreground">
                 YouTube Channel
               </p>
             </div>
           </DropdownMenuLabel>
-          
+
           <DropdownMenuSeparator />
-          
+
           {/* Error display */}
           {error !== null && (
             <>
@@ -224,14 +233,14 @@ export function UserMenu({
               <DropdownMenuSeparator />
             </>
           )}
-          
+
           {/* Disconnect Account - Requirement 1.6 */}
           <DropdownMenuItem
             onClick={handleDisconnect}
             disabled={isDisconnecting}
             className={cn(
               'cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10',
-              isDisconnecting && 'opacity-50 cursor-not-allowed'
+              isDisconnecting && 'opacity-50 cursor-not-allowed',
             )}
           >
             {isDisconnecting ? (

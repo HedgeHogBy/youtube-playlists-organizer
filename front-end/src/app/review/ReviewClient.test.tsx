@@ -30,11 +30,15 @@ vi.mock('@/components/category/CategoryList', () => ({
 }));
 
 vi.mock('@/components/category/CategoryEditor', () => ({
-  CategoryEditor: () => <div data-testid="category-editor">Category Editor</div>,
+  CategoryEditor: () => (
+    <div data-testid="category-editor">Category Editor</div>
+  ),
 }));
 
 vi.mock('@/components/category/VideoAssignment', () => ({
-  VideoAssignment: () => <div data-testid="video-assignment">Video Assignment</div>,
+  VideoAssignment: () => (
+    <div data-testid="video-assignment">Video Assignment</div>
+  ),
 }));
 
 describe('ReviewClient', () => {
@@ -107,7 +111,7 @@ describe('ReviewClient', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    
+
     // Reset store state
     useAppStore.setState({
       categories: mockCategories,

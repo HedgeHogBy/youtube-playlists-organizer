@@ -9,7 +9,12 @@ import type { VideoPreviewItemProps } from './types';
 /**
  * VideoPreviewItem - Individual video in the restore preview list
  */
-export function VideoPreviewItem({ videoId, title, position, metadata }: VideoPreviewItemProps) {
+export function VideoPreviewItem({
+  videoId,
+  title,
+  position,
+  metadata,
+}: VideoPreviewItemProps) {
   // Generate YouTube thumbnail URL from video ID
   const thumbnailUrl = `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 
@@ -40,7 +45,10 @@ export function VideoPreviewItem({ videoId, title, position, metadata }: VideoPr
         <p className="truncate text-sm font-medium" title={title}>
           {title}
         </p>
-        <p className="truncate text-xs text-muted-foreground" title={metadata.channelName}>
+        <p
+          className="truncate text-xs text-muted-foreground"
+          title={metadata.channelName}
+        >
           {metadata.channelName}
         </p>
       </div>

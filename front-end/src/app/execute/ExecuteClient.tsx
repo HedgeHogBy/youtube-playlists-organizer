@@ -5,10 +5,10 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Loader2, 
-  CheckCircle2, 
-  XCircle, 
+import {
+  Loader2,
+  CheckCircle2,
+  XCircle,
   AlertCircle,
   ExternalLink,
   Play,
@@ -19,7 +19,13 @@ import { useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Progress } from '@/components/ui/Progress';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/Dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import type { ExecutionResult } from '@/lib/types';
@@ -32,7 +38,7 @@ interface PlaylistConflict {
 
 export function ExecuteClient() {
   const router = useRouter();
-  
+
   // Store state
   const categories = useAppStore((state) => state.categories);
   const executionStatus = useAppStore((state) => state.executionStatus);
@@ -41,20 +47,24 @@ export function ExecuteClient() {
   const executionProgress = useAppStore((state) => state.executionProgress);
   const currentSnapshot = useAppStore((state) => state.currentSnapshot);
   const backupConfirmed = useAppStore((state) => state.backupConfirmed);
-  
+
   // Store actions
   const setExecutionStatus = useAppStore((state) => state.setExecutionStatus);
   const setExecutionResult = useAppStore((state) => state.setExecutionResult);
   const setExecutionState = useAppStore((state) => state.setExecutionState);
-  const setExecutionProgress = useAppStore((state) => state.setExecutionProgress);
+  const setExecutionProgress = useAppStore(
+    (state) => state.setExecutionProgress,
+  );
   const confirmBackup = useAppStore((state) => state.confirmBackup);
-  
+
   // Local state
   const [isExecuting, setIsExecuting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<PlaylistConflict[]>([]);
   const [showConflictDialog, setShowConflictDialog] = useState(false);
-  const [conflictResolutions, setConflictResolutions] = useState<Record<string, string>>({});
+  const [conflictResolutions, setConflictResolutions] = useState<
+    Record<string, string>
+  >({});
   const [showBackupDialog, setShowBackupDialog] = useState(false);
   const [removeFromSource, setRemoveFromSource] = useState(false);
   const [estimatedTime, setEstimatedTime] = useState<number | null>(null);
@@ -63,7 +73,11 @@ export function ExecuteClient() {
 
   // Check if execution can be resumed
   useEffect(() => {
-    if (executionState && (executionState.status === 'paused' || executionState.status === 'in_progress')) {
+    if (
+      executionState &&
+      (executionState.status === 'paused' ||
+        executionState.status === 'in_progress')
+    ) {
       setCanResume(true);
     }
   }, [executionState]);
@@ -80,7 +94,7 @@ export function ExecuteClient() {
     if (isExecuting && startTime) {
       const elapsed = Date.now() - startTime;
       const progress = executionProgress.current / executionProgress.total;
-      
+
       if (progress > 0.1) {
         const totalEstimated = elapsed / progress;
         const remaining = totalEstimated - elapsed;
@@ -94,17 +108,18 @@ export function ExecuteClient() {
     try {
       const response = await fetch('/api/playlists');
       if (!response.ok) throw new Error('Failed to fetch playlists');
-      
+
       const data = await response.json();
       const existingPlaylists = data.playlists;
-      
+
       const foundConflicts: PlaylistConflict[] = [];
-      
+
       categories.forEach((category) => {
         const existing = existingPlaylists.find(
-          (p: { title: string; id: string }) => p.title.toLowerCase() === category.name.toLowerCase()
+          (p: { title: string; id: string }) =>
+            p.title.toLowerCase() === category.name.toLowerCase(),
         );
-        
+
         if (existing && !category.matchingPlaylistId) {
           foundConflicts.push({
             categoryId: category.id,
@@ -113,7 +128,7 @@ export function ExecuteClient() {
           });
         }
       });
-      
+
       if (foundConflicts.length > 0) {
         setConflicts(foundConflicts);
         // Initialize resolutions with original names
@@ -125,7 +140,7 @@ export function ExecuteClient() {
         setShowConflictDialog(true);
         return false;
       }
-      
+
       return true;
     } catch (err) {
       console.error('Error checking conflicts:', err);
@@ -140,7 +155,7 @@ export function ExecuteClient() {
     setError(null);
     setStartTime(Date.now());
     setExecutionStatus('running');
-    
+
     try {
       // Apply conflict resolutions to categories
       const resolvedCategories = categories.map((cat) => {
@@ -149,30 +164,35 @@ export function ExecuteClient() {
         }
         return cat;
       });
-      
+
       // Calculate total operations
-      const totalOps = resolvedCategories.length + 
+      const totalOps =
+        resolvedCategories.length +
         resolvedCategories.reduce((sum, cat) => sum + cat.videoIds.length, 0);
-      
+
       setExecutionProgress(0, totalOps, 'Starting execution...');
-      
+
       const result: ExecutionResult = {
         createdPlaylists: [],
         failedOperations: [],
         removedFromSource: 0,
       };
-      
+
       let currentOp = 0;
-      
+
       // Create playlists and add videos
       for (const category of resolvedCategories) {
         try {
           // Create or use existing playlist
           let playlistId: string = category.matchingPlaylistId || '';
-          
+
           if (!playlistId) {
-            setExecutionProgress(currentOp, totalOps, `Creating playlist: ${category.name}`);
-            
+            setExecutionProgress(
+              currentOp,
+              totalOps,
+              `Creating playlist: ${category.name}`,
+            );
+
             const createResponse = await fetch('/api/playlists', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -182,54 +202,59 @@ export function ExecuteClient() {
                 privacyStatus: 'private',
               }),
             });
-            
+
             if (!createResponse.ok) {
               const errorData = await createResponse.json();
               throw new Error(errorData.message || 'Failed to create playlist');
             }
-            
+
             const createData = await createResponse.json();
             playlistId = createData.playlist.id;
           }
-          
+
           currentOp++;
-          
+
           // Add videos to playlist
           if (category.videoIds.length > 0) {
             setExecutionProgress(
-              currentOp, 
-              totalOps, 
-              `Adding ${category.videoIds.length} videos to ${category.name}`
+              currentOp,
+              totalOps,
+              `Adding ${category.videoIds.length} videos to ${category.name}`,
             );
-            
-            const addResponse = await fetch(`/api/playlists/${playlistId}/videos`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ videoIds: category.videoIds }),
-            });
-            
+
+            const addResponse = await fetch(
+              `/api/playlists/${playlistId}/videos`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ videoIds: category.videoIds }),
+              },
+            );
+
             if (!addResponse.ok) {
               const errorData = await addResponse.json();
               throw new Error(errorData.message || 'Failed to add videos');
             }
-            
+
             const addData = await addResponse.json();
-            
+
             // Track failed video additions
             if (addData.failureCount > 0) {
-              addData.results.forEach((r: { videoId: string; error?: { message: string } }) => {
-                if (r.error) {
-                  result.failedOperations.push({
-                    operation: `Add video ${r.videoId} to ${category.name}`,
-                    error: r.error.message,
-                    retryable: true,
-                  });
-                }
-              });
+              addData.results.forEach(
+                (r: { videoId: string; error?: { message: string } }) => {
+                  if (r.error) {
+                    result.failedOperations.push({
+                      operation: `Add video ${r.videoId} to ${category.name}`,
+                      error: r.error.message,
+                      retryable: true,
+                    });
+                  }
+                },
+              );
             }
-            
+
             currentOp += category.videoIds.length;
-            
+
             result.createdPlaylists.push({
               categoryName: category.name,
               playlistId: playlistId,
@@ -239,7 +264,8 @@ export function ExecuteClient() {
           }
         } catch (err) {
           console.error(`Error processing category ${category.name}:`, err);
-          const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+          const errorMessage =
+            err instanceof Error ? err.message : 'Unknown error';
           result.failedOperations.push({
             operation: `Create/populate playlist: ${category.name}`,
             error: errorMessage,
@@ -248,46 +274,60 @@ export function ExecuteClient() {
           currentOp += 1 + category.videoIds.length;
         }
       }
-      
+
       // Handle source removal if requested
       if (removeFromSource && backupConfirmed && currentSnapshot) {
-        setExecutionProgress(currentOp, totalOps, 'Removing videos from source playlist...');
-        
+        setExecutionProgress(
+          currentOp,
+          totalOps,
+          'Removing videos from source playlist...',
+        );
+
         try {
           // Extract playlist item IDs from snapshot
-          const playlistItemIds = currentSnapshot.videos.map(v => v.playlistItemId);
-          
+          const playlistItemIds = currentSnapshot.videos.map(
+            (v) => v.playlistItemId,
+          );
+
           if (playlistItemIds.length > 0) {
             const removeResponse = await fetch('/api/playlists/batch-remove', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ playlistItemIds }),
             });
-            
+
             if (!removeResponse.ok) {
               const errorData = await removeResponse.json();
-              throw new Error(errorData.message || 'Failed to remove videos from source');
+              throw new Error(
+                errorData.message || 'Failed to remove videos from source',
+              );
             }
-            
+
             const removeData = await removeResponse.json();
             result.removedFromSource = removeData.successCount || 0;
-            
+
             // Track failed removals
             if (removeData.failureCount > 0) {
-              removeData.results.forEach((r: { playlistItemId: string; error?: { message: string } }) => {
-                if (r.error) {
-                  result.failedOperations.push({
-                    operation: `Remove video from source playlist`,
-                    error: r.error.message,
-                    retryable: true,
-                  });
-                }
-              });
+              removeData.results.forEach(
+                (r: {
+                  playlistItemId: string;
+                  error?: { message: string };
+                }) => {
+                  if (r.error) {
+                    result.failedOperations.push({
+                      operation: `Remove video from source playlist`,
+                      error: r.error.message,
+                      retryable: true,
+                    });
+                  }
+                },
+              );
             }
           }
         } catch (err) {
           console.error('Error removing videos from source:', err);
-          const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+          const errorMessage =
+            err instanceof Error ? err.message : 'Unknown error';
           result.failedOperations.push({
             operation: 'Remove videos from source playlist',
             error: errorMessage,
@@ -295,14 +335,17 @@ export function ExecuteClient() {
           });
         }
       }
-      
+
       setExecutionProgress(totalOps, totalOps, 'Execution complete');
       setExecutionResult(result);
       setExecutionStatus('completed');
       setIsExecuting(false);
     } catch (err) {
       console.error('Execution error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred during execution';
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : 'An unexpected error occurred during execution';
       setError(errorMessage);
       setExecutionStatus('error');
       setIsExecuting(false);
@@ -321,12 +364,12 @@ export function ExecuteClient() {
   // Resume execution
   const resumeExecution = useCallback(async () => {
     if (!executionState) return;
-    
+
     setIsExecuting(true);
     setError(null);
     setStartTime(Date.now());
     setExecutionStatus('running');
-    
+
     try {
       const response = await fetch('/api/execution/resume', {
         method: 'POST',
@@ -336,32 +379,39 @@ export function ExecuteClient() {
           categories,
         }),
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Failed to resume execution');
       }
-      
+
       const data = await response.json();
-      
+
       setExecutionResult(data.result);
       setExecutionState(data.state);
       setExecutionStatus(data.success ? 'completed' : 'error');
       setIsExecuting(false);
     } catch (err) {
       console.error('Resume error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Failed to resume execution';
+      const errorMessage =
+        err instanceof Error ? err.message : 'Failed to resume execution';
       setError(errorMessage);
       setExecutionStatus('error');
       setIsExecuting(false);
     }
-  }, [executionState, categories, setExecutionStatus, setExecutionResult, setExecutionState]);
+  }, [
+    executionState,
+    categories,
+    setExecutionStatus,
+    setExecutionResult,
+    setExecutionState,
+  ]);
 
   // Start execution flow
   const handleStartExecution = useCallback(async () => {
     // Check for conflicts first
     const noConflicts = await checkConflicts();
-    
+
     if (noConflicts) {
       // Check backup confirmation if removal is requested
       if (removeFromSource && !backupConfirmed) {
@@ -370,16 +420,23 @@ export function ExecuteClient() {
         await executeCategorization();
       }
     }
-  }, [checkConflicts, removeFromSource, backupConfirmed, executeCategorization]);
+  }, [
+    checkConflicts,
+    removeFromSource,
+    backupConfirmed,
+    executeCategorization,
+  ]);
 
   // Retry failed operations
   const retryFailedOperations = useCallback(async () => {
     if (!executionResult) return;
-    
-    const retryableOps = executionResult.failedOperations.filter((op) => op.retryable);
-    
+
+    const retryableOps = executionResult.failedOperations.filter(
+      (op) => op.retryable,
+    );
+
     if (retryableOps.length === 0) return;
-    
+
     // For now, just restart execution
     // In a full implementation, we'd retry only the failed operations
     await executeCategorization();
@@ -394,30 +451,37 @@ export function ExecuteClient() {
   };
 
   // Calculate progress percentage
-  const progressPercentage = executionProgress.total > 0
-    ? Math.round((executionProgress.current / executionProgress.total) * 100)
-    : 0;
+  const progressPercentage =
+    executionProgress.total > 0
+      ? Math.round((executionProgress.current / executionProgress.total) * 100)
+      : 0;
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 md:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Execute Categorization</h1>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Execute Categorization
+          </h1>
           <p className="mt-2 text-gray-600">
             Create playlists and organize your videos
           </p>
         </div>
 
         {/* Resume Option */}
-        {canResume && executionStatus === 'idle' ? <Card className="border-blue-200 bg-blue-50">
+        {canResume && executionStatus === 'idle' ? (
+          <Card className="border-blue-200 bg-blue-50">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
                 <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900">Resume Previous Execution</h3>
+                  <h3 className="font-semibold text-gray-900">
+                    Resume Previous Execution
+                  </h3>
                   <p className="mt-1 text-sm text-gray-600">
-                    A previous execution was interrupted. You can resume from where it left off.
+                    A previous execution was interrupted. You can resume from
+                    where it left off.
                   </p>
                   <Button
                     onClick={resumeExecution}
@@ -430,10 +494,12 @@ export function ExecuteClient() {
                 </div>
               </div>
             </CardContent>
-          </Card> : null}
+          </Card>
+        ) : null}
 
         {/* Execution Progress */}
-        {(isExecuting || executionStatus === 'running') ? <Card>
+        {isExecuting || executionStatus === 'running' ? (
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
@@ -449,7 +515,8 @@ export function ExecuteClient() {
                 <Progress value={progressPercentage} className="h-2" />
                 <div className="flex justify-between text-xs text-gray-500 mt-2">
                   <span>
-                    {executionProgress.current} of {executionProgress.total} operations
+                    {executionProgress.current} of {executionProgress.total}{' '}
+                    operations
                   </span>
                   {estimatedTime !== null && (
                     <span>Est. {formatTime(estimatedTime)} remaining</span>
@@ -457,15 +524,19 @@ export function ExecuteClient() {
                 </div>
               </div>
             </CardContent>
-          </Card> : null}
+          </Card>
+        ) : null}
 
         {/* Error Display */}
-        {error ? <Card className="border-red-200 bg-red-50">
+        {error ? (
+          <Card className="border-red-200 bg-red-50">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
                 <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900">Execution Error</h3>
+                  <h3 className="font-semibold text-gray-900">
+                    Execution Error
+                  </h3>
                   <p className="mt-1 text-sm text-gray-700">{error}</p>
                   <Button
                     onClick={() => setError(null)}
@@ -478,10 +549,12 @@ export function ExecuteClient() {
                 </div>
               </div>
             </CardContent>
-          </Card> : null}
+          </Card>
+        ) : null}
 
         {/* Success Summary */}
-        {executionStatus === 'completed' && executionResult ? <Card className="border-green-200 bg-green-50">
+        {executionStatus === 'completed' && executionResult ? (
+          <Card className="border-green-200 bg-green-50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-green-900">
                 <CheckCircle2 className="w-6 h-6 text-green-600" />
@@ -501,15 +574,20 @@ export function ExecuteClient() {
                       className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200"
                     >
                       <div>
-                        <p className="font-medium text-gray-900">{playlist.categoryName}</p>
+                        <p className="font-medium text-gray-900">
+                          {playlist.categoryName}
+                        </p>
                         <p className="text-sm text-gray-600">
-                          {playlist.videosAdded} video{playlist.videosAdded !== 1 ? 's' : ''} added
+                          {playlist.videosAdded} video
+                          {playlist.videosAdded !== 1 ? 's' : ''} added
                         </p>
                       </div>
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => window.open(playlist.playlistUrl, '_blank')}
+                        onClick={() =>
+                          window.open(playlist.playlistUrl, '_blank')
+                        }
                       >
                         <ExternalLink className="w-4 h-4 mr-2" />
                         Open
@@ -520,18 +598,22 @@ export function ExecuteClient() {
               </div>
 
               {/* Source Removal Summary */}
-              {removeFromSource && executionResult.removedFromSource > 0 ? <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              {removeFromSource && executionResult.removedFromSource > 0 ? (
+                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
                   <p className="text-sm text-gray-900">
                     <span className="font-medium">Removed from source:</span>{' '}
-                    {executionResult.removedFromSource} video{executionResult.removedFromSource !== 1 ? 's' : ''}
+                    {executionResult.removedFromSource} video
+                    {executionResult.removedFromSource !== 1 ? 's' : ''}
                   </p>
-                </div> : null}
+                </div>
+              ) : null}
 
               {/* Failed Operations */}
               {executionResult.failedOperations.length > 0 && (
                 <div>
                   <h3 className="font-semibold text-gray-900 mb-3">
-                    Failed Operations ({executionResult.failedOperations.length})
+                    Failed Operations ({executionResult.failedOperations.length}
+                    )
                   </h3>
                   <div className="space-y-2">
                     {executionResult.failedOperations.map((op) => (
@@ -539,11 +621,15 @@ export function ExecuteClient() {
                         key={`${op.operation}-${op.error}`}
                         className="p-3 bg-red-50 rounded-lg border border-red-200"
                       >
-                        <p className="font-medium text-gray-900">{op.operation}</p>
+                        <p className="font-medium text-gray-900">
+                          {op.operation}
+                        </p>
                         <p className="text-sm text-red-700 mt-1">{op.error}</p>
-                        {op.retryable ? <span className="inline-block mt-2 text-xs text-red-600">
+                        {op.retryable ? (
+                          <span className="inline-block mt-2 text-xs text-red-600">
                             Retryable
-                          </span> : null}
+                          </span>
+                        ) : null}
                       </div>
                     ))}
                   </div>
@@ -576,7 +662,8 @@ export function ExecuteClient() {
                 </Button>
               </div>
             </CardContent>
-          </Card> : null}
+          </Card>
+        ) : null}
 
         {/* Start Execution */}
         {executionStatus === 'idle' && !canResume && (
@@ -587,13 +674,19 @@ export function ExecuteClient() {
             <CardContent className="space-y-6">
               <div>
                 <p className="text-gray-700">
-                  {categories.length} playlist{categories.length !== 1 ? 's' : ''} will be created with{' '}
-                  {categories.reduce((sum, cat) => sum + cat.videoIds.length, 0)} total videos.
+                  {categories.length} playlist
+                  {categories.length !== 1 ? 's' : ''} will be created with{' '}
+                  {categories.reduce(
+                    (sum, cat) => sum + cat.videoIds.length,
+                    0,
+                  )}{' '}
+                  total videos.
                 </p>
               </div>
 
               {/* Source Removal Option */}
-              {currentSnapshot ? <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+              {currentSnapshot ? (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
                   <div className="flex items-start gap-3">
                     <input
                       type="checkbox"
@@ -610,11 +703,13 @@ export function ExecuteClient() {
                         Remove videos from source playlist
                       </label>
                       <p className="text-sm text-gray-600 mt-1">
-                        After organizing, remove videos from the original playlist. A backup is required.
+                        After organizing, remove videos from the original
+                        playlist. A backup is required.
                       </p>
                     </div>
                   </div>
-                </div> : null}
+                </div>
+              ) : null}
 
               <div className="flex gap-3">
                 <Button
@@ -654,7 +749,8 @@ export function ExecuteClient() {
             </DialogHeader>
             <div className="space-y-4 py-4">
               <p className="text-sm text-gray-600">
-                The following playlist names already exist. Please rename them or they will be merged with existing playlists.
+                The following playlist names already exist. Please rename them
+                or they will be merged with existing playlists.
               </p>
               {conflicts.map((conflict) => (
                 <div key={conflict.categoryId} className="space-y-2">
@@ -676,7 +772,10 @@ export function ExecuteClient() {
               ))}
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setShowConflictDialog(false)}>
+              <Button
+                variant="outline"
+                onClick={() => setShowConflictDialog(false)}
+              >
                 Cancel
               </Button>
               <Button
@@ -709,26 +808,32 @@ export function ExecuteClient() {
                     You are about to remove videos from the source playlist
                   </p>
                   <p className="text-sm text-gray-600 mt-1">
-                    Please confirm that you have downloaded a backup of your playlist before proceeding.
-                    This action cannot be undone.
+                    Please confirm that you have downloaded a backup of your
+                    playlist before proceeding. This action cannot be undone.
                   </p>
                 </div>
               </div>
-              {currentSnapshot ? <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+              {currentSnapshot ? (
+                <div className="mt-4 p-3 bg-gray-50 rounded-lg">
                   <p className="text-sm text-gray-700">
-                    <strong>Snapshot available:</strong> {currentSnapshot.playlistTitle}
+                    <strong>Snapshot available:</strong>{' '}
+                    {currentSnapshot.playlistTitle}
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    Created: {new Date(currentSnapshot.createdAt).toLocaleString()}
+                    Created:{' '}
+                    {new Date(currentSnapshot.createdAt).toLocaleString()}
                   </p>
                   <Button
                     variant="outline"
                     size="sm"
                     className="mt-2"
                     onClick={() => {
-                      const blob = new Blob([JSON.stringify(currentSnapshot, null, 2)], {
-                        type: 'application/json',
-                      });
+                      const blob = new Blob(
+                        [JSON.stringify(currentSnapshot, null, 2)],
+                        {
+                          type: 'application/json',
+                        },
+                      );
                       const url = URL.createObjectURL(blob);
                       const a = document.createElement('a');
                       a.href = url;
@@ -740,10 +845,14 @@ export function ExecuteClient() {
                     <Download className="w-4 h-4 mr-2" />
                     Download Backup
                   </Button>
-                </div> : null}
+                </div>
+              ) : null}
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setShowBackupDialog(false)}>
+              <Button
+                variant="outline"
+                onClick={() => setShowBackupDialog(false)}
+              >
                 Cancel
               </Button>
               <Button

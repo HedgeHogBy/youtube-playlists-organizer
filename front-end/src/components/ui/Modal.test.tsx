@@ -13,7 +13,7 @@ describe('Modal', () => {
     render(
       <Modal {...defaultProps}>
         <p>Content</p>
-      </Modal>
+      </Modal>,
     );
     expect(screen.getByText('Test Modal')).toBeInTheDocument();
   });
@@ -22,7 +22,7 @@ describe('Modal', () => {
     render(
       <Modal {...defaultProps} description="This is a description">
         <p>Content</p>
-      </Modal>
+      </Modal>,
     );
     expect(screen.getByText('This is a description')).toBeInTheDocument();
   });
@@ -31,7 +31,7 @@ describe('Modal', () => {
     render(
       <Modal {...defaultProps}>
         <p>Content</p>
-      </Modal>
+      </Modal>,
     );
     expect(screen.queryByText('This is a description')).not.toBeInTheDocument();
   });
@@ -40,7 +40,7 @@ describe('Modal', () => {
     render(
       <Modal {...defaultProps}>
         <p>Modal body content</p>
-      </Modal>
+      </Modal>,
     );
     expect(screen.getByText('Modal body content')).toBeInTheDocument();
   });
@@ -49,7 +49,7 @@ describe('Modal', () => {
     render(
       <Modal {...defaultProps}>
         <p>Content</p>
-      </Modal>
+      </Modal>,
     );
     // There are two Close buttons: the footer button and the dialog X button
     const closeButtons = screen.getAllByRole('button', { name: 'Close' });
@@ -61,11 +61,13 @@ describe('Modal', () => {
     render(
       <Modal {...defaultProps} onOpenChange={onOpenChange}>
         <p>Content</p>
-      </Modal>
+      </Modal>,
     );
     // Get the footer close button (not the X icon button)
     const closeButtons = screen.getAllByRole('button', { name: 'Close' });
-    const footerCloseButton = closeButtons.find(btn => btn.textContent === 'Close');
+    const footerCloseButton = closeButtons.find(
+      (btn) => btn.textContent === 'Close',
+    );
     fireEvent.click(footerCloseButton!);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -74,9 +76,11 @@ describe('Modal', () => {
     render(
       <Modal {...defaultProps} footer={<button>Custom Action</button>}>
         <p>Content</p>
-      </Modal>
+      </Modal>,
     );
-    expect(screen.getByRole('button', { name: 'Custom Action' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Custom Action' }),
+    ).toBeInTheDocument();
     // Only the dialog X close button should exist, not the default footer close button
     const closeButtons = screen.getAllByRole('button', { name: 'Close' });
     expect(closeButtons.length).toBe(1); // Only the X button
@@ -86,7 +90,7 @@ describe('Modal', () => {
     render(
       <Modal {...defaultProps} open={false}>
         <p>Content</p>
-      </Modal>
+      </Modal>,
     );
     expect(screen.queryByText('Test Modal')).not.toBeInTheDocument();
   });
@@ -104,7 +108,9 @@ describe('ConfirmModal', () => {
   it('renders title and description', () => {
     render(<ConfirmModal {...defaultProps} />);
     expect(screen.getByText('Confirm Action')).toBeInTheDocument();
-    expect(screen.getByText('Are you sure you want to proceed?')).toBeInTheDocument();
+    expect(
+      screen.getByText('Are you sure you want to proceed?'),
+    ).toBeInTheDocument();
   });
 
   it('renders default button text', () => {
@@ -115,11 +121,7 @@ describe('ConfirmModal', () => {
 
   it('renders custom button text', () => {
     render(
-      <ConfirmModal 
-        {...defaultProps} 
-        confirmText="Delete" 
-        cancelText="Keep" 
-      />
+      <ConfirmModal {...defaultProps} confirmText="Delete" cancelText="Keep" />,
     );
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keep' })).toBeInTheDocument();
@@ -136,11 +138,11 @@ describe('ConfirmModal', () => {
     const onCancel = vi.fn();
     const onOpenChange = vi.fn();
     render(
-      <ConfirmModal 
-        {...defaultProps} 
-        onCancel={onCancel} 
-        onOpenChange={onOpenChange} 
-      />
+      <ConfirmModal
+        {...defaultProps}
+        onCancel={onCancel}
+        onOpenChange={onOpenChange}
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -162,8 +164,12 @@ describe('ConfirmModal', () => {
 
   it('shows Loading... text when loading', () => {
     render(<ConfirmModal {...defaultProps} loading confirmText="Delete" />);
-    expect(screen.getByRole('button', { name: 'Loading...' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Loading...' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Delete' }),
+    ).not.toBeInTheDocument();
   });
 
   it('does not render when open is false', () => {

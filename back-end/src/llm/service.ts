@@ -2,17 +2,17 @@
 // Requirements: 5.1, 5.2, 5.3, 5.7
 
 import type { VideoMetadata, CategorySuggestion, Playlist } from '../types';
-import type { 
-  LLMProvider, 
-  LLMCategorizationConfig, 
-  CategorizationResult 
+import type {
+  LLMProvider,
+  LLMCategorizationConfig,
+  CategorizationResult,
 } from './types';
 import { MAX_CATEGORIES_PER_BATCH } from './types';
-import { 
-  openaiProvider, 
-  googleProvider, 
-  anthropicProvider, 
-  groqProvider 
+import {
+  openaiProvider,
+  googleProvider,
+  anthropicProvider,
+  groqProvider,
 } from './providers';
 
 /**
@@ -30,7 +30,7 @@ const providerRegistry: LLMProvider[] = [
  * Gets a provider by its ID
  */
 export function getProviderById(providerId: string): LLMProvider | null {
-  return providerRegistry.find(p => p.providerId === providerId) || null;
+  return providerRegistry.find((p) => p.providerId === providerId) || null;
 }
 
 /**
@@ -73,20 +73,20 @@ export interface CategorizeVideosOptions {
  * Requirements: 5.2 - Incorporate chapter titles to understand content structure
  * Requirements: 5.3 - Suggest category names based on identified topics
  * Requirements: 5.7 - Limit suggestions to maximum of 10 categories per batch
- * 
+ *
  * @param videos - Array of video metadata to categorize
  * @param options - Categorization options including API key
  * @returns Categorization result with categories and any failures
  */
 export async function categorizeVideos(
   videos: VideoMetadata[],
-  options: CategorizeVideosOptions
+  options: CategorizeVideosOptions,
 ): Promise<CategorizationResult> {
   const { apiKey, providerId, config, existingPlaylists } = options;
 
   // Get provider
   let provider: LLMProvider | null = null;
-  
+
   if (providerId) {
     provider = getProviderById(providerId);
     if (!provider) {
@@ -97,7 +97,7 @@ export async function categorizeVideos(
     if (!provider) {
       throw new Error(
         'Could not detect LLM provider from API key. ' +
-        'Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)'
+          'Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)',
       );
     }
   }
@@ -105,7 +105,7 @@ export async function categorizeVideos(
   // Validate API key format
   if (!provider.supportsApiKey(apiKey)) {
     throw new Error(
-      `API key format does not match ${provider.providerName} expected format`
+      `API key format does not match ${provider.providerName} expected format`,
     );
   }
 
@@ -123,7 +123,7 @@ export async function categorizeVideos(
     ...config,
     maxCategories: Math.min(
       config?.maxCategories ?? MAX_CATEGORIES_PER_BATCH,
-      MAX_CATEGORIES_PER_BATCH
+      MAX_CATEGORIES_PER_BATCH,
     ),
   };
 
@@ -134,7 +134,7 @@ export async function categorizeVideos(
   if (existingPlaylists && existingPlaylists.length > 0) {
     result.categories = matchCategoriesToPlaylists(
       result.categories,
-      existingPlaylists
+      existingPlaylists,
     );
   }
 
@@ -149,20 +149,23 @@ export async function categorizeVideos(
 /**
  * Matches category names to existing playlists (case-insensitive)
  * Requirements: 5.4 - Check existing YouTube playlists and map matching categories
- * 
+ *
  * For any suggested category name that matches an existing user playlist name
  * (case-insensitive), the CategorySuggestion will include the matchingPlaylistId reference.
- * 
+ *
  * @param categories - Array of category suggestions to match
  * @param existingPlaylists - Array of existing user playlists
  * @returns Categories with matchingPlaylistId populated where matches are found
  */
 export function matchCategoriesToPlaylists(
   categories: CategorySuggestion[],
-  existingPlaylists: Playlist[]
+  existingPlaylists: Playlist[],
 ): CategorySuggestion[] {
-  return categories.map(category => {
-    const matchingPlaylist = findMatchingPlaylist(category.name, existingPlaylists);
+  return categories.map((category) => {
+    const matchingPlaylist = findMatchingPlaylist(
+      category.name,
+      existingPlaylists,
+    );
 
     if (matchingPlaylist && !category.matchingPlaylistId) {
       return {
@@ -178,19 +181,20 @@ export function matchCategoriesToPlaylists(
 /**
  * Finds a playlist that matches the given category name (case-insensitive)
  * Requirements: 5.4 - Check existing YouTube playlists and map matching categories
- * 
+ *
  * @param categoryName - The category name to match
  * @param playlists - Array of existing playlists to search
  * @returns The matching playlist or null if no match found
  */
 export function findMatchingPlaylist(
   categoryName: string,
-  playlists: Playlist[]
+  playlists: Playlist[],
 ): Playlist | null {
   const normalizedName = categoryName.toLowerCase().trim();
-  return playlists.find(
-    p => p.title.toLowerCase().trim() === normalizedName
-  ) || null;
+  return (
+    playlists.find((p) => p.title.toLowerCase().trim() === normalizedName) ||
+    null
+  );
 }
 
 /**
@@ -205,34 +209,34 @@ export function validateCategorizationResult(result: CategorizationResult): {
   // Check category count limit (Requirements: 5.7)
   if (result.categories.length > MAX_CATEGORIES_PER_BATCH) {
     errors.push(
-      `Too many categories: ${result.categories.length} (max: ${MAX_CATEGORIES_PER_BATCH})`
+      `Too many categories: ${result.categories.length} (max: ${MAX_CATEGORIES_PER_BATCH})`,
     );
   }
 
   // Check for empty categories
-  const emptyCategories = result.categories.filter(c => c.videoIds.length === 0);
+  const emptyCategories = result.categories.filter(
+    (c) => c.videoIds.length === 0,
+  );
   if (emptyCategories.length > 0) {
-    errors.push(
-      `Found ${emptyCategories.length} empty categories`
-    );
+    errors.push(`Found ${emptyCategories.length} empty categories`);
   }
 
   // Check for duplicate video assignments
-  const allVideoIds = result.categories.flatMap(c => c.videoIds);
+  const allVideoIds = result.categories.flatMap((c) => c.videoIds);
   const seen = new Set<string>();
   const duplicates: string[] = [];
-  
+
   for (const id of allVideoIds) {
     if (seen.has(id)) {
       duplicates.push(id);
     }
     seen.add(id);
   }
-  
+
   if (duplicates.length > 0) {
     const uniqueDuplicates = Array.from(new Set(duplicates));
     errors.push(
-      `Found duplicate video assignments: ${uniqueDuplicates.join(', ')}`
+      `Found duplicate video assignments: ${uniqueDuplicates.join(', ')}`,
     );
   }
 
@@ -244,9 +248,9 @@ export function validateCategorizationResult(result: CategorizationResult): {
 
 // Re-export types and constants
 export { MAX_CATEGORIES_PER_BATCH } from './types';
-export type { 
-  LLMProvider, 
-  LLMCategorizationConfig, 
+export type {
+  LLMProvider,
+  LLMCategorizationConfig,
   CategorizationResult,
   RawCategory,
 } from './types';

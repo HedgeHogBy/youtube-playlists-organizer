@@ -35,7 +35,9 @@ describe('YouTube Rate Limit Handling', () => {
         error: {
           code: 403,
           message: 'Rate limit exceeded',
-          errors: [{ reason: 'rateLimitExceeded', message: 'Rate limit exceeded' }],
+          errors: [
+            { reason: 'rateLimitExceeded', message: 'Rate limit exceeded' },
+          ],
         },
       };
 
@@ -52,7 +54,12 @@ describe('YouTube Rate Limit Handling', () => {
         error: {
           code: 403,
           message: 'User rate limit exceeded',
-          errors: [{ reason: 'userRateLimitExceeded', message: 'User rate limit exceeded' }],
+          errors: [
+            {
+              reason: 'userRateLimitExceeded',
+              message: 'User rate limit exceeded',
+            },
+          ],
         },
       };
 

@@ -7,7 +7,7 @@ import { LandingClient } from './LandingClient';
 
 /**
  * Landing page component
- * 
+ *
  * Requirements:
  * - 1.1: Display ConnectButton for unauthenticated users
  * - 9.4: Handle session expiration gracefully
@@ -16,7 +16,7 @@ import { LandingClient } from './LandingClient';
 export default async function Home() {
   // Check if user is authenticated
   const session = await auth();
-  
+
   // Redirect authenticated users to dashboard
   if (session?.user) {
     redirect('/dashboard');

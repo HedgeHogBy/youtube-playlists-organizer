@@ -26,29 +26,32 @@ describe('Analysis Failure Handler - Property Tests', () => {
 
             // Normalize failure indices to be within bounds and unique
             const failureIndices = Array.from(
-              new Set(failureIndicesRaw.map(idx => idx % videos.length))
+              new Set(failureIndicesRaw.map((idx) => idx % videos.length)),
             );
 
-            const failedVideoIds = failureIndices.map(idx => videos[idx].videoId);
+            const failedVideoIds = failureIndices.map(
+              (idx) => videos[idx].videoId,
+            );
             const successfulVideoIds = videos
               .filter((_, idx) => !failureIndices.includes(idx))
-              .map(v => v.videoId);
+              .map((v) => v.videoId);
 
             // Create mock provider that simulates partial failures
             const mockResult: CategorizationResult = {
-              categories: successfulVideoIds.length > 0
-                ? [
-                    {
-                      id: 'cat1',
-                      name: 'Test Category',
-                      videoIds: successfulVideoIds,
-                      confidence: 0.9,
-                    },
-                  ]
-                : [],
+              categories:
+                successfulVideoIds.length > 0
+                  ? [
+                      {
+                        id: 'cat1',
+                        name: 'Test Category',
+                        videoIds: successfulVideoIds,
+                        confidence: 0.9,
+                      },
+                    ]
+                  : [],
               failedVideoIds,
-              failedVideos: failedVideoIds.map(videoId => {
-                const video = videos.find(v => v.videoId === videoId)!;
+              failedVideos: failedVideoIds.map((videoId) => {
+                const video = videos.find((v) => v.videoId === videoId)!;
                 return {
                   videoId,
                   title: video.title,
@@ -71,16 +74,18 @@ describe('Analysis Failure Handler - Property Tests', () => {
               videos,
               mockProvider,
               'test-key',
-              { continueOnFailure: true }
+              { continueOnFailure: true },
             );
 
             // Property: Failed videos are marked for manual review
-            expect(result.videosForManualReview.length).toBe(failedVideoIds.length);
-            
+            expect(result.videosForManualReview.length).toBe(
+              failedVideoIds.length,
+            );
+
             // Property: All failed videos have corresponding manual review entries
             for (const failedId of failedVideoIds) {
               const manualReviewEntry = result.videosForManualReview.find(
-                mr => mr.video.videoId === failedId
+                (mr) => mr.video.videoId === failedId,
               );
               expect(manualReviewEntry).toBeDefined();
               expect(manualReviewEntry?.status).toBe('pending');
@@ -94,10 +99,12 @@ describe('Analysis Failure Handler - Property Tests', () => {
             // Property: Success and failure counts are accurate
             expect(result.successCount).toBe(successfulVideoIds.length);
             expect(result.failureCount).toBe(failedVideoIds.length);
-            expect(result.successCount + result.failureCount).toBe(videos.length);
+            expect(result.successCount + result.failureCount).toBe(
+              videos.length,
+            );
 
             // Property: Successful videos are categorized
-            const categorizedIds = result.categories.flatMap(c => c.videoIds);
+            const categorizedIds = result.categories.flatMap((c) => c.videoIds);
             for (const successId of successfulVideoIds) {
               expect(categorizedIds).toContain(successId);
             }
@@ -106,9 +113,9 @@ describe('Analysis Failure Handler - Property Tests', () => {
             for (const failedId of failedVideoIds) {
               expect(categorizedIds).not.toContain(failedId);
             }
-          }
+          },
         ),
-        { numRuns: 100 }
+        { numRuns: 100 },
       );
     }, 30000);
 
@@ -127,7 +134,9 @@ describe('Analysis Failure Handler - Property Tests', () => {
               providerId: 'mock',
               providerName: 'Mock',
               supportsApiKey: () => true,
-              categorizeVideos: jest.fn().mockRejectedValue(new Error('Complete failure')),
+              categorizeVideos: jest
+                .fn()
+                .mockRejectedValue(new Error('Complete failure')),
             };
 
             // Execute with continueOnFailure = true
@@ -135,7 +144,7 @@ describe('Analysis Failure Handler - Property Tests', () => {
               videos,
               mockProvider,
               'test-key',
-              { maxRetries: 0, continueOnFailure: true }
+              { maxRetries: 0, continueOnFailure: true },
             );
 
             // Property: All videos marked as failed
@@ -155,9 +164,9 @@ describe('Analysis Failure Handler - Property Tests', () => {
             for (const video of videos) {
               expect(result.failedVideoIds).toContain(video.videoId);
             }
-          }
+          },
         ),
-        { numRuns: 100 }
+        { numRuns: 100 },
       );
     }, 30000);
 
@@ -175,8 +184,8 @@ describe('Analysis Failure Handler - Property Tests', () => {
             // All videos fail
             const mockResult: CategorizationResult = {
               categories: [],
-              failedVideoIds: videos.map(v => v.videoId),
-              failedVideos: videos.map(v => ({
+              failedVideoIds: videos.map((v) => v.videoId),
+              failedVideos: videos.map((v) => ({
                 videoId: v.videoId,
                 title: v.title,
                 reason: 'Test failure',
@@ -195,24 +204,28 @@ describe('Analysis Failure Handler - Property Tests', () => {
             const result = await analyzeVideosWithFailureHandling(
               videos,
               mockProvider,
-              'test-key'
+              'test-key',
             );
 
             // Property: Manual review entries preserve original video metadata
             for (const video of videos) {
               const manualReviewEntry = result.videosForManualReview.find(
-                mr => mr.video.videoId === video.videoId
+                (mr) => mr.video.videoId === video.videoId,
               );
               expect(manualReviewEntry).toBeDefined();
               expect(manualReviewEntry?.video.videoId).toBe(video.videoId);
               expect(manualReviewEntry?.video.title).toBe(video.title);
-              expect(manualReviewEntry?.video.description).toBe(video.description);
+              expect(manualReviewEntry?.video.description).toBe(
+                video.description,
+              );
               expect(manualReviewEntry?.video.tags).toEqual(video.tags);
-              expect(manualReviewEntry?.video.channelName).toBe(video.channelName);
+              expect(manualReviewEntry?.video.channelName).toBe(
+                video.channelName,
+              );
             }
-          }
+          },
         ),
-        { numRuns: 100 }
+        { numRuns: 100 },
       );
     }, 30000);
   });
@@ -227,29 +240,37 @@ describe('Analysis Failure Handler - Property Tests', () => {
                 fc.record({
                   id: fc.uuid(),
                   name: fc.string({ minLength: 1, maxLength: 50 }),
-                  videoIds: fc.array(fc.string({ minLength: 11, maxLength: 11 }), {
-                    minLength: 1,
-                    maxLength: 10,
-                  }),
+                  videoIds: fc.array(
+                    fc.string({ minLength: 11, maxLength: 11 }),
+                    {
+                      minLength: 1,
+                      maxLength: 10,
+                    },
+                  ),
                   confidence: fc.float({ min: 0, max: 1, noNaN: true }),
                 }),
-                { maxLength: 5 }
+                { maxLength: 5 },
               ),
-              failedVideoIds: fc.array(fc.string({ minLength: 11, maxLength: 11 }), {
-                maxLength: 5,
-              }),
+              failedVideoIds: fc.array(
+                fc.string({ minLength: 11, maxLength: 11 }),
+                {
+                  maxLength: 5,
+                },
+              ),
               failedVideos: fc.array(
                 fc.record({
                   videoId: fc.string({ minLength: 11, maxLength: 11 }),
                   title: fc.string({ minLength: 1, maxLength: 100 }),
                   reason: fc.string({ minLength: 1, maxLength: 100 }),
                   retryable: fc.boolean(),
-                  failedAt: fc.integer({ min: 1577836800000, max: 1924905600000 }).map(ts => new Date(ts).toISOString()),
+                  failedAt: fc
+                    .integer({ min: 1577836800000, max: 1924905600000 })
+                    .map((ts) => new Date(ts).toISOString()),
                 }),
-                { maxLength: 5 }
+                { maxLength: 5 },
               ),
             }),
-            { minLength: 1, maxLength: 5 }
+            { minLength: 1, maxLength: 5 },
           ),
           (results) => {
             const merged = mergeCategorizationResults(results);
@@ -257,14 +278,16 @@ describe('Analysis Failure Handler - Property Tests', () => {
             // Property: Total categories equals sum of all input categories
             const totalInputCategories = results.reduce(
               (sum, r) => sum + r.categories.length,
-              0
+              0,
             );
             expect(merged.categories.length).toBe(totalInputCategories);
 
             // Property: All input categories are present in merged result
             for (const result of results) {
               for (const category of result.categories) {
-                const found = merged.categories.find(c => c.id === category.id);
+                const found = merged.categories.find(
+                  (c) => c.id === category.id,
+                );
                 expect(found).toBeDefined();
                 expect(found?.name).toBe(category.name);
                 expect(found?.videoIds).toEqual(category.videoIds);
@@ -272,7 +295,7 @@ describe('Analysis Failure Handler - Property Tests', () => {
             }
 
             // Property: Failed video IDs are deduplicated
-            const allFailedIds = results.flatMap(r => r.failedVideoIds);
+            const allFailedIds = results.flatMap((r) => r.failedVideoIds);
             const uniqueFailedIds = Array.from(new Set(allFailedIds));
             expect(merged.failedVideoIds.length).toBe(uniqueFailedIds.length);
 
@@ -282,17 +305,17 @@ describe('Analysis Failure Handler - Property Tests', () => {
             }
 
             // Property: Failed videos are deduplicated by videoId
-            const allFailedVideos = results.flatMap(r => r.failedVideos);
+            const allFailedVideos = results.flatMap((r) => r.failedVideos);
             const seenIds = new Set<string>();
-            const expectedUniqueCount = allFailedVideos.filter(fv => {
+            const expectedUniqueCount = allFailedVideos.filter((fv) => {
               if (seenIds.has(fv.videoId)) return false;
               seenIds.add(fv.videoId);
               return true;
             }).length;
             expect(merged.failedVideos.length).toBe(expectedUniqueCount);
-          }
+          },
         ),
-        { numRuns: 100 }
+        { numRuns: 100 },
       );
     });
   });

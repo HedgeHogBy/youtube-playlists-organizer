@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Delete, Param, Body, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { BackupService } from './backup.service';
 import { Request } from 'express';
@@ -13,7 +22,7 @@ export class BackupController {
   async createSnapshot(
     @Req() req: Request,
     @Param('playlistId') playlistId: string,
-    @Body('videos') videos: VideoMetadata[]
+    @Body('videos') videos: VideoMetadata[],
   ) {
     const userId = (req.user as any).id;
     return this.backupService.createSnapshot(userId, playlistId, videos);
@@ -22,7 +31,7 @@ export class BackupController {
   @Get(':playlistId')
   async getSnapshots(
     @Req() req: Request,
-    @Param('playlistId') playlistId: string
+    @Param('playlistId') playlistId: string,
   ) {
     const userId = (req.user as any).id;
     return this.backupService.getSnapshots(userId, playlistId);
@@ -31,7 +40,7 @@ export class BackupController {
   @Get('snapshot/:snapshotId')
   async getSnapshot(
     @Req() req: Request,
-    @Param('snapshotId') snapshotId: string
+    @Param('snapshotId') snapshotId: string,
   ) {
     const userId = (req.user as any).id;
     return this.backupService.getSnapshot(userId, snapshotId);
@@ -40,7 +49,7 @@ export class BackupController {
   @Delete('snapshot/:snapshotId')
   async deleteSnapshot(
     @Req() req: Request,
-    @Param('snapshotId') snapshotId: string
+    @Param('snapshotId') snapshotId: string,
   ) {
     const userId = (req.user as any).id;
     return this.backupService.deleteSnapshot(userId, snapshotId);

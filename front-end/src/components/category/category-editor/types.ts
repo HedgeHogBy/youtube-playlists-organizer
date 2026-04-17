@@ -13,7 +13,11 @@ export interface CategoryEditorProps {
   /** Callback when categories are merged */
   onMergeCategories?: (sourceId: string, targetId: string) => void;
   /** Callback when a category is split */
-  onSplitCategory?: (categoryId: string, newCategoryName: string, videoIds: string[]) => void;
+  onSplitCategory?: (
+    categoryId: string,
+    newCategoryName: string,
+    videoIds: string[],
+  ) => void;
   /** Additional CSS classes */
   className?: string;
 }

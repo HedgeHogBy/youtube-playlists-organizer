@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ConnectButton } from './ConnectButton';
 
@@ -28,12 +34,16 @@ describe('ConnectButton', () => {
   describe('rendering', () => {
     it('renders with default text', () => {
       render(<ConnectButton />);
-      expect(screen.getByRole('button', { name: /connect with youtube/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /connect with youtube/i }),
+      ).toBeInTheDocument();
     });
 
     it('renders with custom button text', () => {
       render(<ConnectButton buttonText="Sign in with YouTube" />);
-      expect(screen.getByRole('button', { name: /sign in with youtube/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /sign in with youtube/i }),
+      ).toBeInTheDocument();
     });
 
     it('renders YouTube icon by default', () => {
@@ -59,7 +69,8 @@ describe('ConnectButton', () => {
 
   describe('OAuth flow initiation', () => {
     it('calls API and redirects on successful OAuth initiation', async () => {
-      const mockAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=test';
+      const mockAuthUrl =
+        'https://accounts.google.com/o/oauth2/v2/auth?client_id=test';
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ authUrl: mockAuthUrl, state: 'test-state' }),
@@ -159,7 +170,9 @@ describe('ConnectButton', () => {
 
       await waitFor(() => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
-        expect(screen.getByText(/oauth client id is not configured/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(/oauth client id is not configured/i),
+        ).toBeInTheDocument();
       });
     });
 
@@ -202,7 +215,9 @@ describe('ConnectButton', () => {
       fireEvent.click(screen.getByRole('button'));
 
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: /try again/i }),
+        ).toBeInTheDocument();
       });
     });
 
@@ -215,7 +230,9 @@ describe('ConnectButton', () => {
       });
 
       render(<ConnectButton />);
-      fireEvent.click(screen.getByRole('button', { name: /connect with youtube/i }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /connect with youtube/i }),
+      );
 
       await waitFor(() => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -242,7 +259,9 @@ describe('ConnectButton', () => {
       });
 
       render(<ConnectButton />);
-      fireEvent.click(screen.getByRole('button', { name: /connect with youtube/i }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /connect with youtube/i }),
+      );
 
       await waitFor(() => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -266,7 +285,9 @@ describe('ConnectButton', () => {
 
       await waitFor(() => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
-        expect(screen.getByText(/no authorization url received/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(/no authorization url received/i),
+        ).toBeInTheDocument();
       });
     });
   });
@@ -306,9 +327,14 @@ describe('ConnectButton', () => {
       fireEvent.click(screen.getByRole('button'));
 
       await waitFor(() => {
-        const button = screen.getByRole('button', { name: /connect with youtube/i });
+        const button = screen.getByRole('button', {
+          name: /connect with youtube/i,
+        });
         expect(button).toHaveAttribute('aria-describedby', 'connect-error');
-        expect(screen.getByRole('alert')).toHaveAttribute('id', 'connect-error');
+        expect(screen.getByRole('alert')).toHaveAttribute(
+          'id',
+          'connect-error',
+        );
       });
     });
   });

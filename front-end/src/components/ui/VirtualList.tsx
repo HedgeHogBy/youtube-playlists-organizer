@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { cn } from "@/lib/utils";
+import * as React from 'react';
+import { cn } from '@/lib/utils';
 
 // VirtualList component - Virtualized scrolling for large lists
 // Requirements: 2.10
@@ -31,7 +31,7 @@ export interface VirtualListProps<T> {
  * VirtualList - A virtualized list component for efficiently rendering large lists.
  * Only renders items that are visible in the viewport plus a configurable overscan buffer.
  * Automatically falls back to regular rendering for lists smaller than the threshold.
- * 
+ *
  * @example
  * ```tsx
  * <VirtualList
@@ -75,7 +75,7 @@ export function VirtualList<T>({
   const endIndex = shouldVirtualize
     ? Math.min(
         items.length - 1,
-        Math.floor((scrollTop + containerHeight) / itemHeight) + overscan
+        Math.floor((scrollTop + containerHeight) / itemHeight) + overscan,
       )
     : items.length - 1;
 
@@ -96,22 +96,19 @@ export function VirtualList<T>({
   return (
     <div
       ref={containerRef}
-      className={cn(
-        "overflow-auto relative",
-        className
-      )}
+      className={cn('overflow-auto relative', className)}
       style={{ height: containerHeight }}
       onScroll={handleScroll}
     >
       {/* Spacer to maintain scroll height */}
       <div
-        style={{ height: totalHeight, position: "relative" }}
+        style={{ height: totalHeight, position: 'relative' }}
         className={contentClassName}
       >
         {/* Positioned content */}
         <div
           style={{
-            position: "absolute",
+            position: 'absolute',
             top: 0,
             left: 0,
             right: 0,
@@ -159,7 +156,7 @@ export interface VirtualGridProps<T> {
 /**
  * VirtualGrid - A virtualized grid component for efficiently rendering large grids.
  * Only renders rows that are visible in the viewport plus a configurable overscan buffer.
- * 
+ *
  * @example
  * ```tsx
  * <VirtualGrid
@@ -195,7 +192,7 @@ export function VirtualGrid<T>({
 
   // Calculate number of rows
   const rowCount = Math.ceil(items.length / columns);
-  
+
   // Calculate total height including gaps
   const effectiveRowHeight = rowHeight + gap;
   const totalHeight = rowCount * effectiveRowHeight - gap; // Subtract last gap
@@ -210,13 +207,17 @@ export function VirtualGrid<T>({
   const endRowIndex = shouldVirtualize
     ? Math.min(
         rowCount - 1,
-        Math.floor((scrollTop + containerHeight) / effectiveRowHeight) + overscan
+        Math.floor((scrollTop + containerHeight) / effectiveRowHeight) +
+          overscan,
       )
     : rowCount - 1;
 
   // Get visible items based on row range
   const startItemIndex = startRowIndex * columns;
-  const endItemIndex = Math.min(items.length - 1, (endRowIndex + 1) * columns - 1);
+  const endItemIndex = Math.min(
+    items.length - 1,
+    (endRowIndex + 1) * columns - 1,
+  );
   const visibleItems = items.slice(startItemIndex, endItemIndex + 1);
 
   // Calculate offset for positioning
@@ -239,16 +240,16 @@ export function VirtualGrid<T>({
   return (
     <div
       ref={containerRef}
-      className={cn("overflow-auto relative", className)}
+      className={cn('overflow-auto relative', className)}
       style={{ height: containerHeight }}
       onScroll={handleScroll}
     >
       {/* Spacer to maintain scroll height */}
-      <div style={{ height: Math.max(0, totalHeight), position: "relative" }}>
+      <div style={{ height: Math.max(0, totalHeight), position: 'relative' }}>
         {/* Positioned content */}
         <div
           style={{
-            position: "absolute",
+            position: 'absolute',
             top: 0,
             left: 0,
             right: 0,
@@ -280,8 +281,12 @@ export function VirtualGrid<T>({
               {/* Fill empty cells in last row - index keys are safe here as these are static placeholders */}
               {row.length < columns &&
                 Array.from({ length: columns - row.length }).map((_, i) => (
-                  // eslint-disable-next-line react/no-array-index-key
-                  <div key={`empty-${i}`} className="flex-1" style={{ minWidth: 0 }} />
+                  <div
+                    // eslint-disable-next-line react/no-array-index-key
+                    key={`empty-${i}`}
+                    className="flex-1"
+                    style={{ minWidth: 0 }}
+                  />
                 ))}
             </div>
           ))}

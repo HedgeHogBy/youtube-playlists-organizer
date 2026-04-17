@@ -87,25 +87,18 @@ describe('generateContentHash', () => {
 
 describe('generateContentHashFromVideos', () => {
   it('should generate hash from video objects', () => {
-    const videos = [
-      createTestVideo('abc123'),
-      createTestVideo('def456'),
-    ];
+    const videos = [createTestVideo('abc123'), createTestVideo('def456')];
     const hash = generateContentHashFromVideos(videos);
     expect(hash).toHaveLength(64);
   });
 
   it('should match hash from video IDs directly', () => {
-    const videos = [
-      createTestVideo('abc123'),
-      createTestVideo('def456'),
-    ];
+    const videos = [createTestVideo('abc123'), createTestVideo('def456')];
     const hashFromVideos = generateContentHashFromVideos(videos);
     const hashFromIds = generateContentHash(['abc123', 'def456']);
     expect(hashFromVideos).toBe(hashFromIds);
   });
 });
-
 
 // ============================================
 // Snapshot Creation Tests
@@ -128,9 +121,9 @@ describe('createSnapshotVideoEntry', () => {
     const video = createTestVideo('vid1');
     video.tags = ['music', 'rock'];
     video.channelName = 'Music Channel';
-    
+
     const entry = createSnapshotVideoEntry(video, 0);
-    
+
     expect(entry.metadata.tags).toEqual(['music', 'rock']);
     expect(entry.metadata.channelName).toBe('Music Channel');
   });
@@ -157,10 +150,7 @@ describe('createPlaylistSnapshot', () => {
 
   it('should preserve video positions', () => {
     const playlist = createTestPlaylist('PL123');
-    const videos = [
-      createTestVideo('vid1'),
-      createTestVideo('vid2'),
-    ];
+    const videos = [createTestVideo('vid1'), createTestVideo('vid2')];
 
     const snapshot = createPlaylistSnapshot(playlist, videos);
 
@@ -180,7 +170,11 @@ describe('createPlaylistSnapshot', () => {
 describe('createPlaylistSnapshotFromData', () => {
   it('should create snapshot from raw data', () => {
     const videos = [createTestVideo('vid1')];
-    const snapshot = createPlaylistSnapshotFromData('PL456', 'My Playlist', videos);
+    const snapshot = createPlaylistSnapshotFromData(
+      'PL456',
+      'My Playlist',
+      videos,
+    );
 
     expect(snapshot.playlistId).toBe('PL456');
     expect(snapshot.playlistTitle).toBe('My Playlist');
@@ -220,7 +214,7 @@ describe('validateSnapshot', () => {
 
     const result = validateSnapshot(snapshot);
     expect(result.valid).toBe(false);
-    expect(result.errors.some(e => e.includes('playlistId'))).toBe(true);
+    expect(result.errors.some((e) => e.includes('playlistId'))).toBe(true);
   });
 
   it('should reject invalid contentHash length', () => {
@@ -234,7 +228,7 @@ describe('validateSnapshot', () => {
 
     const result = validateSnapshot(snapshot);
     expect(result.valid).toBe(false);
-    expect(result.errors.some(e => e.includes('contentHash'))).toBe(true);
+    expect(result.errors.some((e) => e.includes('contentHash'))).toBe(true);
   });
 
   it('should reject invalid date format', () => {
@@ -248,7 +242,7 @@ describe('validateSnapshot', () => {
 
     const result = validateSnapshot(snapshot);
     expect(result.valid).toBe(false);
-    expect(result.errors.some(e => e.includes('createdAt'))).toBe(true);
+    expect(result.errors.some((e) => e.includes('createdAt'))).toBe(true);
   });
 
   it('should validate video entries', () => {
@@ -262,10 +256,9 @@ describe('validateSnapshot', () => {
 
     const result = validateSnapshot(snapshot);
     expect(result.valid).toBe(false);
-    expect(result.errors.some(e => e.includes('videos[0]'))).toBe(true);
+    expect(result.errors.some((e) => e.includes('videos[0]'))).toBe(true);
   });
 });
-
 
 // ============================================
 // Export/Import Tests
@@ -311,7 +304,9 @@ describe('importSnapshot', () => {
   });
 
   it('should throw on invalid JSON', () => {
-    expect(() => importSnapshot('not valid json')).toThrow('Invalid JSON format');
+    expect(() => importSnapshot('not valid json')).toThrow(
+      'Invalid JSON format',
+    );
   });
 
   it('should throw on invalid snapshot structure', () => {
@@ -377,10 +372,7 @@ describe('getSnapshotVideoCount', () => {
 describe('getSnapshotVideoIds', () => {
   it('should return all video IDs', () => {
     const playlist = createTestPlaylist('PL123');
-    const videos = [
-      createTestVideo('vid1'),
-      createTestVideo('vid2'),
-    ];
+    const videos = [createTestVideo('vid1'), createTestVideo('vid2')];
     const snapshot = createPlaylistSnapshot(playlist, videos);
 
     const ids = getSnapshotVideoIds(snapshot);
@@ -402,7 +394,7 @@ describe('verifySnapshotContentHash', () => {
     const playlist = createTestPlaylist('PL123');
     const videos = [createTestVideo('vid1')];
     const snapshot = createPlaylistSnapshot(playlist, videos);
-    
+
     // Tamper with the hash
     const tampered: PlaylistSnapshot = {
       ...snapshot,
@@ -416,7 +408,9 @@ describe('verifySnapshotContentHash', () => {
 describe('compareSnapshots', () => {
   it('should detect added videos', () => {
     const playlist = createTestPlaylist('PL123');
-    const oldSnapshot = createPlaylistSnapshot(playlist, [createTestVideo('vid1')]);
+    const oldSnapshot = createPlaylistSnapshot(playlist, [
+      createTestVideo('vid1'),
+    ]);
     const newSnapshot = createPlaylistSnapshot(playlist, [
       createTestVideo('vid1'),
       createTestVideo('vid2'),
@@ -435,7 +429,9 @@ describe('compareSnapshots', () => {
       createTestVideo('vid1'),
       createTestVideo('vid2'),
     ]);
-    const newSnapshot = createPlaylistSnapshot(playlist, [createTestVideo('vid1')]);
+    const newSnapshot = createPlaylistSnapshot(playlist, [
+      createTestVideo('vid1'),
+    ]);
 
     const diff = compareSnapshots(oldSnapshot, newSnapshot);
 

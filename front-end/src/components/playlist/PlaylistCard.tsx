@@ -90,9 +90,13 @@ export function PlaylistCard({
         // Selected state (Requirement 2.4)
         isSelected && 'ring-2 ring-primary border-primary shadow-md',
         // Watch Later distinctive treatment (Requirement 2.3)
-        playlist.isWatchLater && !isSelected && 'border-amber-500/50 bg-amber-50/30 dark:bg-amber-950/20',
-        playlist.isWatchLater && isSelected && 'ring-amber-500 border-amber-500',
-        className
+        playlist.isWatchLater &&
+          !isSelected &&
+          'border-amber-500/50 bg-amber-50/30 dark:bg-amber-950/20',
+        playlist.isWatchLater &&
+          isSelected &&
+          'ring-amber-500 border-amber-500',
+        className,
       )}
     >
       {/* Thumbnail Container */}

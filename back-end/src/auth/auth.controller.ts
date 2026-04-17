@@ -15,7 +15,10 @@ export class AuthController {
 
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
-  async googleAuthRedirect(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async googleAuthRedirect(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = req.user;
     if (!user) {
       return res.redirect('http://localhost:3000/auth/error'); // Frontend URL

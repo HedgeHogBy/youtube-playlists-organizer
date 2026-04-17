@@ -9,7 +9,11 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async validateGoogleUser(profile: any, accessToken: string, refreshToken: string) {
+  async validateGoogleUser(
+    profile: any,
+    accessToken: string,
+    refreshToken: string,
+  ) {
     const { id, emails, displayName, photos } = profile;
     const email = emails?.[0]?.value;
     const picture = photos?.[0]?.value;
@@ -42,7 +46,7 @@ export class AuthService {
       accessToken: this.jwtService.sign(payload),
     };
   }
-  
+
   async logout(userId: string) {
     // Optionally delete sessions or clear states
   }

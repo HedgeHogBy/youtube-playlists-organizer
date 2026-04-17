@@ -14,12 +14,14 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
 
     render(<ErrorMessage error={error} />);
 
-    expect(screen.getByText('Please check your connection')).toBeInTheDocument();
+    expect(
+      screen.getByText('Please check your connection'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 
@@ -28,7 +30,7 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
     const onRetry = vi.fn();
 
@@ -43,12 +45,14 @@ describe('ErrorMessage', () => {
       ErrorCodes.AUTH_EXPIRED,
       'Auth expired',
       'Please reconnect',
-      false
+      false,
     );
 
     render(<ErrorMessage error={error} />);
 
-    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /retry/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('should call onRetry when retry button clicked', async () => {
@@ -57,7 +61,7 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
     const onRetry = vi.fn();
 
@@ -74,7 +78,7 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
     const onDismiss = vi.fn();
 
@@ -89,7 +93,7 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
     const onDismiss = vi.fn();
 
@@ -114,11 +118,11 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
 
     const { container } = render(
-      <ErrorMessage error={error} className="custom-class" />
+      <ErrorMessage error={error} className="custom-class" />,
     );
 
     const alertDiv = container.querySelector('.custom-class');

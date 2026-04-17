@@ -7,7 +7,7 @@ import { ExecuteClient } from './ExecuteClient';
 
 /**
  * Execute page component (Server Component)
- * 
+ *
  * Requirements:
  * - 7.1: Create new YouTube playlists for each category
  * - 7.2: Prompt user for playlist name conflicts
@@ -23,7 +23,7 @@ import { ExecuteClient } from './ExecuteClient';
 export default async function ExecutePage() {
   // Check if user is authenticated
   const session = await auth();
-  
+
   // Redirect unauthenticated users to landing page
   if (!session?.user) {
     redirect('/');

@@ -81,7 +81,7 @@ interface ConnectError {
 
 /**
  * ConnectButton component for initiating YouTube OAuth flow
- * 
+ *
  * Requirements:
  * - 1.1: Initiate YouTube OAuth 2.0 authorization flow
  * - 1.7: Display user-friendly error messages with retry options
@@ -122,7 +122,7 @@ export function ConnectButton({
         // Handle API error response
         const errorMessage = data.message || 'Failed to initiate connection';
         const isRetryable = response.status >= 500 || response.status === 429;
-        
+
         setError({
           message: errorMessage,
           retryable: isRetryable,
@@ -141,10 +141,11 @@ export function ConnectButton({
       }
     } catch (err) {
       // Handle network or unexpected errors
-      const errorMessage = err instanceof Error 
-        ? err.message 
-        : 'Unable to connect. Please check your internet connection and try again.';
-      
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : 'Unable to connect. Please check your internet connection and try again.';
+
       setError({
         message: errorMessage,
         retryable: true,
@@ -171,7 +172,7 @@ export function ConnectButton({
         className={cn(
           'bg-red-600 hover:bg-red-700 text-white',
           'transition-all duration-200',
-          isLoading && 'cursor-not-allowed'
+          isLoading && 'cursor-not-allowed',
         )}
         aria-busy={isLoading}
         aria-describedby={error ? 'connect-error' : undefined}
@@ -197,7 +198,7 @@ export function ConnectButton({
           className={cn(
             'flex flex-col items-center gap-2 p-3 rounded-md',
             'bg-destructive/10 text-destructive text-sm',
-            'max-w-sm text-center'
+            'max-w-sm text-center',
           )}
         >
           <p>{error.message}</p>
@@ -212,11 +213,7 @@ export function ConnectButton({
                 Try Again
               </Button>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleDismissError}
-            >
+            <Button variant="ghost" size="sm" onClick={handleDismissError}>
               Dismiss
             </Button>
           </div>

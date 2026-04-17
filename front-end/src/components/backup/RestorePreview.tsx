@@ -1,12 +1,12 @@
 // Re-export from refactored module for backward compatibility
 // Requirements: 11.8
 
-export { 
-  RestorePreview, 
-  useRestorePreview, 
+export {
+  RestorePreview,
+  useRestorePreview,
   getValidationStatus,
   type RestorePreviewProps,
-  type ValidationStatus 
+  type ValidationStatus,
 } from './restore-preview';
 
 export default RestorePreview;

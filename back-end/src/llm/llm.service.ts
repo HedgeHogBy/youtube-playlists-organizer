@@ -7,7 +7,7 @@ import type { CategorizeVideosOptions, CategorizationResult } from './types';
 export class LlmService {
   async categorizeVideos(
     videos: VideoMetadata[],
-    options: llmService.CategorizeVideosOptions
+    options: llmService.CategorizeVideosOptions,
   ): Promise<CategorizationResult> {
     return llmService.categorizeVideos(videos, options);
   }

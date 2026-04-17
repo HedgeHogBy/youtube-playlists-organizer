@@ -5,7 +5,7 @@ import { ProgressBar, MultiStepProgress } from './ProgressBar';
 describe('ProgressBar', () => {
   it('renders with label and percentage', () => {
     render(<ProgressBar value={50} label="Loading" />);
-    
+
     expect(screen.getByText('Loading')).toBeInTheDocument();
     expect(screen.getByText('50%')).toBeInTheDocument();
   });
@@ -47,15 +47,15 @@ describe('MultiStepProgress', () => {
 
   it('renders all step labels', () => {
     render(<MultiStepProgress steps={steps} currentStep={1} />);
-    
-    steps.forEach(step => {
+
+    steps.forEach((step) => {
       expect(screen.getByText(step)).toBeInTheDocument();
     });
   });
 
   it('shows step numbers for incomplete steps', () => {
     render(<MultiStepProgress steps={steps} currentStep={1} />);
-    
+
     // Step 3 and 4 should show numbers
     expect(screen.getByText('3')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('MultiStepProgress', () => {
 
   it('shows checkmark for completed steps', () => {
     render(<MultiStepProgress steps={steps} currentStep={2} />);
-    
+
     // Steps 1 and 2 (index 0 and 1) should show checkmarks
     const checkmarks = screen.getAllByText('✓');
     expect(checkmarks).toHaveLength(2);

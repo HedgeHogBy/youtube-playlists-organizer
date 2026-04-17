@@ -68,7 +68,8 @@ export function RateLimitNotification({
     return `${minutes}m ${secs}s`;
   };
 
-  const progressPercentage = ((waitTimeSeconds - remainingSeconds) / waitTimeSeconds) * 100;
+  const progressPercentage =
+    ((waitTimeSeconds - remainingSeconds) / waitTimeSeconds) * 100;
 
   return (
     <Card className="border-amber-200 bg-amber-50">
@@ -77,21 +78,29 @@ export function RateLimitNotification({
           <AlertCircle className="w-6 h-6 text-amber-600 flex-shrink-0 mt-0.5" />
           <div className="flex-1 space-y-3">
             <div>
-              <h3 className="font-semibold text-gray-900">Rate Limit Reached</h3>
+              <h3 className="font-semibold text-gray-900">
+                Rate Limit Reached
+              </h3>
               <p className="mt-1 text-sm text-gray-700">
-                {message || 'YouTube API rate limit has been reached. The operation will automatically retry when the limit resets.'}
+                {message ||
+                  'YouTube API rate limit has been reached. The operation will automatically retry when the limit resets.'}
               </p>
             </div>
 
-            {showCountdown && remainingSeconds > 0 ? <div className="space-y-2">
+            {showCountdown && remainingSeconds > 0 ? (
+              <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm text-gray-700">
                   <Clock className="w-4 h-4 text-amber-600" />
                   <span>
-                    Retrying in <span className="font-semibold">{formatTime(remainingSeconds)}</span>
+                    Retrying in{' '}
+                    <span className="font-semibold">
+                      {formatTime(remainingSeconds)}
+                    </span>
                   </span>
                 </div>
                 <Progress value={progressPercentage} className="h-2" />
-              </div> : null}
+              </div>
+            ) : null}
 
             {remainingSeconds === 0 && (
               <p className="text-sm text-green-700 font-medium">

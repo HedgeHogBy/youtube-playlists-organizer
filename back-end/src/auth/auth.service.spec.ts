@@ -1,4 +1,4 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test, type TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma.service';
@@ -39,7 +39,10 @@ describe('AuthService', () => {
     const user = { id: '1', email: 'test@example.com' };
     const result = service.login(user);
     expect(result).toEqual({ accessToken: 'mock-jwt-token' });
-    expect(mockJwtService.sign).toHaveBeenCalledWith({ email: 'test@example.com', sub: '1' });
+    expect(mockJwtService.sign).toHaveBeenCalledWith({
+      email: 'test@example.com',
+      sub: '1',
+    });
   });
 
   it('should validate and upsert a Google user', async () => {
@@ -50,10 +53,18 @@ describe('AuthService', () => {
       photos: [{ value: 'https://example.com/photo.jpg' }],
     };
 
-    const mockUser = { id: '1', googleId: 'google-123', email: 'test@example.com' };
+    const mockUser = {
+      id: '1',
+      googleId: 'google-123',
+      email: 'test@example.com',
+    };
     mockPrismaService.user.upsert.mockResolvedValue(mockUser);
 
-    const result = await service.validateGoogleUser(profile, 'access-token', 'refresh-token');
+    const result = await service.validateGoogleUser(
+      profile,
+      'access-token',
+      'refresh-token',
+    );
     expect(result).toEqual(mockUser);
     expect(mockPrismaService.user.upsert).toHaveBeenCalledWith(
       expect.objectContaining({

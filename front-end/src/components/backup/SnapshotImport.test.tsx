@@ -1,7 +1,13 @@
 // SnapshotImport component tests
 // Requirements: 11.7, 11.8
 
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  waitFor,
+} from '@testing-library/react';
 import { SnapshotImport, readFileAsText } from './SnapshotImport';
 import type { PlaylistSnapshot } from '@/lib/types';
 
@@ -35,7 +41,11 @@ const createValidSnapshot = (): PlaylistSnapshot => ({
 });
 
 // Helper to create a mock File
-function createMockFile(content: string, filename: string, type = 'application/json'): File {
+function createMockFile(
+  content: string,
+  filename: string,
+  type = 'application/json',
+): File {
   return new File([content], filename, { type });
 }
 
@@ -52,7 +62,10 @@ function createInvalidJsonFile(): File {
 
 // Helper to create a file with invalid snapshot structure
 function createInvalidSnapshotFile(): File {
-  return createMockFile(JSON.stringify({ foo: 'bar' }), 'invalid-snapshot.json');
+  return createMockFile(
+    JSON.stringify({ foo: 'bar' }),
+    'invalid-snapshot.json',
+  );
 }
 
 describe('SnapshotImport', () => {
@@ -62,21 +75,29 @@ describe('SnapshotImport', () => {
       render(<SnapshotImport onImport={onImport} />);
 
       expect(screen.getByText(/drag and drop/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /select file/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /select file/i }),
+      ).toBeInTheDocument();
     });
 
     it('renders with custom children text', () => {
       const onImport = vi.fn();
-      render(<SnapshotImport onImport={onImport}>Choose Backup</SnapshotImport>);
+      render(
+        <SnapshotImport onImport={onImport}>Choose Backup</SnapshotImport>,
+      );
 
-      expect(screen.getByRole('button', { name: /choose backup/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /choose backup/i }),
+      ).toBeInTheDocument();
     });
 
     it('is disabled when disabled prop is true', () => {
       const onImport = vi.fn();
       render(<SnapshotImport onImport={onImport} disabled />);
 
-      expect(screen.getByRole('button', { name: /select file/i })).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: /select file/i }),
+      ).toBeDisabled();
     });
 
     it('has hidden file input with correct accept attribute', () => {
@@ -90,7 +111,7 @@ describe('SnapshotImport', () => {
     it('applies custom className', () => {
       const onImport = vi.fn();
       const { container } = render(
-        <SnapshotImport onImport={onImport} className="custom-class" />
+        <SnapshotImport onImport={onImport} className="custom-class" />,
       );
 
       expect(container.firstChild).toHaveClass('custom-class');
@@ -119,7 +140,9 @@ describe('SnapshotImport', () => {
     it('calls onImportStart when file is selected', async () => {
       const onImport = vi.fn();
       const onImportStart = vi.fn();
-      render(<SnapshotImport onImport={onImport} onImportStart={onImportStart} />);
+      render(
+        <SnapshotImport onImport={onImport} onImportStart={onImportStart} />,
+      );
 
       const fileInput = screen.getByLabelText(/upload snapshot file/i);
       const file = createValidJsonFile();
@@ -135,7 +158,10 @@ describe('SnapshotImport', () => {
       const onImport = vi.fn();
       const onValidationError = vi.fn();
       render(
-        <SnapshotImport onImport={onImport} onValidationError={onValidationError} />
+        <SnapshotImport
+          onImport={onImport}
+          onValidationError={onValidationError}
+        />,
       );
 
       const fileInput = screen.getByLabelText(/upload snapshot file/i);
@@ -154,7 +180,10 @@ describe('SnapshotImport', () => {
       const onImport = vi.fn();
       const onValidationError = vi.fn();
       render(
-        <SnapshotImport onImport={onImport} onValidationError={onValidationError} />
+        <SnapshotImport
+          onImport={onImport}
+          onValidationError={onValidationError}
+        />,
       );
 
       const fileInput = screen.getByLabelText(/upload snapshot file/i);
@@ -253,7 +282,10 @@ describe('SnapshotImport', () => {
       const onImport = vi.fn();
       const onValidationError = vi.fn();
       const { container } = render(
-        <SnapshotImport onImport={onImport} onValidationError={onValidationError} />
+        <SnapshotImport
+          onImport={onImport}
+          onValidationError={onValidationError}
+        />,
       );
 
       const dropZone = container.querySelector('[class*="border-dashed"]');
@@ -266,7 +298,9 @@ describe('SnapshotImport', () => {
       fireEvent.drop(dropZone!, { dataTransfer });
 
       await waitFor(() => {
-        expect(onValidationError).toHaveBeenCalledWith(['Please select a JSON file']);
+        expect(onValidationError).toHaveBeenCalledWith([
+          'Please select a JSON file',
+        ]);
       });
 
       expect(onImport).not.toHaveBeenCalled();
@@ -274,7 +308,9 @@ describe('SnapshotImport', () => {
 
     it('does not process drop when disabled', async () => {
       const onImport = vi.fn();
-      const { container } = render(<SnapshotImport onImport={onImport} disabled />);
+      const { container } = render(
+        <SnapshotImport onImport={onImport} disabled />,
+      );
 
       const dropZone = container.querySelector('[class*="border-dashed"]');
       const file = createValidJsonFile();

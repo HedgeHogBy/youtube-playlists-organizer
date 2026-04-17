@@ -1,6 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import { StatusIndicator, StatusBadge, OperationStatus, type StatusType } from './StatusIndicator';
+import {
+  StatusIndicator,
+  StatusBadge,
+  OperationStatus,
+  type StatusType,
+} from './StatusIndicator';
 
 describe('StatusIndicator', () => {
   it('renders with default label for status', () => {
@@ -20,14 +25,24 @@ describe('StatusIndicator', () => {
   });
 
   it('hides status dot when showDot is false', () => {
-    const { container } = render(<StatusIndicator status="error" showDot={false} />);
+    const { container } = render(
+      <StatusIndicator status="error" showDot={false} />,
+    );
     const dot = container.querySelector('[aria-hidden="true"]');
     expect(dot).not.toBeInTheDocument();
   });
 
   it.each<StatusType>([
-    'idle', 'loading', 'success', 'error', 'warning', 
-    'info', 'in_progress', 'paused', 'completed', 'failed'
+    'idle',
+    'loading',
+    'success',
+    'error',
+    'warning',
+    'info',
+    'in_progress',
+    'paused',
+    'completed',
+    'failed',
   ])('renders %s status correctly', (status) => {
     render(<StatusIndicator status={status} />);
     // Each status should render without error
@@ -57,51 +72,59 @@ describe('StatusBadge', () => {
 
 describe('OperationStatus', () => {
   it('renders operation name and status', () => {
-    render(<OperationStatus operation="Creating playlist" status="in_progress" />);
+    render(
+      <OperationStatus operation="Creating playlist" status="in_progress" />,
+    );
     expect(screen.getByText('Creating playlist')).toBeInTheDocument();
     expect(screen.getByText('In Progress')).toBeInTheDocument();
   });
 
   it('shows estimated time when in_progress', () => {
     render(
-      <OperationStatus 
-        operation="Analyzing videos" 
-        status="in_progress" 
-        estimatedTimeRemaining={45} 
-      />
+      <OperationStatus
+        operation="Analyzing videos"
+        status="in_progress"
+        estimatedTimeRemaining={45}
+      />,
     );
-    expect(screen.getByText('Estimated time remaining: 45s')).toBeInTheDocument();
+    expect(
+      screen.getByText('Estimated time remaining: 45s'),
+    ).toBeInTheDocument();
   });
 
   it('formats time with minutes correctly', () => {
     render(
-      <OperationStatus 
-        operation="Processing" 
-        status="in_progress" 
-        estimatedTimeRemaining={125} 
-      />
+      <OperationStatus
+        operation="Processing"
+        status="in_progress"
+        estimatedTimeRemaining={125}
+      />,
     );
-    expect(screen.getByText('Estimated time remaining: 2m 5s')).toBeInTheDocument();
+    expect(
+      screen.getByText('Estimated time remaining: 2m 5s'),
+    ).toBeInTheDocument();
   });
 
   it('formats exact minutes without seconds', () => {
     render(
-      <OperationStatus 
-        operation="Processing" 
-        status="in_progress" 
-        estimatedTimeRemaining={120} 
-      />
+      <OperationStatus
+        operation="Processing"
+        status="in_progress"
+        estimatedTimeRemaining={120}
+      />,
     );
-    expect(screen.getByText('Estimated time remaining: 2m')).toBeInTheDocument();
+    expect(
+      screen.getByText('Estimated time remaining: 2m'),
+    ).toBeInTheDocument();
   });
 
   it('hides estimated time when status is not in_progress', () => {
     render(
-      <OperationStatus 
-        operation="Done" 
-        status="completed" 
-        estimatedTimeRemaining={30} 
-      />
+      <OperationStatus
+        operation="Done"
+        status="completed"
+        estimatedTimeRemaining={30}
+      />,
     );
     expect(screen.queryByText(/Estimated time/)).not.toBeInTheDocument();
   });

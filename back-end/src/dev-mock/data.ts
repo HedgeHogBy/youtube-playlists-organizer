@@ -7,12 +7,13 @@ const marsVideos: Video[] = Array.from({ length: 7 }).map((_, i) => ({
   description: `Learn how to play Terraforming Mars, step-by-step tutorial part ${i + 1}.`,
   channelName: 'Board Game Tutorials',
   channelCategory: 'Gaming',
-  thumbnailUrl: 'https://images.unsplash.com/photo-1611843467160-25afb8db00f2?w=320&h=180&fit=crop',
+  thumbnailUrl:
+    'https://images.unsplash.com/photo-1611843467160-25afb8db00f2?w=320&h=180&fit=crop',
   publishedAt: new Date(Date.now() - i * 86400000).toISOString(),
   duration: 'PT15M30S',
   tags: ['board games', 'terraforming mars', 'how to play', 'tutorial'],
   playlistItemId: `pi-mars-${i}`,
-  categoryId: '20'
+  categoryId: '20',
 }));
 
 // Playlist 2: Specific topic - Strategy Board Games (40 videos)
@@ -22,23 +23,36 @@ const strategyVideos: Video[] = Array.from({ length: 40 }).map((_, i) => ({
   description: `In-depth review of advanced strategy board games for your game night.`,
   channelName: 'Strategy Gamer',
   channelCategory: 'Gaming',
-  thumbnailUrl: 'https://images.unsplash.com/photo-1632765854612-9b02b6ec2b15?w=320&h=180&fit=crop',
+  thumbnailUrl:
+    'https://images.unsplash.com/photo-1632765854612-9b02b6ec2b15?w=320&h=180&fit=crop',
   publishedAt: new Date(Date.now() - i * 86400000 * 2).toISOString(),
   duration: `PT${10 + (i % 20)}M`,
   tags: ['strategy', 'board games', 'review', 'tabletop'],
   playlistItemId: `pi-strat-${i}`,
-  categoryId: '20'
+  categoryId: '20',
 }));
 
 // Playlist 3: General Watch Later - 100 videos across 10 clusters (tech, cooking, music, travel, etc.)
 const clusters = [
-  { topic: 'Tech Reviews', tags: ['tech', 'reviews', 'gadgets', 'smartphones'] },
-  { topic: 'Cooking Masterclass', tags: ['cooking', 'food', 'recipe', 'kitchen'] },
+  {
+    topic: 'Tech Reviews',
+    tags: ['tech', 'reviews', 'gadgets', 'smartphones'],
+  },
+  {
+    topic: 'Cooking Masterclass',
+    tags: ['cooking', 'food', 'recipe', 'kitchen'],
+  },
   { topic: 'Indie Music Mix', tags: ['music', 'indie', 'mix', 'playlist'] },
   { topic: 'Travel Vlogs', tags: ['travel', 'vlog', 'adventure', 'explore'] },
-  { topic: 'Fitness Workouts', tags: ['fitness', 'workout', 'health', 'exercise'] },
+  {
+    topic: 'Fitness Workouts',
+    tags: ['fitness', 'workout', 'health', 'exercise'],
+  },
   { topic: 'Documentaries', tags: ['documentary', 'history', 'science'] },
-  { topic: 'Coding Tutorials', tags: ['coding', 'programming', 'javascript', 'web dev'] },
+  {
+    topic: 'Coding Tutorials',
+    tags: ['coding', 'programming', 'javascript', 'web dev'],
+  },
   { topic: 'DIY Projects', tags: ['diy', 'crafts', 'howto', 'maker'] },
   { topic: 'Movie Trailers', tags: ['movie', 'trailer', 'cinema', 'upcoming'] },
   { topic: 'Comedy Sketches', tags: ['comedy', 'sketch', 'funny', 'humor'] },
@@ -57,7 +71,7 @@ const watchLaterVideos: Video[] = Array.from({ length: 100 }).map((_, i) => {
     duration: `PT${5 + (i % 50)}M`,
     tags: cluster.tags,
     playlistItemId: `pi-wl-${i}`,
-    categoryId: '20'
+    categoryId: '20',
   };
 });
 
@@ -95,5 +109,5 @@ export const mockPlaylists: Playlist[] = [
 export const mockVideosMap: Record<string, Video[]> = {
   'pl-mars': marsVideos,
   'pl-strategy': strategyVideos,
-  'WL': watchLaterVideos,
+  WL: watchLaterVideos,
 };

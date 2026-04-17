@@ -17,7 +17,7 @@ export class LlmController {
     @Body('apiKey') apiKey: string,
     @Body('providerId') providerId?: string,
     @Body('config') config?: LLMCategorizationConfig,
-    @Body('existingPlaylists') existingPlaylists?: Playlist[]
+    @Body('existingPlaylists') existingPlaylists?: Playlist[],
   ) {
     return this.llmService.categorizeVideos(videos, {
       apiKey,
@@ -30,7 +30,7 @@ export class LlmController {
   @Post('estimate')
   async estimateTokens(
     @Req() req: Request,
-    @Body('videos') videos: VideoMetadata[]
+    @Body('videos') videos: VideoMetadata[],
   ) {
     // We would implement token estimation logic here, possibly importing from tokens.ts
     // For now we return a stub, but you can hook up estimateTokenCount later

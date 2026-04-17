@@ -7,7 +7,7 @@ import { RestoreClient } from './RestoreClient';
 
 /**
  * Restore page component (Server Component)
- * 
+ *
  * Requirements:
  * - 11.7: Provide "Import Backup" option to upload a previously downloaded JSON snapshot
  * - 11.8: Validate JSON structure and display preview of videos to be restored before execution
@@ -15,7 +15,7 @@ import { RestoreClient } from './RestoreClient';
 export default async function RestorePage() {
   // Check if user is authenticated
   const session = await auth();
-  
+
   // Redirect unauthenticated users to landing page
   if (!session?.user) {
     redirect('/');

@@ -81,8 +81,14 @@ describe('DashboardClient', () => {
       render(<DashboardClient user={mockUser} />);
 
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Watch Later \(Watch Later\), 42 videos/i })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /My Playlist, 10 videos/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', {
+            name: /Watch Later \(Watch Later\), 42 videos/i,
+          }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: /My Playlist, 10 videos/i }),
+        ).toBeInTheDocument();
       });
     });
 
@@ -113,7 +119,7 @@ describe('DashboardClient', () => {
       await waitFor(() => {
         expect(screen.getByText('No playlists found')).toBeInTheDocument();
         expect(
-          screen.getByText(/You don't have any playlists yet/i)
+          screen.getByText(/You don't have any playlists yet/i),
         ).toBeInTheDocument();
       });
     });
@@ -131,7 +137,9 @@ describe('DashboardClient', () => {
 
       // Wait for playlists to load by checking for the listbox
       await waitFor(() => {
-        expect(screen.getByRole('listbox', { name: /Your playlists/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('listbox', { name: /Your playlists/i }),
+        ).toBeInTheDocument();
       });
 
       // Click on Watch Later playlist
@@ -156,11 +164,15 @@ describe('DashboardClient', () => {
 
       // Wait for playlists to load
       await waitFor(() => {
-        expect(screen.getByRole('listbox', { name: /Your playlists/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('listbox', { name: /Your playlists/i }),
+        ).toBeInTheDocument();
       });
 
       // Initially, Continue button should not be visible
-      expect(screen.queryByRole('button', { name: /Continue/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /Continue/i }),
+      ).not.toBeInTheDocument();
 
       // Select a playlist
       const watchLaterCard = screen.getByRole('button', {
@@ -170,7 +182,9 @@ describe('DashboardClient', () => {
 
       // Continue button should now be visible
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Continue/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: /Continue/i }),
+        ).toBeInTheDocument();
       });
     });
 
@@ -185,7 +199,9 @@ describe('DashboardClient', () => {
 
       // Wait for playlists to load
       await waitFor(() => {
-        expect(screen.getByRole('listbox', { name: /Your playlists/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('listbox', { name: /Your playlists/i }),
+        ).toBeInTheDocument();
       });
 
       // Select a playlist
@@ -195,7 +211,9 @@ describe('DashboardClient', () => {
       await user.click(watchLaterCard);
 
       // Click Continue
-      const continueButton = await screen.findByRole('button', { name: /Continue/i });
+      const continueButton = await screen.findByRole('button', {
+        name: /Continue/i,
+      });
       await user.click(continueButton);
 
       // Should navigate to videos page with playlist ID
@@ -205,7 +223,7 @@ describe('DashboardClient', () => {
 
   describe('Requirement 2.8: Error handling', () => {
     beforeEach(() => {
-      vi.spyOn(console, 'error').mockImplementation(() => { });
+      vi.spyOn(console, 'error').mockImplementation(() => {});
     });
 
     it('should display error message when fetch fails', async () => {
@@ -218,7 +236,9 @@ describe('DashboardClient', () => {
       render(<DashboardClient user={mockUser} />);
 
       await waitFor(() => {
-        expect(screen.getByText('Failed to load playlists')).toBeInTheDocument();
+        expect(
+          screen.getByText('Failed to load playlists'),
+        ).toBeInTheDocument();
         expect(screen.getByText('Server error')).toBeInTheDocument();
       });
     });
@@ -247,7 +267,9 @@ describe('DashboardClient', () => {
       render(<DashboardClient user={mockUser} />);
 
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Try Again/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: /Try Again/i }),
+        ).toBeInTheDocument();
       });
     });
   });
@@ -259,12 +281,16 @@ describe('DashboardClient', () => {
         resolvePromise = resolve;
       });
 
-      (global.fetch as ReturnType<typeof vi.fn>).mockReturnValueOnce(fetchPromise);
+      (global.fetch as ReturnType<typeof vi.fn>).mockReturnValueOnce(
+        fetchPromise,
+      );
 
       render(<DashboardClient user={mockUser} />);
 
       // Should show loading state
-      expect(screen.getByRole('status', { name: /Loading playlists/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('status', { name: /Loading playlists/i }),
+      ).toBeInTheDocument();
 
       // Resolve the promise
       resolvePromise!({
@@ -274,7 +300,9 @@ describe('DashboardClient', () => {
 
       // Wait for playlists to load
       await waitFor(() => {
-        expect(screen.getByRole('listbox', { name: /Your playlists/i })).toBeInTheDocument();
+        expect(
+          screen.getByRole('listbox', { name: /Your playlists/i }),
+        ).toBeInTheDocument();
       });
     });
   });

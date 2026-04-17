@@ -12,8 +12,8 @@ import { Label } from '@/components/ui/Label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/progress/ProgressBar';
 import { CachedAnalysisPrompt } from '@/components/backup/CachedAnalysisPrompt';
-import { 
-  validateApiKeyFormatAutoDetect, 
+import {
+  validateApiKeyFormatAutoDetect,
   testApiKeyConnectivityAutoDetect,
   type LLMProvider,
 } from '@/lib/api-key-validation';
@@ -22,7 +22,7 @@ import type { VideoMetadata, CategorySuggestion } from '@/lib/types';
 
 /**
  * AnalyzeClient component
- * 
+ *
  * Handles:
  * - API key input with validation (Requirements 4.2, 4.3)
  * - Connectivity testing (Requirement 4.4)
@@ -59,13 +59,15 @@ export function AnalyzeClient() {
     error?: string;
   } | null>(null);
   const [isValidating, setIsValidating] = React.useState(false);
-  const [isTestingConnectivity, setIsTestingConnectivity] = React.useState(false);
+  const [isTestingConnectivity, setIsTestingConnectivity] =
+    React.useState(false);
   const [connectivityResult, setConnectivityResult] = React.useState<{
     valid: boolean;
     error?: string;
   } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [costConfirmationRequired, setCostConfirmationRequired] = React.useState(false);
+  const [costConfirmationRequired, setCostConfirmationRequired] =
+    React.useState(false);
   const [costConfirmed, setCostConfirmed] = React.useState(false);
   const [cachedAnalysis, setCachedAnalysis] = React.useState<{
     playlistId: string;
@@ -78,7 +80,7 @@ export function AnalyzeClient() {
   // Get selected playlist
   const _selectedPlaylist = React.useMemo(
     () => playlists.find((p) => p.id === selectedPlaylistId) ?? null,
-    [playlists, selectedPlaylistId]
+    [playlists, selectedPlaylistId],
   );
 
   // Redirect if no playlist selected or no videos
@@ -106,12 +108,12 @@ export function AnalyzeClient() {
     try {
       const contentHash = currentSnapshot.contentHash;
       const response = await fetch(
-        `/api/cache/analysis/${selectedPlaylistId}?contentHash=${contentHash}`
+        `/api/cache/analysis/${selectedPlaylistId}?contentHash=${contentHash}`,
       );
 
       if (response.ok) {
         const data = await response.json();
-        
+
         if (data.exists && data.cache) {
           setCachedAnalysis(data.cache);
         }
@@ -152,7 +154,7 @@ export function AnalyzeClient() {
     try {
       const validation = validateApiKeyFormatAutoDetect(localApiKey.trim());
       setKeyValidation(validation);
-      
+
       if (validation.valid) {
         setApiKey(localApiKey.trim());
       }
@@ -182,12 +184,13 @@ export function AnalyzeClient() {
     try {
       const result = await testApiKeyConnectivityAutoDetect(localApiKey.trim());
       setConnectivityResult(result);
-      
+
       if (!result.valid) {
         setError(result.error || 'Connectivity test failed');
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Connectivity test failed';
+      const errorMessage =
+        err instanceof Error ? err.message : 'Connectivity test failed';
       setConnectivityResult({
         valid: false,
         error: errorMessage,
@@ -254,7 +257,9 @@ export function AnalyzeClient() {
           contentHash: currentSnapshot.contentHash,
           categories: data.categories,
           cachedAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          expiresAt: new Date(
+            Date.now() + 30 * 24 * 60 * 60 * 1000,
+          ).toISOString(),
         };
         storeCachedAnalysis(selectedPlaylistId, cache);
       }
@@ -262,7 +267,8 @@ export function AnalyzeClient() {
       // Navigate to review page
       router.push('/review');
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Analysis failed';
+      const errorMessage =
+        err instanceof Error ? err.message : 'Analysis failed';
       setError(errorMessage);
     } finally {
       setAnalysisLoading(false);
@@ -393,11 +399,15 @@ export function AnalyzeClient() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label htmlFor="apiKey" className="text-sm font-medium text-gray-700">
+            <Label
+              htmlFor="apiKey"
+              className="text-sm font-medium text-gray-700"
+            >
               LLM API Key
             </Label>
             <p className="text-sm text-gray-500 mb-2">
-              Supported providers: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)
+              Supported providers: OpenAI (sk-...), Google (AIza...), Anthropic
+              (sk-ant-...), Groq (gsk_...)
             </p>
             <div className="flex gap-3">
               <Input
@@ -407,11 +417,18 @@ export function AnalyzeClient() {
                 onChange={handleApiKeyChange}
                 placeholder="Enter your API key"
                 className="flex-1 font-mono text-sm"
-                disabled={isValidating || isTestingConnectivity || analysisLoading}
+                disabled={
+                  isValidating || isTestingConnectivity || analysisLoading
+                }
               />
               <Button
                 onClick={handleValidateKey}
-                disabled={!localApiKey || isValidating || isTestingConnectivity || analysisLoading}
+                disabled={
+                  !localApiKey ||
+                  isValidating ||
+                  isTestingConnectivity ||
+                  analysisLoading
+                }
                 variant="outline"
               >
                 {isValidating ? 'Validating...' : 'Validate'}
@@ -533,7 +550,9 @@ export function AnalyzeClient() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-amber-800 mb-4">{error || 'Cost confirmation required'}</p>
+            <p className="text-amber-800 mb-4">
+              {error || 'Cost confirmation required'}
+            </p>
             <div className="flex gap-3">
               <Button onClick={handleConfirmCost} variant="default">
                 Confirm and Proceed

@@ -1,20 +1,28 @@
 // Analysis Failure Handler
 // Requirements: 5.6 - Handle individual video analysis failures, mark for manual review, continue processing
 
-import type { VideoMetadata, FailedVideo, VideoForManualReview } from '../types';
-import type { CategorizationResult, LLMCategorizationConfig, LLMProvider } from './types';
+import type {
+  VideoMetadata,
+  FailedVideo,
+  VideoForManualReview,
+} from '../types';
+import type {
+  CategorizationResult,
+  LLMCategorizationConfig,
+  LLMProvider,
+} from './types';
 
 /**
  * Error types for analysis failures
  */
-export type AnalysisFailureReason = 
-  | 'llm_error'           // LLM API returned an error
-  | 'parse_error'         // Failed to parse LLM response
-  | 'timeout'             // Request timed out
-  | 'rate_limit'          // Rate limited by provider
-  | 'invalid_response'    // LLM returned invalid/empty response
-  | 'not_categorized'     // Video was not assigned to any category
-  | 'unknown';            // Unknown error
+export type AnalysisFailureReason =
+  | 'llm_error' // LLM API returned an error
+  | 'parse_error' // Failed to parse LLM response
+  | 'timeout' // Request timed out
+  | 'rate_limit' // Rate limited by provider
+  | 'invalid_response' // LLM returned invalid/empty response
+  | 'not_categorized' // Video was not assigned to any category
+  | 'unknown'; // Unknown error
 
 /**
  * Configuration for batch analysis with failure handling
@@ -53,7 +61,7 @@ export function createFailedVideo(
   videoId: string,
   title: string,
   reason: AnalysisFailureReason,
-  errorMessage?: string
+  errorMessage?: string,
 ): FailedVideo {
   const reasonMessages: Record<AnalysisFailureReason, string> = {
     llm_error: 'LLM API returned an error',
@@ -66,8 +74,8 @@ export function createFailedVideo(
   };
 
   const baseMessage = reasonMessages[reason];
-  const fullMessage = errorMessage 
-    ? `${baseMessage}: ${errorMessage}` 
+  const fullMessage = errorMessage
+    ? `${baseMessage}: ${errorMessage}`
     : baseMessage;
 
   return {
@@ -98,7 +106,7 @@ export function isRetryableFailure(reason: AnalysisFailureReason): boolean {
  */
 export function createVideoForManualReview(
   video: VideoMetadata,
-  failure: FailedVideo
+  failure: FailedVideo,
 ): VideoForManualReview {
   return {
     video,
@@ -113,9 +121,9 @@ export function createVideoForManualReview(
  */
 export function convertToManualReview(
   failedVideos: FailedVideo[],
-  videoMap: Map<string, VideoMetadata>
+  videoMap: Map<string, VideoMetadata>,
 ): VideoForManualReview[] {
-  return failedVideos.map(failure => {
+  return failedVideos.map((failure) => {
     const video = videoMap.get(failure.videoId);
     if (!video) {
       // Create minimal video metadata if not found
@@ -139,18 +147,18 @@ export function convertToManualReview(
  * Requirements: 5.6 - Continue processing remaining videos
  */
 export function mergeCategorizationResults(
-  results: CategorizationResult[]
+  results: CategorizationResult[],
 ): CategorizationResult {
-  const allCategories = results.flatMap(r => r.categories);
-  const allFailedVideoIds = results.flatMap(r => r.failedVideoIds);
-  const allFailedVideos = results.flatMap(r => r.failedVideos);
+  const allCategories = results.flatMap((r) => r.categories);
+  const allFailedVideoIds = results.flatMap((r) => r.failedVideoIds);
+  const allFailedVideos = results.flatMap((r) => r.failedVideos);
 
   // Deduplicate failed video IDs
   const uniqueFailedVideoIds = Array.from(new Set(allFailedVideoIds));
 
   // Deduplicate failed videos by videoId (keep first occurrence)
   const seenVideoIds = new Set<string>();
-  const uniqueFailedVideos = allFailedVideos.filter(fv => {
+  const uniqueFailedVideos = allFailedVideos.filter((fv) => {
     if (seenVideoIds.has(fv.videoId)) {
       return false;
     }
@@ -168,7 +176,7 @@ export function mergeCategorizationResults(
 /**
  * Processes videos with individual failure handling
  * Requirements: 5.6 - Handle individual video analysis failures, mark for manual review, continue processing
- * 
+ *
  * @param videos - Videos to analyze
  * @param provider - LLM provider to use
  * @param apiKey - API key for the provider
@@ -179,7 +187,7 @@ export async function analyzeVideosWithFailureHandling(
   videos: VideoMetadata[],
   provider: LLMProvider,
   apiKey: string,
-  config?: BatchAnalysisConfig
+  config?: BatchAnalysisConfig,
 ): Promise<BatchAnalysisResult> {
   const mergedConfig: BatchAnalysisConfig = {
     maxRetries: 2,
@@ -202,7 +210,7 @@ export async function analyzeVideosWithFailureHandling(
   }
 
   // Create video map for quick lookup
-  const videoMap = new Map(videos.map(v => [v.videoId, v]));
+  const videoMap = new Map(videos.map((v) => [v.videoId, v]));
 
   let result: CategorizationResult;
   let lastError: Error | null = null;
@@ -212,11 +220,11 @@ export async function analyzeVideosWithFailureHandling(
   while (attempts <= (mergedConfig.maxRetries ?? 2)) {
     try {
       result = await provider.categorizeVideos(videos, apiKey, mergedConfig);
-      
+
       // Successfully got a result
       const videosForManualReview = convertToManualReview(
         result.failedVideos,
-        videoMap
+        videoMap,
       );
 
       const successCount = videos.length - result.failedVideoIds.length;
@@ -243,20 +251,15 @@ export async function analyzeVideosWithFailureHandling(
   // All retries failed - if continueOnFailure is true, mark all videos as failed
   if (mergedConfig.continueOnFailure) {
     const failureReason = determineFailureReason(lastError);
-    const failedVideos: FailedVideo[] = videos.map(v => 
-      createFailedVideo(
-        v.videoId,
-        v.title,
-        failureReason,
-        lastError?.message
-      )
+    const failedVideos: FailedVideo[] = videos.map((v) =>
+      createFailedVideo(v.videoId, v.title, failureReason, lastError?.message),
     );
 
     const videosForManualReview = convertToManualReview(failedVideos, videoMap);
 
     return {
       categories: [],
-      failedVideoIds: videos.map(v => v.videoId),
+      failedVideoIds: videos.map((v) => v.videoId),
       failedVideos,
       videosForManualReview,
       totalProcessed: videos.length,
@@ -273,7 +276,9 @@ export async function analyzeVideosWithFailureHandling(
 /**
  * Determines the failure reason from an error
  */
-export function determineFailureReason(error: Error | null): AnalysisFailureReason {
+export function determineFailureReason(
+  error: Error | null,
+): AnalysisFailureReason {
   if (!error) {
     return 'unknown';
   }
@@ -305,12 +310,10 @@ export function determineFailureReason(error: Error | null): AnalysisFailureReas
  */
 export function getUncategorizedVideos(
   allVideos: VideoMetadata[],
-  result: CategorizationResult
+  result: CategorizationResult,
 ): VideoMetadata[] {
-  const categorizedIds = new Set(
-    result.categories.flatMap(c => c.videoIds)
-  );
-  return allVideos.filter(v => !categorizedIds.has(v.videoId));
+  const categorizedIds = new Set(result.categories.flatMap((c) => c.videoIds));
+  return allVideos.filter((v) => !categorizedIds.has(v.videoId));
 }
 
 /**
@@ -318,11 +321,11 @@ export function getUncategorizedVideos(
  */
 export function getRetryableFailedVideos(
   result: BatchAnalysisResult,
-  videoMap: Map<string, VideoMetadata>
+  videoMap: Map<string, VideoMetadata>,
 ): VideoMetadata[] {
   return result.failedVideos
-    .filter(fv => fv.retryable)
-    .map(fv => videoMap.get(fv.videoId))
+    .filter((fv) => fv.retryable)
+    .map((fv) => videoMap.get(fv.videoId))
     .filter((v): v is VideoMetadata => v !== undefined);
 }
 
@@ -330,5 +333,5 @@ export function getRetryableFailedVideos(
  * Simple delay utility
  */
 function delay(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

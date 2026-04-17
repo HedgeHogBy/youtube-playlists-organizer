@@ -1,6 +1,6 @@
 /**
  * Test utilities and helpers for property-based testing
- * 
+ *
  * This module provides common test utilities, assertion helpers,
  * and configuration for property-based tests.
  */
@@ -59,7 +59,10 @@ export const encryptionPropertyConfig: fc.Parameters<unknown> = {
 /**
  * Asserts that a value is defined (not null or undefined)
  */
-export function assertDefined<T>(value: T | null | undefined, message?: string): asserts value is T {
+export function assertDefined<T>(
+  value: T | null | undefined,
+  message?: string,
+): asserts value is T {
   if (value === null || value === undefined) {
     throw new Error(message ?? 'Expected value to be defined');
   }
@@ -68,18 +71,22 @@ export function assertDefined<T>(value: T | null | undefined, message?: string):
 /**
  * Asserts that two arrays contain the same elements (order-independent)
  */
-export function assertSameElements<T>(actual: T[], expected: T[], compareFn?: (a: T, b: T) => boolean): boolean {
+export function assertSameElements<T>(
+  actual: T[],
+  expected: T[],
+  compareFn?: (a: T, b: T) => boolean,
+): boolean {
   if (actual.length !== expected.length) return false;
-  
+
   const compare = compareFn ?? ((a, b) => a === b);
   const remaining = [...expected];
-  
+
   for (const item of actual) {
-    const index = remaining.findIndex(e => compare(item, e));
+    const index = remaining.findIndex((e) => compare(item, e));
     if (index === -1) return false;
     remaining.splice(index, 1);
   }
-  
+
   return remaining.length === 0;
 }
 
@@ -90,22 +97,21 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (a === null || b === null) return false;
   if (typeof a !== typeof b) return false;
-  
+
   if (typeof a === 'object' && typeof b === 'object') {
     const aObj = a as Record<string, unknown>;
     const bObj = b as Record<string, unknown>;
-    
+
     const aKeys = Object.keys(aObj);
     const bKeys = Object.keys(bObj);
-    
+
     if (aKeys.length !== bKeys.length) return false;
-    
-    return aKeys.every(key => deepEqual(aObj[key], bObj[key]));
+
+    return aKeys.every((key) => deepEqual(aObj[key], bObj[key]));
   }
-  
+
   return false;
 }
-
 
 // ============================================
 // Test Data Factories
@@ -124,7 +130,9 @@ import type { TokenPair } from '../auth/auth.types';
 /**
  * Creates a minimal valid VideoMetadata object
  */
-export function createVideoMetadata(overrides: Partial<VideoMetadata> = {}): VideoMetadata {
+export function createVideoMetadata(
+  overrides: Partial<VideoMetadata> = {},
+): VideoMetadata {
   return {
     videoId: 'dQw4w9WgXcQ',
     title: 'Test Video',
@@ -155,7 +163,9 @@ export function createPlaylist(overrides: Partial<Playlist> = {}): Playlist {
 /**
  * Creates a minimal valid CategorySuggestion object
  */
-export function createCategorySuggestion(overrides: Partial<CategorySuggestion> = {}): CategorySuggestion {
+export function createCategorySuggestion(
+  overrides: Partial<CategorySuggestion> = {},
+): CategorySuggestion {
   return {
     id: 'cat-123',
     name: 'Test Category',
@@ -168,7 +178,9 @@ export function createCategorySuggestion(overrides: Partial<CategorySuggestion> 
 /**
  * Creates a minimal valid PlaylistSnapshot object
  */
-export function createPlaylistSnapshot(overrides: Partial<PlaylistSnapshot> = {}): PlaylistSnapshot {
+export function createPlaylistSnapshot(
+  overrides: Partial<PlaylistSnapshot> = {},
+): PlaylistSnapshot {
   return {
     playlistId: 'PLtest123456789',
     playlistTitle: 'Test Playlist',
@@ -182,10 +194,12 @@ export function createPlaylistSnapshot(overrides: Partial<PlaylistSnapshot> = {}
 /**
  * Creates a minimal valid AnalysisCache object
  */
-export function createAnalysisCache(overrides: Partial<AnalysisCache> = {}): AnalysisCache {
+export function createAnalysisCache(
+  overrides: Partial<AnalysisCache> = {},
+): AnalysisCache {
   const now = new Date();
   const expires = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-  
+
   return {
     playlistId: 'PLtest123456789',
     contentHash: 'a'.repeat(64),
@@ -199,7 +213,9 @@ export function createAnalysisCache(overrides: Partial<AnalysisCache> = {}): Ana
 /**
  * Creates a minimal valid ExecutionState object
  */
-export function createExecutionState(overrides: Partial<ExecutionState> = {}): ExecutionState {
+export function createExecutionState(
+  overrides: Partial<ExecutionState> = {},
+): ExecutionState {
   return {
     executionId: 'exec-123',
     status: 'in_progress',
@@ -262,7 +278,9 @@ export function createTokenPair(overrides: Partial<TokenPair> = {}): TokenPair {
 /**
  * Creates an expired TokenPair object
  */
-export function createExpiredTokenPair(overrides: Partial<TokenPair> = {}): TokenPair {
+export function createExpiredTokenPair(
+  overrides: Partial<TokenPair> = {},
+): TokenPair {
   return {
     accessToken: 'ya29.expired-access-token',
     refreshToken: '1//expired-refresh-token',
@@ -274,4 +292,5 @@ export function createExpiredTokenPair(overrides: Partial<TokenPair> = {}): Toke
 /**
  * Test encryption secret (32+ characters)
  */
-export const TEST_ENCRYPTION_SECRET = 'test-secret-key-that-is-at-least-32-characters-long';
+export const TEST_ENCRYPTION_SECRET =
+  'test-secret-key-that-is-at-least-32-characters-long';

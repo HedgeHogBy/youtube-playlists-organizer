@@ -9,12 +9,16 @@ import { CheckIcon, ErrorIcon, WarningIcon } from './icons';
 /**
  * ValidationStatusDisplay - Shows validation status with errors and warnings
  */
-export function ValidationStatusDisplay({ status }: ValidationStatusDisplayProps) {
+export function ValidationStatusDisplay({
+  status,
+}: ValidationStatusDisplayProps) {
   if (status.isValid && status.warnings.length === 0) {
     return (
       <div className="flex items-center gap-2 rounded-md bg-green-500/10 p-3 text-green-700 dark:text-green-400">
         <CheckIcon className="h-5 w-5 flex-shrink-0" />
-        <span className="text-sm font-medium">Snapshot is valid and ready to restore</span>
+        <span className="text-sm font-medium">
+          Snapshot is valid and ready to restore
+        </span>
       </div>
     );
   }
@@ -27,7 +31,9 @@ export function ValidationStatusDisplay({ status }: ValidationStatusDisplayProps
           <div className="flex items-start gap-2">
             <ErrorIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-destructive" />
             <div className="flex-1">
-              <p className="text-sm font-medium text-destructive">Validation errors</p>
+              <p className="text-sm font-medium text-destructive">
+                Validation errors
+              </p>
               <ul className="mt-1 list-inside list-disc text-xs text-destructive/80">
                 {status.errors.slice(0, 5).map((error) => (
                   <li key={error}>{error}</li>
@@ -47,7 +53,9 @@ export function ValidationStatusDisplay({ status }: ValidationStatusDisplayProps
           <div className="flex items-start gap-2">
             <WarningIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-yellow-600 dark:text-yellow-500" />
             <div className="flex-1">
-              <p className="text-sm font-medium text-yellow-700 dark:text-yellow-500">Warnings</p>
+              <p className="text-sm font-medium text-yellow-700 dark:text-yellow-500">
+                Warnings
+              </p>
               <ul className="mt-1 list-inside list-disc text-xs text-yellow-600/80 dark:text-yellow-500/80">
                 {status.warnings.map((warning) => (
                   <li key={warning}>{warning}</li>

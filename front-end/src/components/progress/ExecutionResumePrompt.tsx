@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/Button";
+import * as React from 'react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/Button';
 import {
   Card,
   CardContent,
@@ -10,15 +10,15 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/Card";
-import { StatusBadge } from "./StatusIndicator";
-import { ProgressBar } from "./ProgressBar";
-import type { ExecutionState } from "@/lib/types";
+} from '@/components/ui/Card';
+import { StatusBadge } from './StatusIndicator';
+import { ProgressBar } from './ProgressBar';
+import type { ExecutionState } from '@/lib/types';
 import {
   getExecutionProgress,
   getCompletedOperationsCount,
   getRemainingOperationsCount,
-} from "@/lib/execution";
+} from '@/lib/execution';
 
 /**
  * ExecutionResumePrompt component
@@ -52,14 +52,18 @@ export function ExecutionResumePrompt({
   const total = completed + remaining;
 
   // Determine status display
-  const statusType = executionState.status === "paused" ? "paused" : "in_progress";
+  const statusType =
+    executionState.status === 'paused' ? 'paused' : 'in_progress';
   const statusLabel =
-    executionState.status === "paused"
-      ? "Paused"
-      : "In Progress";
+    executionState.status === 'paused' ? 'Paused' : 'In Progress';
 
   return (
-    <Card className={cn("border-yellow-500/50 bg-yellow-50/50 dark:bg-yellow-950/20", className)}>
+    <Card
+      className={cn(
+        'border-yellow-500/50 bg-yellow-50/50 dark:bg-yellow-950/20',
+        className,
+      )}
+    >
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="space-y-1">
@@ -88,13 +92,17 @@ export function ExecutionResumePrompt({
         {/* Execution details */}
         <div className="grid grid-cols-2 gap-4 rounded-lg bg-background/50 p-4">
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Completed Operations</p>
+            <p className="text-xs text-muted-foreground">
+              Completed Operations
+            </p>
             <p className="text-2xl font-bold text-green-600 dark:text-green-400">
               {completed}
             </p>
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Remaining Operations</p>
+            <p className="text-xs text-muted-foreground">
+              Remaining Operations
+            </p>
             <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
               {remaining}
             </p>
@@ -111,14 +119,14 @@ export function ExecutionResumePrompt({
               {formatOperationType(
                 executionState.completedOperations[
                   executionState.completedOperations.length - 1
-                ].type
+                ].type,
               )}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
               {new Date(
                 executionState.completedOperations[
                   executionState.completedOperations.length - 1
-                ].timestamp
+                ].timestamp,
               ).toLocaleString()}
             </p>
           </div>
@@ -144,16 +152,18 @@ export function ExecutionResumePrompt({
           className="flex-1"
           size="lg"
         >
-          {isResuming ? "Resuming..." : "Resume Execution"}
+          {isResuming ? 'Resuming...' : 'Resume Execution'}
         </Button>
-        {onStartOver ? <Button
+        {onStartOver ? (
+          <Button
             onClick={onStartOver}
             variant="outline"
             disabled={isResuming}
             size="lg"
           >
             Start Over
-          </Button> : null}
+          </Button>
+        ) : null}
       </CardFooter>
     </Card>
   );
@@ -164,12 +174,12 @@ export function ExecutionResumePrompt({
  */
 function formatOperationType(type: string): string {
   switch (type) {
-    case "create_playlist":
-      return "Create Playlist";
-    case "add_video":
-      return "Add Video to Playlist";
-    case "remove_video":
-      return "Remove Video from Playlist";
+    case 'create_playlist':
+      return 'Create Playlist';
+    case 'add_video':
+      return 'Add Video to Playlist';
+    case 'remove_video':
+      return 'Remove Video from Playlist';
     default:
       return type;
   }
@@ -205,34 +215,39 @@ export function ExecutionResumeBanner({
   return (
     <div
       className={cn(
-        "flex items-center gap-4 rounded-lg border border-yellow-500/50 bg-yellow-50 p-4 dark:bg-yellow-950/20",
-        className
+        'flex items-center gap-4 rounded-lg border border-yellow-500/50 bg-yellow-50 p-4 dark:bg-yellow-950/20',
+        className,
       )}
     >
       <div className="flex-1 space-y-2">
         <div className="flex items-center gap-2">
           <StatusBadge
-            status={executionState.status === "paused" ? "paused" : "in_progress"}
+            status={
+              executionState.status === 'paused' ? 'paused' : 'in_progress'
+            }
             size="sm"
           />
           <p className="text-sm font-medium">
-            Resume previous execution ({completed} of {completed + remaining} operations completed)
+            Resume previous execution ({completed} of {completed + remaining}{' '}
+            operations completed)
           </p>
         </div>
         <ProgressBar value={progress} size="sm" showPercentage={false} />
       </div>
       <div className="flex gap-2">
         <Button onClick={onResume} disabled={isResuming} size="sm">
-          {isResuming ? "Resuming..." : "Resume"}
+          {isResuming ? 'Resuming...' : 'Resume'}
         </Button>
-        {onDismiss ? <Button
+        {onDismiss ? (
+          <Button
             onClick={onDismiss}
             variant="ghost"
             size="sm"
             disabled={isResuming}
           >
             Dismiss
-          </Button> : null}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

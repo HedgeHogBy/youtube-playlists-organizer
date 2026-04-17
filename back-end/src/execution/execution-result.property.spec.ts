@@ -1,9 +1,9 @@
 /**
  * Property-based tests for ExecutionResult
- * 
+ *
  * **Feature: youtube-playlist-organizer, Property 16: Execution Result Links**
  * **Validates: Requirements 7.5**
- * 
+ *
  * Property 16: Execution Result Links
  * *For any* successfully created playlist, the ExecutionResult SHALL include a valid YouTube playlist URL.
  */
@@ -19,7 +19,7 @@ import type { ExecutionResult } from '../types';
 describe('Property 16: Execution Result Links', () => {
   /**
    * Property: Every successfully created playlist must have a valid YouTube playlist URL
-   * 
+   *
    * For any ExecutionResult with created playlists, each playlist entry SHALL:
    * 1. Have a non-empty playlistUrl field
    * 2. Have a URL that follows YouTube playlist URL format
@@ -32,7 +32,10 @@ describe('Property 16: Execution Result Links', () => {
         // For each created playlist in the result
         for (const playlist of result.createdPlaylists) {
           // Property 1: playlistUrl must be non-empty
-          if (!playlist.playlistUrl || playlist.playlistUrl.trim().length === 0) {
+          if (
+            !playlist.playlistUrl ||
+            playlist.playlistUrl.trim().length === 0
+          ) {
             return false;
           }
 
@@ -70,13 +73,13 @@ describe('Property 16: Execution Result Links', () => {
 
         return true;
       }),
-      { numRuns: 100 }
+      { numRuns: 100 },
     );
   });
 
   /**
    * Property: Playlist URL format consistency
-   * 
+   *
    * For any playlist ID, the generated URL should follow the standard YouTube format
    */
   it('should generate consistent YouTube playlist URL format', () => {
@@ -104,29 +107,29 @@ describe('Property 16: Execution Result Links', () => {
 
           // Verify the URL format
           const url = new URL(playlist.playlistUrl);
-          
+
           // Must be HTTPS
           expect(url.protocol).toBe('https:');
-          
+
           // Must be YouTube domain
           expect(url.hostname).toBe('www.youtube.com');
-          
+
           // Must have /playlist path
           expect(url.pathname).toBe('/playlist');
-          
+
           // Must have list parameter matching playlistId
           expect(url.searchParams.get('list')).toBe(playlistId);
 
           return true;
-        }
+        },
       ),
-      { numRuns: 100 }
+      { numRuns: 100 },
     );
   });
 
   /**
    * Property: Empty results have no playlist URLs
-   * 
+   *
    * For any ExecutionResult with no created playlists, there should be no URLs to validate
    */
   it('should handle empty results without playlist URLs', () => {
@@ -134,11 +137,15 @@ describe('Property 16: Execution Result Links', () => {
       fc.property(
         fc.array(
           fc.record({
-            operation: fc.constantFrom('create_playlist', 'add_video', 'remove_video'),
+            operation: fc.constantFrom(
+              'create_playlist',
+              'add_video',
+              'remove_video',
+            ),
             error: fc.string({ minLength: 1, maxLength: 200 }),
             retryable: fc.boolean(),
           }),
-          { maxLength: 20 }
+          { maxLength: 20 },
         ),
         fc.nat({ max: 5000 }),
         (failedOperations, removedFromSource) => {
@@ -150,18 +157,18 @@ describe('Property 16: Execution Result Links', () => {
 
           // Property: Empty createdPlaylists array is valid
           expect(result.createdPlaylists).toHaveLength(0);
-          
+
           // No URLs to validate
           return true;
-        }
+        },
       ),
-      { numRuns: 100 }
+      { numRuns: 100 },
     );
   });
 
   /**
    * Property: All playlist IDs in URLs are unique
-   * 
+   *
    * For any ExecutionResult with multiple playlists, each playlist URL should reference
    * a unique playlist ID (no duplicate playlists)
    */
@@ -194,13 +201,13 @@ describe('Property 16: Execution Result Links', () => {
 
         return true;
       }),
-      { numRuns: 100 }
+      { numRuns: 100 },
     );
   });
 
   /**
    * Property: Playlist URLs are clickable and well-formed
-   * 
+   *
    * For any ExecutionResult, all playlist URLs should be valid, clickable links
    * that can be opened in a browser
    */
@@ -223,7 +230,7 @@ describe('Property 16: Execution Result Links', () => {
           // Property 3: URL should be parseable
           try {
             const parsed = new URL(url);
-            
+
             // Property 4: Should have a valid hostname
             if (!parsed.hostname || parsed.hostname.length === 0) {
               return false;
@@ -240,20 +247,21 @@ describe('Property 16: Execution Result Links', () => {
 
         return true;
       }),
-      { numRuns: 100 }
+      { numRuns: 100 },
     );
   });
 
   /**
    * Property: Playlist URL matches the standard YouTube format
-   * 
+   *
    * Validates that the URL structure follows YouTube's expected format
    */
   it('should match YouTube playlist URL pattern', () => {
     fc.assert(
       fc.property(executionResultArbitrary, (result) => {
         // YouTube playlist URL pattern: https://www.youtube.com/playlist?list={ID}
-        const youtubePlaylistPattern = /^https:\/\/(?:www\.)?youtube\.com\/playlist\?list=[\w-]+$/;
+        const youtubePlaylistPattern =
+          /^https:\/\/(?:www\.)?youtube\.com\/playlist\?list=[\w-]+$/;
 
         for (const playlist of result.createdPlaylists) {
           // Check if URL matches the expected pattern
@@ -264,7 +272,7 @@ describe('Property 16: Execution Result Links', () => {
 
         return true;
       }),
-      { numRuns: 100 }
+      { numRuns: 100 },
     );
   });
 });

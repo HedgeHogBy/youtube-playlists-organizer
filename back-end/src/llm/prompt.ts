@@ -46,9 +46,10 @@ export function formatVideoForPrompt(video: VideoMetadata): string {
 
   if (video.description && video.description.trim()) {
     // Truncate long descriptions to save tokens
-    const desc = video.description.length > 500 
-      ? video.description.substring(0, 500) + '...'
-      : video.description;
+    const desc =
+      video.description.length > 500
+        ? video.description.substring(0, 500) + '...'
+        : video.description;
     parts.push(`Description: ${desc}`);
   }
 
@@ -70,9 +71,10 @@ export function formatVideoForPrompt(video: VideoMetadata): string {
 
   if (video.captions && video.captions.trim()) {
     // Truncate captions to save tokens
-    const captions = video.captions.length > 1000
-      ? video.captions.substring(0, 1000) + '...'
-      : video.captions;
+    const captions =
+      video.captions.length > 1000
+        ? video.captions.substring(0, 1000) + '...'
+        : video.captions;
     parts.push(`Captions: ${captions}`);
   }
 

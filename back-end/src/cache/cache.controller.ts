@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Delete, Param, Body, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { CacheService } from './cache.service';
 import { Request } from 'express';
@@ -13,7 +22,7 @@ export class CacheController {
   async getCachedAnalysis(
     @Req() req: Request,
     @Param('playlistId') playlistId: string,
-    @Param('contentHash') contentHash: string
+    @Param('contentHash') contentHash: string,
   ) {
     const userId = (req.user as any).id;
     return this.cacheService.getCachedAnalysis(userId, playlistId, contentHash);
@@ -24,17 +33,22 @@ export class CacheController {
     @Req() req: Request,
     @Param('playlistId') playlistId: string,
     @Param('contentHash') contentHash: string,
-    @Body('categories') categories: CategorySuggestion[]
+    @Body('categories') categories: CategorySuggestion[],
   ) {
     const userId = (req.user as any).id;
-    await this.cacheService.setCachedAnalysis(userId, playlistId, contentHash, categories);
+    await this.cacheService.setCachedAnalysis(
+      userId,
+      playlistId,
+      contentHash,
+      categories,
+    );
     return { success: true };
   }
 
   @Delete(':playlistId')
   async removeCachedAnalysis(
     @Req() req: Request,
-    @Param('playlistId') playlistId: string
+    @Param('playlistId') playlistId: string,
   ) {
     const userId = (req.user as any).id;
     await this.cacheService.removeCachedAnalysis(userId, playlistId);

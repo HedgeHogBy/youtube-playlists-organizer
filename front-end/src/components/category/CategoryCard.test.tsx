@@ -19,7 +19,9 @@ vi.mock('next/image', () => ({
   },
 }));
 
-const createMockCategory = (overrides: Partial<CategorySuggestion> = {}): CategorySuggestion => ({
+const createMockCategory = (
+  overrides: Partial<CategorySuggestion> = {},
+): CategorySuggestion => ({
   id: 'cat-1',
   name: 'Test Category',
   videoIds: ['vid-1', 'vid-2', 'vid-3'],
@@ -43,12 +45,12 @@ const createMockVideo = (overrides: Partial<Video> = {}): Video => ({
 });
 
 const createMockVideos = (count: number): Video[] => {
-  return Array.from({ length: count }, (_, i) => 
-    createMockVideo({ 
-      id: `vid-${i + 1}`, 
+  return Array.from({ length: count }, (_, i) =>
+    createMockVideo({
+      id: `vid-${i + 1}`,
       title: `Video ${i + 1}`,
-      thumbnailUrl: `https://example.com/thumb-${i + 1}.jpg`
-    })
+      thumbnailUrl: `https://example.com/thumb-${i + 1}.jpg`,
+    }),
   );
 };
 
@@ -79,7 +81,7 @@ describe('CategoryCard', () => {
       const category = createMockCategory();
       const videos = createMockVideos(4);
       render(<CategoryCard category={category} videos={videos} />);
-      
+
       videos.forEach((video) => {
         const img = screen.getByAltText(`${video.title} thumbnail`);
         expect(img).toBeInTheDocument();
@@ -87,7 +89,9 @@ describe('CategoryCard', () => {
     });
 
     it('renders remaining count overlay when more than 4 videos', () => {
-      const category = createMockCategory({ videoIds: ['1', '2', '3', '4', '5', '6', '7'] });
+      const category = createMockCategory({
+        videoIds: ['1', '2', '3', '4', '5', '6', '7'],
+      });
       const videos = createMockVideos(7);
       render(<CategoryCard category={category} videos={videos} />);
       expect(screen.getByText('+3')).toBeInTheDocument();
@@ -96,8 +100,10 @@ describe('CategoryCard', () => {
     it('renders empty slots when less than 4 videos', () => {
       const category = createMockCategory({ videoIds: ['vid-1', 'vid-2'] });
       const videos = createMockVideos(2);
-      const { container } = render(<CategoryCard category={category} videos={videos} />);
-      
+      const { container } = render(
+        <CategoryCard category={category} videos={videos} />,
+      );
+
       // Should have 2 video thumbnails and 2 empty slots
       const thumbnails = container.querySelectorAll('img');
       expect(thumbnails.length).toBe(2);
@@ -145,7 +151,9 @@ describe('CategoryCard', () => {
 
   describe('matching playlist indicator', () => {
     it('displays Existing Playlist badge when matchingPlaylistId is set', () => {
-      const category = createMockCategory({ matchingPlaylistId: 'playlist-123' });
+      const category = createMockCategory({
+        matchingPlaylistId: 'playlist-123',
+      });
       const videos = createMockVideos(3);
       render(<CategoryCard category={category} videos={videos} />);
       expect(screen.getByText('Existing Playlist')).toBeInTheDocument();
@@ -159,9 +167,13 @@ describe('CategoryCard', () => {
     });
 
     it('applies distinctive styling for matching playlist', () => {
-      const category = createMockCategory({ matchingPlaylistId: 'playlist-123' });
+      const category = createMockCategory({
+        matchingPlaylistId: 'playlist-123',
+      });
       const videos = createMockVideos(3);
-      const { container } = render(<CategoryCard category={category} videos={videos} />);
+      const { container } = render(
+        <CategoryCard category={category} videos={videos} />,
+      );
       const card = container.firstChild as HTMLElement;
       expect(card.className).toContain('border-green');
     });
@@ -172,7 +184,7 @@ describe('CategoryCard', () => {
       const category = createMockCategory();
       const videos = createMockVideos(3);
       const { container } = render(
-        <CategoryCard category={category} videos={videos} isSelected />
+        <CategoryCard category={category} videos={videos} isSelected />,
       );
       const card = container.firstChild as HTMLElement;
       expect(card.className).toContain('ring-2');
@@ -183,7 +195,7 @@ describe('CategoryCard', () => {
       const category = createMockCategory();
       const videos = createMockVideos(3);
       const { container } = render(
-        <CategoryCard category={category} videos={videos} isSelected={false} />
+        <CategoryCard category={category} videos={videos} isSelected={false} />,
       );
       const card = container.firstChild as HTMLElement;
       expect(card.className).not.toMatch(/\sring-2\s/);
@@ -193,12 +205,18 @@ describe('CategoryCard', () => {
       const category = createMockCategory();
       const videos = createMockVideos(3);
       const { rerender } = render(
-        <CategoryCard category={category} videos={videos} isSelected={false} />
+        <CategoryCard category={category} videos={videos} isSelected={false} />,
       );
-      expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('button')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
 
       rerender(<CategoryCard category={category} videos={videos} isSelected />);
-      expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
     });
   });
 
@@ -207,7 +225,13 @@ describe('CategoryCard', () => {
       const category = createMockCategory();
       const videos = createMockVideos(3);
       const onSelect = vi.fn();
-      render(<CategoryCard category={category} videos={videos} onSelect={onSelect} />);
+      render(
+        <CategoryCard
+          category={category}
+          videos={videos}
+          onSelect={onSelect}
+        />,
+      );
 
       fireEvent.click(screen.getByRole('button'));
       expect(onSelect).toHaveBeenCalledWith(category);
@@ -217,7 +241,13 @@ describe('CategoryCard', () => {
       const category = createMockCategory();
       const videos = createMockVideos(3);
       const onSelect = vi.fn();
-      render(<CategoryCard category={category} videos={videos} onSelect={onSelect} />);
+      render(
+        <CategoryCard
+          category={category}
+          videos={videos}
+          onSelect={onSelect}
+        />,
+      );
 
       fireEvent.keyDown(screen.getByRole('button'), { key: 'Enter' });
       expect(onSelect).toHaveBeenCalledWith(category);
@@ -227,7 +257,13 @@ describe('CategoryCard', () => {
       const category = createMockCategory();
       const videos = createMockVideos(3);
       const onSelect = vi.fn();
-      render(<CategoryCard category={category} videos={videos} onSelect={onSelect} />);
+      render(
+        <CategoryCard
+          category={category}
+          videos={videos}
+          onSelect={onSelect}
+        />,
+      );
 
       fireEvent.keyDown(screen.getByRole('button'), { key: ' ' });
       expect(onSelect).toHaveBeenCalledWith(category);
@@ -261,12 +297,15 @@ describe('CategoryCard', () => {
     });
 
     it('has descriptive aria-label', () => {
-      const category = createMockCategory({ name: 'Music', videoIds: ['1', '2', '3', '4', '5'] });
+      const category = createMockCategory({
+        name: 'Music',
+        videoIds: ['1', '2', '3', '4', '5'],
+      });
       const videos = createMockVideos(5);
       render(<CategoryCard category={category} videos={videos} />);
       expect(screen.getByRole('button')).toHaveAttribute(
         'aria-label',
-        'Music, 5 videos'
+        'Music, 5 videos',
       );
     });
   });

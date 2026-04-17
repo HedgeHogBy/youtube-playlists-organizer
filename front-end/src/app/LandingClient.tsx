@@ -9,18 +9,25 @@
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ConnectButton } from '@/components/auth/ConnectButton';
-import { Sparkles, FolderOpen, Zap, Shield, AlertCircle, XCircle } from 'lucide-react';
+import {
+  Sparkles,
+  FolderOpen,
+  Zap,
+  Shield,
+  AlertCircle,
+  XCircle,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 /**
  * Alert component for session messages
  */
-function SessionAlert({ 
-  type, 
-  message, 
-  onDismiss 
-}: { 
-  type: 'info' | 'warning' | 'error'; 
+function SessionAlert({
+  type,
+  message,
+  onDismiss,
+}: {
+  type: 'info' | 'warning' | 'error';
   message: string;
   onDismiss: () => void;
 }) {
@@ -39,7 +46,9 @@ function SessionAlert({
   const Icon = icons[type];
 
   return (
-    <div className={`mb-6 p-4 rounded-lg border ${styles[type]} flex items-start gap-3`}>
+    <div
+      className={`mb-6 p-4 rounded-lg border ${styles[type]} flex items-start gap-3`}
+    >
       <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" />
       <div className="flex-1">
         <p className="text-sm font-medium">{message}</p>
@@ -64,14 +73,18 @@ function SessionAlert({
 export function LandingClient() {
   const searchParams = useSearchParams();
   const [showAlert, setShowAlert] = React.useState(false);
-  const [alertType, setAlertType] = React.useState<'info' | 'warning' | 'error'>('info');
+  const [alertType, setAlertType] = React.useState<
+    'info' | 'warning' | 'error'
+  >('info');
   const [alertMessage, setAlertMessage] = React.useState('');
 
   React.useEffect(() => {
     // Check for session expiration
     if (searchParams.get('session_expired') === 'true') {
       setAlertType('warning');
-      setAlertMessage('Your session has expired due to inactivity. Please sign in again to continue.');
+      setAlertMessage(
+        'Your session has expired due to inactivity. Please sign in again to continue.',
+      );
       setShowAlert(true);
     }
     // Check for redirect from protected route
@@ -110,7 +123,8 @@ export function LandingClient() {
 
           {/* Tagline */}
           <p className="text-xl md:text-2xl text-gray-600 max-w-3xl">
-            Automatically categorize and organize your YouTube videos into topic-specific playlists using AI
+            Automatically categorize and organize your YouTube videos into
+            topic-specific playlists using AI
           </p>
 
           {/* CTA */}
@@ -136,7 +150,8 @@ export function LandingClient() {
               AI-Powered Analysis
             </h3>
             <p className="text-gray-600">
-              Advanced AI analyzes video titles, descriptions, tags, and captions to suggest intelligent categories
+              Advanced AI analyzes video titles, descriptions, tags, and
+              captions to suggest intelligent categories
             </p>
           </div>
 
@@ -149,7 +164,8 @@ export function LandingClient() {
               Smart Organization
             </h3>
             <p className="text-gray-600">
-              Automatically create topic-specific playlists and distribute your videos with full control over the results
+              Automatically create topic-specific playlists and distribute your
+              videos with full control over the results
             </p>
           </div>
 
@@ -162,7 +178,8 @@ export function LandingClient() {
               Fast & Efficient
             </h3>
             <p className="text-gray-600">
-              Process hundreds of videos in minutes. Review, edit, and customize categories before execution
+              Process hundreds of videos in minutes. Review, edit, and customize
+              categories before execution
             </p>
           </div>
         </div>
@@ -172,7 +189,7 @@ export function LandingClient() {
           <h2 className="text-2xl md:text-3xl font-bold text-gray-900 text-center mb-12">
             How It Works
           </h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Step 1 */}
             <div className="flex flex-col gap-3">
@@ -241,8 +258,10 @@ export function LandingClient() {
                 Bring Your Own API Key
               </h3>
               <p className="text-sm text-gray-700">
-                You&apos;ll need your own LLM API key (OpenAI, Google, Anthropic, or Groq) for AI analysis. 
-                We&apos;ll show you the estimated cost before processing, so you&apos;re always in control.
+                You&apos;ll need your own LLM API key (OpenAI, Google,
+                Anthropic, or Groq) for AI analysis. We&apos;ll show you the
+                estimated cost before processing, so you&apos;re always in
+                control.
               </p>
             </div>
           </div>

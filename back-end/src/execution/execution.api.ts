@@ -38,14 +38,14 @@ export function generateExecutionId(): string {
 /**
  * Creates a new execution state from categories
  * Requirements: 11.6 - Create execution state with pending operations
- * 
+ *
  * @param categories - The approved category suggestions
  * @param sourcePlaylistItemIds - Optional array of playlist item IDs to remove from source
  * @returns A new ExecutionState with all operations as pending
  */
 export function createExecutionState(
   categories: CategorySuggestion[],
-  sourcePlaylistItemIds?: string[]
+  sourcePlaylistItemIds?: string[],
 ): ExecutionState {
   const executionId = generateExecutionId();
   const pendingOperations: PendingOperation[] = [];
@@ -97,7 +97,7 @@ export function createExecutionState(
 /**
  * Saves execution state to storage
  * Requirements: 11.6 - Preserve operation state
- * 
+ *
  * @param state - The execution state to save
  */
 export function saveExecutionState(state: ExecutionState): void {
@@ -117,7 +117,7 @@ export function saveExecutionState(state: ExecutionState): void {
 /**
  * Retrieves execution state from storage
  * Requirements: 11.6 - Retrieve preserved operation state
- * 
+ *
  * @param executionId - Optional execution ID to match
  * @returns The stored execution state, or null if not found
  */
@@ -149,7 +149,7 @@ export function getExecutionState(executionId?: string): ExecutionState | null {
 
 /**
  * Clears execution state from storage
- * 
+ *
  * @param executionId - Optional execution ID to match before clearing
  */
 export function clearExecutionState(executionId?: string): void {
@@ -177,7 +177,7 @@ export function clearExecutionState(executionId?: string): void {
 /**
  * Marks an operation as completed and updates the state
  * Requirements: 11.6 - Track completed operations
- * 
+ *
  * @param state - Current execution state
  * @param operationIndex - Index of the completed operation in pendingOperations
  * @param playlistId - The playlist ID (for create_playlist operations)
@@ -186,7 +186,7 @@ export function clearExecutionState(executionId?: string): void {
 export function markOperationCompleted(
   state: ExecutionState,
   operationIndex: number,
-  playlistId?: string
+  playlistId?: string,
 ): ExecutionState {
   if (operationIndex < 0 || operationIndex >= state.pendingOperations.length) {
     return state;
@@ -201,14 +201,24 @@ export function markOperationCompleted(
   };
 
   // Create new pending operations array without the completed one
-  const newPendingOperations = state.pendingOperations.filter((_, index) => index !== operationIndex);
+  const newPendingOperations = state.pendingOperations.filter(
+    (_, index) => index !== operationIndex,
+  );
 
   // If this was a create_playlist operation, update subsequent add_video operations
   // with the new playlist ID
-  if (operation.type === 'create_playlist' && playlistId && operation.categoryId) {
+  if (
+    operation.type === 'create_playlist' &&
+    playlistId &&
+    operation.categoryId
+  ) {
     for (let i = 0; i < newPendingOperations.length; i++) {
       const pending = newPendingOperations[i];
-      if (pending.type === 'add_video' && pending.categoryId === operation.categoryId && !pending.playlistId) {
+      if (
+        pending.type === 'add_video' &&
+        pending.categoryId === operation.categoryId &&
+        !pending.playlistId
+      ) {
         newPendingOperations[i] = {
           ...pending,
           playlistId,
@@ -227,14 +237,14 @@ export function markOperationCompleted(
 
 /**
  * Updates execution state status
- * 
+ *
  * @param state - Current execution state
  * @param status - New status
  * @returns Updated execution state
  */
 export function updateExecutionStatus(
   state: ExecutionState,
-  status: ExecutionState['status']
+  status: ExecutionState['status'],
 ): ExecutionState {
   return {
     ...state,
@@ -245,7 +255,7 @@ export function updateExecutionStatus(
 /**
  * Checks if execution can be resumed
  * Requirements: 11.6 - Provide resume capability
- * 
+ *
  * @param state - Execution state to check
  * @returns true if the execution can be resumed
  */
@@ -263,11 +273,13 @@ export function canResumeExecution(state: ExecutionState | null): boolean {
 
 /**
  * Gets the next pending operation
- * 
+ *
  * @param state - Current execution state
  * @returns The next pending operation, or null if none
  */
-export function getNextPendingOperation(state: ExecutionState): PendingOperation | null {
+export function getNextPendingOperation(
+  state: ExecutionState,
+): PendingOperation | null {
   if (state.pendingOperations.length === 0) {
     return null;
   }
@@ -276,7 +288,7 @@ export function getNextPendingOperation(state: ExecutionState): PendingOperation
 
 /**
  * Gets the count of remaining operations
- * 
+ *
  * @param state - Current execution state
  * @returns Number of pending operations
  */
@@ -286,7 +298,7 @@ export function getRemainingOperationsCount(state: ExecutionState): number {
 
 /**
  * Gets the count of completed operations
- * 
+ *
  * @param state - Current execution state
  * @returns Number of completed operations
  */
@@ -296,12 +308,13 @@ export function getCompletedOperationsCount(state: ExecutionState): number {
 
 /**
  * Calculates execution progress as a percentage
- * 
+ *
  * @param state - Current execution state
  * @returns Progress percentage (0-100)
  */
 export function getExecutionProgress(state: ExecutionState): number {
-  const total = state.completedOperations.length + state.pendingOperations.length;
+  const total =
+    state.completedOperations.length + state.pendingOperations.length;
   if (total === 0) {
     return 100;
   }
@@ -319,7 +332,11 @@ export interface ResumeExecutionOptions {
   /** Token refresh callback for 401 handling */
   onTokenRefresh?: TokenRefreshCallback;
   /** Progress callback */
-  onProgress?: (completed: number, total: number, currentOperation: PendingOperation) => void;
+  onProgress?: (
+    completed: number,
+    total: number,
+    currentOperation: PendingOperation,
+  ) => void;
   /** Called when an operation fails */
   onOperationError?: (operation: PendingOperation, error: AppError) => void;
   /** Whether to stop on first error (default: false - continue with remaining) */
@@ -341,12 +358,15 @@ export interface ResumeExecutionResult {
 /**
  * Map to track created playlists by category ID during execution
  */
-type PlaylistMap = Map<string, { playlistId: string; playlistUrl: string; categoryName: string }>;
+type PlaylistMap = Map<
+  string,
+  { playlistId: string; playlistUrl: string; categoryName: string }
+>;
 
 /**
  * Resumes execution from the last successful operation
  * Requirements: 11.6 - Continue from last successful operation
- * 
+ *
  * @param state - Execution state to resume from
  * @param accessToken - OAuth access token
  * @param categories - Original category suggestions (for playlist names)
@@ -357,12 +377,17 @@ export async function resumeExecution(
   state: ExecutionState,
   accessToken: string,
   categories: CategorySuggestion[],
-  options: ResumeExecutionOptions = {}
+  options: ResumeExecutionOptions = {},
 ): Promise<ResumeExecutionResult> {
-  const { onTokenRefresh, onProgress, onOperationError, stopOnError = false } = options;
+  const {
+    onTokenRefresh,
+    onProgress,
+    onOperationError,
+    stopOnError = false,
+  } = options;
 
   // Create a map of category ID to category for quick lookup
-  const categoryMap = new Map(categories.map(c => [c.id, c]));
+  const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
   // Track created playlists
   const playlistMap: PlaylistMap = new Map();
@@ -371,12 +396,19 @@ export async function resumeExecution(
   for (const completed of state.completedOperations) {
     if (completed.type === 'create_playlist') {
       // Find the category for this playlist
-      const category = categories.find(c => {
+      const category = categories.find((c) => {
         // Check if any pending add_video operations reference this playlist
-        return state.pendingOperations.some(
-          p => p.type === 'add_video' && p.playlistId === completed.playlistId && p.categoryId === c.id
-        ) || state.completedOperations.some(
-          p => p.type === 'add_video' && p.playlistId === completed.playlistId
+        return (
+          state.pendingOperations.some(
+            (p) =>
+              p.type === 'add_video' &&
+              p.playlistId === completed.playlistId &&
+              p.categoryId === c.id,
+          ) ||
+          state.completedOperations.some(
+            (p) =>
+              p.type === 'add_video' && p.playlistId === completed.playlistId,
+          )
         );
       });
       if (category) {
@@ -397,7 +429,9 @@ export async function resumeExecution(
   // Save initial state
   saveExecutionState(currentState);
 
-  const totalOperations = currentState.completedOperations.length + currentState.pendingOperations.length;
+  const totalOperations =
+    currentState.completedOperations.length +
+    currentState.pendingOperations.length;
 
   // Process pending operations
   while (currentState.pendingOperations.length > 0) {
@@ -408,7 +442,7 @@ export async function resumeExecution(
       onProgress(
         currentState.completedOperations.length,
         totalOperations,
-        operation
+        operation,
       );
     }
 
@@ -417,7 +451,9 @@ export async function resumeExecution(
 
       switch (operation.type) {
         case 'create_playlist': {
-          const category = operation.categoryId ? categoryMap.get(operation.categoryId) : null;
+          const category = operation.categoryId
+            ? categoryMap.get(operation.categoryId)
+            : null;
           if (!category) {
             throw {
               code: ErrorCodes.NETWORK_ERROR,
@@ -432,7 +468,9 @@ export async function resumeExecution(
             playlistId = category.matchingPlaylistId;
           } else {
             // Create new playlist
-            const playlist = await createPlaylist(accessToken, category.name, { onTokenRefresh });
+            const playlist = await createPlaylist(accessToken, category.name, {
+              onTokenRefresh,
+            });
             playlistId = playlist.id;
           }
 
@@ -471,7 +509,9 @@ export async function resumeExecution(
             } as AppError;
           }
 
-          await addVideoToPlaylist(accessToken, playlistId, operation.videoId, { onTokenRefresh });
+          await addVideoToPlaylist(accessToken, playlistId, operation.videoId, {
+            onTokenRefresh,
+          });
           break;
         }
 
@@ -479,13 +519,17 @@ export async function resumeExecution(
           if (!operation.videoId) {
             throw {
               code: ErrorCodes.NETWORK_ERROR,
-              message: 'Playlist item ID is required for remove_video operation',
-              userMessage: 'Failed to remove video - no playlist item ID provided.',
+              message:
+                'Playlist item ID is required for remove_video operation',
+              userMessage:
+                'Failed to remove video - no playlist item ID provided.',
               retryable: false,
             } as AppError;
           }
 
-          await removeVideoFromPlaylist(accessToken, operation.videoId, { onTokenRefresh });
+          await removeVideoFromPlaylist(accessToken, operation.videoId, {
+            onTokenRefresh,
+          });
           removedFromSource++;
           break;
         }
@@ -494,16 +538,15 @@ export async function resumeExecution(
       // Mark operation as completed
       currentState = markOperationCompleted(currentState, 0, playlistId);
       saveExecutionState(currentState);
-
     } catch (error) {
       const appError: AppError = isAppError(error)
         ? error
         : {
-          code: ErrorCodes.NETWORK_ERROR,
-          message: error instanceof Error ? error.message : 'Unknown error',
-          userMessage: 'An unexpected error occurred.',
-          retryable: true,
-        };
+            code: ErrorCodes.NETWORK_ERROR,
+            message: error instanceof Error ? error.message : 'Unknown error',
+            userMessage: 'An unexpected error occurred.',
+            retryable: true,
+          };
 
       // Record the failure
       failedOperations.push({
@@ -553,7 +596,8 @@ export async function resumeExecution(
     if (category) {
       // Count videos added to this playlist
       const videosAdded = currentState.completedOperations.filter(
-        op => op.type === 'add_video' && op.playlistId === playlistInfo.playlistId
+        (op) =>
+          op.type === 'add_video' && op.playlistId === playlistInfo.playlistId,
       ).length;
 
       createdPlaylists.push({
@@ -603,7 +647,7 @@ function isAppError(error: unknown): error is AppError {
 
 /**
  * Validates an execution state object
- * 
+ *
  * @param state - Object to validate
  * @returns true if valid ExecutionState
  */
@@ -619,7 +663,11 @@ export function isValidExecutionState(state: unknown): state is ExecutionState {
     return false;
   }
 
-  if (!['in_progress', 'paused', 'completed', 'failed'].includes(s.status as string)) {
+  if (
+    !['in_progress', 'paused', 'completed', 'failed'].includes(
+      s.status as string,
+    )
+  ) {
     return false;
   }
 
@@ -662,7 +710,9 @@ function isValidCompletedOperation(op: unknown): op is CompletedOperation {
 
   const o = op as Record<string, unknown>;
 
-  if (!['create_playlist', 'add_video', 'remove_video'].includes(o.type as string)) {
+  if (
+    !['create_playlist', 'add_video', 'remove_video'].includes(o.type as string)
+  ) {
     return false;
   }
 
@@ -692,7 +742,9 @@ function isValidPendingOperation(op: unknown): op is PendingOperation {
 
   const o = op as Record<string, unknown>;
 
-  if (!['create_playlist', 'add_video', 'remove_video'].includes(o.type as string)) {
+  if (
+    !['create_playlist', 'add_video', 'remove_video'].includes(o.type as string)
+  ) {
     return false;
   }
 
@@ -722,6 +774,6 @@ export interface ExecutionService {
     state: ExecutionState,
     accessToken: string,
     categories: CategorySuggestion[],
-    options?: ResumeExecutionOptions
+    options?: ResumeExecutionOptions,
   ): Promise<ResumeExecutionResult>;
 }

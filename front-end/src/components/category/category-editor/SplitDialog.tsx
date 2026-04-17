@@ -41,7 +41,8 @@ export function SplitDialog({
         <DialogHeader>
           <DialogTitle>Split Category</DialogTitle>
           <DialogDescription>
-            Select videos to move to a new category from &quot;{categoryName}&quot;
+            Select videos to move to a new category from &quot;{categoryName}
+            &quot;
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
@@ -68,7 +69,9 @@ export function SplitDialog({
                     onClick={() => onToggleVideo(video.id)}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors',
-                      isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                      isSelected
+                        ? 'bg-primary text-primary-foreground'
+                        : 'hover:bg-muted',
                     )}
                   >
                     <div
@@ -76,7 +79,7 @@ export function SplitDialog({
                         'flex h-5 w-5 shrink-0 items-center justify-center rounded border',
                         isSelected
                           ? 'border-primary-foreground bg-primary-foreground text-primary'
-                          : 'border-input'
+                          : 'border-input',
                       )}
                     >
                       {isSelected ? <CheckIcon className="h-3 w-3" /> : null}

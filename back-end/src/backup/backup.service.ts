@@ -6,7 +6,11 @@ import type { PlaylistSnapshot, VideoMetadata } from '../types';
 export class BackupService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createSnapshot(userId: string, playlistId: string, videos: VideoMetadata[]): Promise<PlaylistSnapshot> {
+  async createSnapshot(
+    userId: string,
+    playlistId: string,
+    videos: VideoMetadata[],
+  ): Promise<PlaylistSnapshot> {
     const snapshot = await this.prisma.playlistSnapshot.create({
       data: {
         userId,
@@ -23,13 +27,16 @@ export class BackupService {
     };
   }
 
-  async getSnapshots(userId: string, playlistId: string): Promise<PlaylistSnapshot[]> {
+  async getSnapshots(
+    userId: string,
+    playlistId: string,
+  ): Promise<PlaylistSnapshot[]> {
     const snapshots = await this.prisma.playlistSnapshot.findMany({
       where: { userId, playlistId },
       orderBy: { createdAt: 'desc' },
     });
 
-    return snapshots.map(s => ({
+    return snapshots.map((s) => ({
       id: s.id,
       playlistId: s.playlistId,
       timestamp: s.createdAt.toISOString(),
@@ -37,7 +44,10 @@ export class BackupService {
     }));
   }
 
-  async getSnapshot(userId: string, snapshotId: string): Promise<PlaylistSnapshot> {
+  async getSnapshot(
+    userId: string,
+    snapshotId: string,
+  ): Promise<PlaylistSnapshot> {
     const snapshot = await this.prisma.playlistSnapshot.findUnique({
       where: { id: snapshotId },
     });
@@ -58,7 +68,7 @@ export class BackupService {
     const snapshot = await this.prisma.playlistSnapshot.findUnique({
       where: { id: snapshotId },
     });
-    
+
     if (snapshot && snapshot.userId === userId) {
       await this.prisma.playlistSnapshot.delete({
         where: { id: snapshotId },

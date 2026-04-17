@@ -28,7 +28,9 @@ export function VideoAssignment({
   className,
 }: VideoAssignmentProps) {
   const [dragState, setDragState] = React.useState<DragState | null>(null);
-  const [expandedCategories, setExpandedCategories] = React.useState<Set<string>>(() => {
+  const [expandedCategories, setExpandedCategories] = React.useState<
+    Set<string>
+  >(() => {
     // Expand first 3 categories by default
     return new Set(categories.slice(0, 3).map((c) => c.id));
   });
@@ -47,7 +49,7 @@ export function VideoAssignment({
         .map((id) => videoMap.get(id))
         .filter((video): video is Video => video !== undefined);
     },
-    [videoMap]
+    [videoMap],
   );
 
   const handleDragStart = (videoId: string, categoryId: string) => {
@@ -100,7 +102,12 @@ export function VideoAssignment({
 
   if (categories.length === 0) {
     return (
-      <div className={cn('flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center', className)}>
+      <div
+        className={cn(
+          'flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center',
+          className,
+        )}
+      >
         <FolderIcon className="h-12 w-12 text-muted-foreground" />
         <h3 className="mt-4 text-lg font-semibold">No categories yet</h3>
         <p className="mt-2 text-sm text-muted-foreground">

@@ -1,12 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import type { ExecutionState, CompletedOperation, PendingOperation } from '../types';
+import type {
+  ExecutionState,
+  CompletedOperation,
+  PendingOperation,
+} from '../types';
 
 @Injectable()
 export class ExecutionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async saveExecutionState(userId: string, state: ExecutionState): Promise<void> {
+  async saveExecutionState(
+    userId: string,
+    state: ExecutionState,
+  ): Promise<void> {
     await this.prisma.executionState.upsert({
       where: { stateId: state.executionId },
       update: {
@@ -27,7 +34,10 @@ export class ExecutionService {
     });
   }
 
-  async getExecutionState(userId: string, executionId: string): Promise<ExecutionState | null> {
+  async getExecutionState(
+    userId: string,
+    executionId: string,
+  ): Promise<ExecutionState | null> {
     const state = await this.prisma.executionState.findUnique({
       where: { stateId: executionId },
     });
@@ -39,13 +49,17 @@ export class ExecutionService {
     return {
       executionId: state.stateId,
       status: state.status as ExecutionState['status'],
-      completedOperations: state.completedOps as unknown as CompletedOperation[],
+      completedOperations:
+        state.completedOps as unknown as CompletedOperation[],
       pendingOperations: state.pendingOps as unknown as PendingOperation[],
       lastSuccessfulIndex: state.lastSuccessful,
     };
   }
 
-  async clearExecutionState(userId: string, executionId: string): Promise<void> {
+  async clearExecutionState(
+    userId: string,
+    executionId: string,
+  ): Promise<void> {
     const state = await this.prisma.executionState.findUnique({
       where: { stateId: executionId },
     });

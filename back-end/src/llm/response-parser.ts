@@ -12,7 +12,7 @@ export class LLMResponseParseError extends Error {
   constructor(
     message: string,
     public readonly rawResponse: string,
-    public readonly cause?: Error
+    public readonly cause?: Error,
   ) {
     super(message);
     this.name = 'LLMResponseParseError';
@@ -44,7 +44,7 @@ export function extractJsonFromResponse(response: string): string {
  */
 export function parseRawCategories(response: string): RawCategory[] {
   const jsonStr = extractJsonFromResponse(response);
-  
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonStr);
@@ -52,13 +52,13 @@ export function parseRawCategories(response: string): RawCategory[] {
     throw new LLMResponseParseError(
       'Failed to parse LLM response as JSON',
       response,
-      error instanceof Error ? error : undefined
+      error instanceof Error ? error : undefined,
     );
   }
 
   // Handle different response structures
   let categories: unknown[];
-  
+
   if (Array.isArray(parsed)) {
     categories = parsed;
   } else if (typeof parsed === 'object' && parsed !== null) {
@@ -68,13 +68,13 @@ export function parseRawCategories(response: string): RawCategory[] {
     } else {
       throw new LLMResponseParseError(
         'LLM response does not contain a categories array',
-        response
+        response,
       );
     }
   } else {
     throw new LLMResponseParseError(
       'LLM response is not a valid object or array',
-      response
+      response,
     );
   }
 
@@ -83,7 +83,7 @@ export function parseRawCategories(response: string): RawCategory[] {
     if (typeof cat !== 'object' || cat === null) {
       throw new LLMResponseParseError(
         `Category at index ${index} is not an object`,
-        response
+        response,
       );
     }
 
@@ -93,7 +93,7 @@ export function parseRawCategories(response: string): RawCategory[] {
     if (typeof catObj.name !== 'string' || !catObj.name.trim()) {
       throw new LLMResponseParseError(
         `Category at index ${index} has invalid or missing name`,
-        response
+        response,
       );
     }
 
@@ -101,12 +101,12 @@ export function parseRawCategories(response: string): RawCategory[] {
     if (!Array.isArray(catObj.videoIds)) {
       throw new LLMResponseParseError(
         `Category at index ${index} has invalid or missing videoIds array`,
-        response
+        response,
       );
     }
 
     const videoIds = catObj.videoIds.filter(
-      (id): id is string => typeof id === 'string' && id.trim().length > 0
+      (id): id is string => typeof id === 'string' && id.trim().length > 0,
     );
 
     // Parse confidence (optional, default to 0.8)
@@ -139,11 +139,15 @@ function generateCategoryId(): string {
 export function validateAndTransformCategories(
   rawCategories: RawCategory[],
   inputVideos: VideoMetadata[],
-  existingPlaylists?: Array<{ id: string; title: string }>
-): { categories: CategorySuggestion[]; failedVideoIds: string[]; failedVideos: FailedVideo[] } {
+  existingPlaylists?: Array<{ id: string; title: string }>,
+): {
+  categories: CategorySuggestion[];
+  failedVideoIds: string[];
+  failedVideos: FailedVideo[];
+} {
   // Get all input video IDs and create a map for quick lookup
-  const inputVideoMap = new Map(inputVideos.map(v => [v.videoId, v]));
-  const inputVideoIds = new Set(inputVideos.map(v => v.videoId));
+  const inputVideoMap = new Map(inputVideos.map((v) => [v.videoId, v]));
+  const inputVideoIds = new Set(inputVideos.map((v) => v.videoId));
   const assignedVideoIds = new Set<string>();
   const categories: CategorySuggestion[] = [];
 
@@ -152,7 +156,7 @@ export function validateAndTransformCategories(
 
   for (const raw of limitedCategories) {
     // Filter to only valid video IDs from input
-    const validVideoIds = raw.videoIds.filter(id => {
+    const validVideoIds = raw.videoIds.filter((id) => {
       if (!inputVideoIds.has(id)) {
         return false;
       }
@@ -169,14 +173,14 @@ export function validateAndTransformCategories(
     }
 
     // Mark videos as assigned
-    validVideoIds.forEach(id => assignedVideoIds.add(id));
+    validVideoIds.forEach((id) => assignedVideoIds.add(id));
 
     // Check for matching existing playlist
     let matchingPlaylistId: string | undefined;
     if (existingPlaylists) {
       const normalizedName = raw.name.toLowerCase().trim();
       const match = existingPlaylists.find(
-        p => p.title.toLowerCase().trim() === normalizedName
+        (p) => p.title.toLowerCase().trim() === normalizedName,
       );
       if (match) {
         matchingPlaylistId = match.id;
@@ -195,11 +199,11 @@ export function validateAndTransformCategories(
   // Find videos that weren't assigned to any category
   // Requirements: 5.6 - Mark failed videos for manual review
   const failedVideoIds = Array.from(inputVideoIds).filter(
-    id => !assignedVideoIds.has(id)
+    (id) => !assignedVideoIds.has(id),
   );
 
   // Create detailed failure information for manual review
-  const failedVideos: FailedVideo[] = failedVideoIds.map(videoId => {
+  const failedVideos: FailedVideo[] = failedVideoIds.map((videoId) => {
     const video = inputVideoMap.get(videoId);
     return {
       videoId,
@@ -221,14 +225,15 @@ export function validateAndTransformCategories(
 export function parseLLMResponse(
   response: string,
   inputVideos: VideoMetadata[],
-  existingPlaylists?: Array<{ id: string; title: string }>
+  existingPlaylists?: Array<{ id: string; title: string }>,
 ): CategorizationResult {
   const rawCategories = parseRawCategories(response);
-  const { categories, failedVideoIds, failedVideos } = validateAndTransformCategories(
-    rawCategories,
-    inputVideos,
-    existingPlaylists
-  );
+  const { categories, failedVideoIds, failedVideos } =
+    validateAndTransformCategories(
+      rawCategories,
+      inputVideos,
+      existingPlaylists,
+    );
 
   return {
     categories,
@@ -250,26 +255,28 @@ export function validateCategorizationResult(result: CategorizationResult): {
   // Check category count limit (Requirements: 5.7)
   if (result.categories.length > MAX_CATEGORIES_PER_BATCH) {
     errors.push(
-      `Too many categories: ${result.categories.length} (max: ${MAX_CATEGORIES_PER_BATCH})`
+      `Too many categories: ${result.categories.length} (max: ${MAX_CATEGORIES_PER_BATCH})`,
     );
   }
 
   // Check for empty categories
-  const emptyCategories = result.categories.filter(c => c.videoIds.length === 0);
+  const emptyCategories = result.categories.filter(
+    (c) => c.videoIds.length === 0,
+  );
   if (emptyCategories.length > 0) {
     errors.push(
-      `Found ${emptyCategories.length} empty categories: ${emptyCategories.map(c => c.name).join(', ')}`
+      `Found ${emptyCategories.length} empty categories: ${emptyCategories.map((c) => c.name).join(', ')}`,
     );
   }
 
   // Check for duplicate video assignments
-  const allVideoIds = result.categories.flatMap(c => c.videoIds);
+  const allVideoIds = result.categories.flatMap((c) => c.videoIds);
   const duplicates = allVideoIds.filter(
-    (id, index) => allVideoIds.indexOf(id) !== index
+    (id, index) => allVideoIds.indexOf(id) !== index,
   );
   if (duplicates.length > 0) {
     errors.push(
-      `Found duplicate video assignments: ${[...new Set(duplicates)].join(', ')}`
+      `Found duplicate video assignments: ${[...new Set(duplicates)].join(', ')}`,
     );
   }
 

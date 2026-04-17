@@ -55,7 +55,10 @@ export function getAvailableModels(provider: string): string[] {
 /**
  * Gets the configuration for a specific model.
  */
-export function getModelConfig(provider: string, model: string): LLMModelConfig | null {
+export function getModelConfig(
+  provider: string,
+  model: string,
+): LLMModelConfig | null {
   const providerConfig = config.providers[provider];
   if (!providerConfig) {
     return null;
@@ -90,7 +93,9 @@ export function getAllModels(): Array<{
   }> = [];
 
   for (const [providerId, providerConfig] of Object.entries(config.providers)) {
-    for (const [modelId, modelConfig] of Object.entries(providerConfig.models)) {
+    for (const [modelId, modelConfig] of Object.entries(
+      providerConfig.models,
+    )) {
       models.push({
         provider: providerId,
         providerName: providerConfig.name,
@@ -141,17 +146,18 @@ export function calculateVideoTokens(video: VideoMetadata): number {
 
   // Add overhead for JSON structure and prompt template (~200 tokens)
   const structureOverhead = 200 * config.defaults.charsPerToken;
-  
-  return Math.ceil((totalChars + structureOverhead) / config.defaults.charsPerToken);
-}
 
+  return Math.ceil(
+    (totalChars + structureOverhead) / config.defaults.charsPerToken,
+  );
+}
 
 /**
  * Estimates token usage and cost for analyzing a batch of videos.
  * Returns a TokenEstimate with total tokens, cost in USD, and averages.
- * 
+ *
  * Requirements: 4.1 - Calculate and display estimated token usage and approximate cost in USD
- * 
+ *
  * @param videos - Array of VideoMetadata objects to analyze
  * @param provider - LLM provider (defaults to config default)
  * @param model - LLM model (defaults to config default)
@@ -159,7 +165,7 @@ export function calculateVideoTokens(video: VideoMetadata): number {
 export function estimateTokens(
   videos: VideoMetadata[],
   provider?: string,
-  model?: string
+  model?: string,
 ): TokenEstimate {
   if (!videos || videos.length === 0) {
     return {
@@ -177,17 +183,21 @@ export function estimateTokens(
 
   // Fall back to default if model not found
   const inputCostPer1M = modelConfig?.inputCostPer1M ?? 0.15;
-  const outputCostPer1M = modelConfig?.outputCostPer1M ?? 0.60;
+  const outputCostPer1M = modelConfig?.outputCostPer1M ?? 0.6;
 
   // Calculate input tokens for all videos
-  const inputTokens = videos.reduce((sum, video) => sum + calculateVideoTokens(video), 0);
-  
+  const inputTokens = videos.reduce(
+    (sum, video) => sum + calculateVideoTokens(video),
+    0,
+  );
+
   // Estimate output tokens (categorization response)
-  const outputTokens = videos.length * config.defaults.estimatedOutputTokensPerVideo;
-  
+  const outputTokens =
+    videos.length * config.defaults.estimatedOutputTokensPerVideo;
+
   // Total tokens (input + output)
   const totalTokens = inputTokens + outputTokens;
-  
+
   // Calculate cost
   const inputCost = (inputTokens / 1_000_000) * inputCostPer1M;
   const outputCost = (outputTokens / 1_000_000) * outputCostPer1M;
@@ -208,7 +218,7 @@ export function estimateTokens(
 export function estimateTokensWithBreakdown(
   videos: VideoMetadata[],
   provider?: string,
-  model?: string
+  model?: string,
 ): TokenEstimate & {
   inputTokens: number;
   outputTokens: number;
@@ -222,10 +232,14 @@ export function estimateTokensWithBreakdown(
   const modelConfig = getModelConfig(selectedProvider, selectedModel);
 
   const inputCostPer1M = modelConfig?.inputCostPer1M ?? 0.15;
-  const outputCostPer1M = modelConfig?.outputCostPer1M ?? 0.60;
+  const outputCostPer1M = modelConfig?.outputCostPer1M ?? 0.6;
 
-  const inputTokens = videos.reduce((sum, video) => sum + calculateVideoTokens(video), 0);
-  const outputTokens = videos.length * config.defaults.estimatedOutputTokensPerVideo;
+  const inputTokens = videos.reduce(
+    (sum, video) => sum + calculateVideoTokens(video),
+    0,
+  );
+  const outputTokens =
+    videos.length * config.defaults.estimatedOutputTokensPerVideo;
   const totalTokens = inputTokens + outputTokens;
 
   const inputCostUsd = (inputTokens / 1_000_000) * inputCostPer1M;
@@ -236,7 +250,8 @@ export function estimateTokensWithBreakdown(
     totalTokens,
     estimatedCostUsd: Math.round(estimatedCostUsd * 10000) / 10000,
     videosCount: videos.length,
-    avgTokensPerVideo: videos.length > 0 ? Math.round(totalTokens / videos.length) : 0,
+    avgTokensPerVideo:
+      videos.length > 0 ? Math.round(totalTokens / videos.length) : 0,
     inputTokens,
     outputTokens,
     inputCostUsd: Math.round(inputCostUsd * 10000) / 10000,
@@ -257,14 +272,16 @@ export function compareModelCosts(videos: VideoMetadata[]): Array<{
   estimate: TokenEstimate;
 }> {
   const allModels = getAllModels();
-  
-  return allModels.map(({ provider, providerName, model, config: modelConfig }) => ({
-    provider,
-    providerName,
-    model,
-    modelName: modelConfig.name,
-    estimate: estimateTokens(videos, provider, model),
-  }));
+
+  return allModels.map(
+    ({ provider, providerName, model, config: modelConfig }) => ({
+      provider,
+      providerName,
+      model,
+      modelName: modelConfig.name,
+      estimate: estimateTokens(videos, provider, model),
+    }),
+  );
 }
 
 /**
@@ -286,14 +303,13 @@ export function formatCostEstimate(estimate: TokenEstimate): string {
 export function formatCostEstimateWithModel(
   estimate: TokenEstimate,
   provider: string,
-  model: string
+  model: string,
 ): string {
   const modelConfig = getModelConfig(provider, model);
   const modelName = modelConfig?.name || model;
   const costStr = formatCostEstimate(estimate);
   return `${modelName}: ${costStr}`;
 }
-
 
 // ============================================
 // Cost Threshold Confirmation Logic
@@ -316,20 +332,20 @@ export interface CostThresholdResult {
 
 /**
  * Checks if the estimated cost exceeds the predefined threshold.
- * 
- * Requirements: 4.5 - WHEN cost exceeds predefined threshold THEN the system 
+ *
+ * Requirements: 4.5 - WHEN cost exceeds predefined threshold THEN the system
  * SHALL require explicit user confirmation before proceeding
- * 
+ *
  * @param estimate - The token estimate containing the estimated cost
  * @param thresholdUsd - Optional custom threshold (defaults to DEFAULT_COST_THRESHOLD_USD)
  * @returns CostThresholdResult indicating if confirmation is required
  */
 export function checkCostThreshold(
   estimate: TokenEstimate,
-  thresholdUsd: number = DEFAULT_COST_THRESHOLD_USD
+  thresholdUsd: number = DEFAULT_COST_THRESHOLD_USD,
 ): CostThresholdResult {
   const exceedsThreshold = estimate.estimatedCostUsd > thresholdUsd;
-  
+
   return {
     exceedsThreshold,
     estimatedCostUsd: estimate.estimatedCostUsd,
@@ -341,7 +357,7 @@ export function checkCostThreshold(
 /**
  * Checks if the cost for analyzing videos exceeds the threshold.
  * Convenience function that combines token estimation and threshold check.
- * 
+ *
  * @param videos - Array of VideoMetadata objects to analyze
  * @param thresholdUsd - Optional custom threshold (defaults to DEFAULT_COST_THRESHOLD_USD)
  * @param provider - LLM provider (defaults to config default)
@@ -352,7 +368,7 @@ export function checkVideosCostThreshold(
   videos: VideoMetadata[],
   thresholdUsd: number = DEFAULT_COST_THRESHOLD_USD,
   provider?: string,
-  model?: string
+  model?: string,
 ): CostThresholdResult {
   const estimate = estimateTokens(videos, provider, model);
   return checkCostThreshold(estimate, thresholdUsd);
@@ -361,7 +377,7 @@ export function checkVideosCostThreshold(
 /**
  * Validates that user has confirmed when cost exceeds threshold.
  * Returns true if proceeding is allowed, false if confirmation is still required.
- * 
+ *
  * @param estimate - The token estimate containing the estimated cost
  * @param userConfirmed - Whether the user has explicitly confirmed
  * @param thresholdUsd - Optional custom threshold (defaults to DEFAULT_COST_THRESHOLD_USD)
@@ -370,29 +386,31 @@ export function checkVideosCostThreshold(
 export function canProceedWithCost(
   estimate: TokenEstimate,
   userConfirmed: boolean,
-  thresholdUsd: number = DEFAULT_COST_THRESHOLD_USD
+  thresholdUsd: number = DEFAULT_COST_THRESHOLD_USD,
 ): boolean {
   const thresholdResult = checkCostThreshold(estimate, thresholdUsd);
-  
+
   // If cost doesn't exceed threshold, always allow proceeding
   if (!thresholdResult.requiresConfirmation) {
     return true;
   }
-  
+
   // If cost exceeds threshold, require explicit confirmation
   return userConfirmed;
 }
 
 /**
  * Formats a cost threshold message for display to users.
- * 
+ *
  * @param result - The cost threshold check result
  * @returns A user-friendly message about the cost and confirmation requirement
  */
-export function formatCostThresholdMessage(result: CostThresholdResult): string {
+export function formatCostThresholdMessage(
+  result: CostThresholdResult,
+): string {
   if (!result.exceedsThreshold) {
     return `Estimated cost: $${result.estimatedCostUsd.toFixed(4)} (within $${result.thresholdUsd.toFixed(2)} threshold)`;
   }
-  
+
   return `Estimated cost: $${result.estimatedCostUsd.toFixed(4)} exceeds $${result.thresholdUsd.toFixed(2)} threshold. Please confirm to proceed.`;
 }

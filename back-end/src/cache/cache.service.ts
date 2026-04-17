@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import type { CategorySuggestion, Video } from '../types';
-import { CACHE_EXPIRATION_MS, generateContentHashFromVideos } from '../backup/backup.api';
+import {
+  CACHE_EXPIRATION_MS,
+  generateContentHashFromVideos,
+} from '../backup/backup.api';
 
 @Injectable()
 export class CacheService {
@@ -11,7 +14,11 @@ export class CacheService {
     return generateContentHashFromVideos(videos);
   }
 
-  async getCachedAnalysis(userId: string, playlistId: string, contentHash: string) {
+  async getCachedAnalysis(
+    userId: string,
+    playlistId: string,
+    contentHash: string,
+  ) {
     const cache = await this.prisma.analysisCache.findUnique({
       where: { playlistId },
     });
@@ -21,7 +28,10 @@ export class CacheService {
     }
 
     // Is it expired? or different content hash?
-    if (Date.now() > cache.expiresAt.getTime() || cache.contentHash !== contentHash) {
+    if (
+      Date.now() > cache.expiresAt.getTime() ||
+      cache.contentHash !== contentHash
+    ) {
       return null;
     }
 
@@ -32,7 +42,7 @@ export class CacheService {
     userId: string,
     playlistId: string,
     contentHash: string,
-    categories: CategorySuggestion[]
+    categories: CategorySuggestion[],
   ) {
     const expiresAt = new Date(Date.now() + CACHE_EXPIRATION_MS);
 

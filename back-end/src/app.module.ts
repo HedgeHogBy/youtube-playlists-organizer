@@ -9,7 +9,14 @@ import { CacheModule } from './cache/cache.module';
 import { ExecutionModule } from './execution/execution.module';
 
 @Module({
-  imports: [AuthModule, YoutubeModule, LlmModule, BackupModule, CacheModule, ExecutionModule],
+  imports: [
+    AuthModule,
+    YoutubeModule,
+    LlmModule,
+    BackupModule,
+    CacheModule,
+    ExecutionModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

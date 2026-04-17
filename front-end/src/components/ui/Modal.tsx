@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import * as React from "react";
+import * as React from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,9 +8,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "./Dialog";
-import { Button } from "./Button";
-import { cn } from "@/lib/utils";
+} from './Dialog';
+import { Button } from './Button';
+import { cn } from '@/lib/utils';
 
 // Modal component - Reusable modal dialog wrapper
 // Requirements: 9.1, 9.2
@@ -31,14 +31,14 @@ export interface ModalProps {
   /** Optional className for the modal content */
   className?: string;
   /** Size variant for the modal */
-  size?: "sm" | "default" | "lg" | "xl";
+  size?: 'sm' | 'default' | 'lg' | 'xl';
 }
 
 const sizeClasses = {
-  sm: "max-w-sm",
-  default: "max-w-lg",
-  lg: "max-w-2xl",
-  xl: "max-w-4xl",
+  sm: 'max-w-sm',
+  default: 'max-w-lg',
+  lg: 'max-w-2xl',
+  xl: 'max-w-4xl',
 };
 
 export function Modal({
@@ -49,17 +49,19 @@ export function Modal({
   children,
   footer,
   className,
-  size = "default",
+  size = 'default',
 }: ModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(sizeClasses[size], className)}
-        {...(!description && { "aria-describedby": undefined })}
+        {...(!description && { 'aria-describedby': undefined })}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          {description ? <DialogDescription>{description}</DialogDescription> : null}
+          {description ? (
+            <DialogDescription>{description}</DialogDescription>
+          ) : null}
         </DialogHeader>
         <div className="py-4">{children}</div>
         <DialogFooter>
@@ -92,7 +94,7 @@ export interface ConfirmModalProps {
   /** Text for cancel button */
   cancelText?: string;
   /** Variant for confirm button */
-  confirmVariant?: "default" | "destructive";
+  confirmVariant?: 'default' | 'destructive';
   /** Whether the confirm action is loading */
   loading?: boolean;
 }
@@ -104,9 +106,9 @@ export function ConfirmModal({
   description,
   onConfirm,
   onCancel,
-  confirmText = "Confirm",
-  cancelText = "Cancel",
-  confirmVariant = "default",
+  confirmText = 'Confirm',
+  cancelText = 'Cancel',
+  confirmVariant = 'default',
   loading = false,
 }: ConfirmModalProps) {
   const handleCancel = () => {
@@ -134,7 +136,7 @@ export function ConfirmModal({
             onClick={handleConfirm}
             disabled={loading}
           >
-            {loading ? "Loading..." : confirmText}
+            {loading ? 'Loading...' : confirmText}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -96,7 +96,6 @@ export interface VideoForManualReview {
   assignedCategoryId?: string;
 }
 
-
 export interface TokenEstimate {
   totalTokens: number;
   estimatedCostUsd: number;
@@ -141,7 +140,10 @@ export interface AnalysisCache {
   expiresAt: string;
 }
 
-export type ExecutionOperationType = 'create_playlist' | 'add_video' | 'remove_video';
+export type ExecutionOperationType =
+  | 'create_playlist'
+  | 'add_video'
+  | 'remove_video';
 
 export interface CompletedOperation {
   type: ExecutionOperationType;
@@ -192,4 +194,4 @@ export const ErrorCodes = {
   YOUTUBE_API_ERROR: 'YOUTUBE_API_ERROR',
 } as const;
 
-export type ErrorCode = typeof ErrorCodes[keyof typeof ErrorCodes];
+export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];

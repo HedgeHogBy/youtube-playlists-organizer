@@ -34,7 +34,12 @@ export function CategoryEditRow({
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={onRename} title="Rename category">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onRename}
+          title="Rename category"
+        >
           <EditIcon className="h-4 w-4" />
           <span className="sr-only">Rename</span>
         </Button>
@@ -43,7 +48,11 @@ export function CategoryEditRow({
           size="sm"
           onClick={onMerge}
           disabled={!canMerge}
-          title={canMerge ? 'Merge with another category' : 'Need at least 2 categories to merge'}
+          title={
+            canMerge
+              ? 'Merge with another category'
+              : 'Need at least 2 categories to merge'
+          }
         >
           <MergeIcon className="h-4 w-4" />
           <span className="sr-only">Merge</span>
@@ -53,7 +62,11 @@ export function CategoryEditRow({
           size="sm"
           onClick={onSplit}
           disabled={!canSplit}
-          title={canSplit ? 'Split into two categories' : 'Need at least 2 videos to split'}
+          title={
+            canSplit
+              ? 'Split into two categories'
+              : 'Need at least 2 videos to split'
+          }
         >
           <SplitIcon className="h-4 w-4" />
           <span className="sr-only">Split</span>

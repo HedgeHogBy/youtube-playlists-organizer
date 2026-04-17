@@ -36,7 +36,7 @@ describe('RateLimitHandler', () => {
         error={rateLimitError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText('Rate Limit Reached')).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('RateLimitHandler', () => {
         error={nonRateLimitError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.queryByText('Rate Limit Reached')).not.toBeInTheDocument();
@@ -57,11 +57,7 @@ describe('RateLimitHandler', () => {
 
   it('does not display notification when error is null', () => {
     render(
-      <RateLimitHandler
-        error={null}
-        onRetry={mockRetry}
-        onClear={mockClear}
-      />
+      <RateLimitHandler error={null} onRetry={mockRetry} onClear={mockClear} />,
     );
 
     expect(screen.queryByText('Rate Limit Reached')).not.toBeInTheDocument();
@@ -78,7 +74,7 @@ describe('RateLimitHandler', () => {
         error={customError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText(/120 seconds|2 minutes/i)).toBeInTheDocument();
@@ -97,7 +93,7 @@ describe('RateLimitHandler', () => {
         error={errorWithoutRetryAfter}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     // Should default to 60 seconds
@@ -115,7 +111,7 @@ describe('RateLimitHandler', () => {
         error={customError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText('Custom rate limit message')).toBeInTheDocument();
@@ -127,7 +123,7 @@ describe('RateLimitHandler', () => {
         error={rateLimitError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     // Component should render with the notification
@@ -143,14 +139,16 @@ describe('RateLimitHandler', () => {
         error={rateLimitError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText('Rate Limit Reached')).toBeInTheDocument();
   });
 
   it('handles retry errors without crashing', () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
     mockRetry.mockRejectedValue(new Error('Retry failed'));
 
     render(
@@ -158,7 +156,7 @@ describe('RateLimitHandler', () => {
         error={rateLimitError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText('Rate Limit Reached')).toBeInTheDocument();
@@ -169,12 +167,7 @@ describe('RateLimitHandler', () => {
   it('works without onClear callback', () => {
     mockRetry.mockResolvedValue(undefined);
 
-    render(
-      <RateLimitHandler
-        error={rateLimitError}
-        onRetry={mockRetry}
-      />
-    );
+    render(<RateLimitHandler error={rateLimitError} onRetry={mockRetry} />);
 
     expect(screen.getByText('Rate Limit Reached')).toBeInTheDocument();
   });

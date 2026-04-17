@@ -2,13 +2,16 @@
 // Requirements: 5.1, 5.2, 5.3, 5.7
 
 import type { VideoMetadata } from '../../types';
-import type { 
-  LLMProvider, 
-  LLMCategorizationConfig, 
-  CategorizationResult 
+import type {
+  LLMProvider,
+  LLMCategorizationConfig,
+  CategorizationResult,
 } from '../types';
 import { DEFAULT_LLM_CONFIG } from '../types';
-import { CATEGORIZATION_SYSTEM_PROMPT, buildCategorizationPrompt } from '../prompt';
+import {
+  CATEGORIZATION_SYSTEM_PROMPT,
+  buildCategorizationPrompt,
+} from '../prompt';
 import { parseLLMResponse, LLMResponseParseError } from '../response-parser';
 
 /**
@@ -36,7 +39,7 @@ interface GeminiResponse {
 export class GoogleProvider implements LLMProvider {
   readonly providerId = 'google';
   readonly providerName = 'Google';
-  
+
   private readonly baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
   private readonly defaultModel = 'gemini-1.5-flash';
 
@@ -47,7 +50,7 @@ export class GoogleProvider implements LLMProvider {
   async categorizeVideos(
     videos: VideoMetadata[],
     apiKey: string,
-    config?: LLMCategorizationConfig
+    config?: LLMCategorizationConfig,
   ): Promise<CategorizationResult> {
     if (videos.length === 0) {
       return {
@@ -72,9 +75,9 @@ export class GoogleProvider implements LLMProvider {
             contents: [
               {
                 parts: [
-                  { text: CATEGORIZATION_SYSTEM_PROMPT + '\n\n' + userPrompt }
-                ]
-              }
+                  { text: CATEGORIZATION_SYSTEM_PROMPT + '\n\n' + userPrompt },
+                ],
+              },
             ],
             generationConfig: {
               temperature: mergedConfig.temperature,
@@ -82,18 +85,19 @@ export class GoogleProvider implements LLMProvider {
               responseMimeType: 'application/json',
             },
           }),
-        }
+        },
       );
 
       if (!response.ok) {
         const errorBody = await response.json().catch(() => ({}));
-        const errorMessage = (errorBody as { error?: { message?: string } })?.error?.message 
-          || `Google API error: ${response.status}`;
+        const errorMessage =
+          (errorBody as { error?: { message?: string } })?.error?.message ||
+          `Google API error: ${response.status}`;
         throw new Error(errorMessage);
       }
 
-      const data = await response.json() as GeminiResponse;
-      
+      const data = (await response.json()) as GeminiResponse;
+
       if (!data.candidates || data.candidates.length === 0) {
         throw new Error('Google returned empty response');
       }
@@ -109,7 +113,7 @@ export class GoogleProvider implements LLMProvider {
         throw error;
       }
       throw new Error(
-        `Google categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Google categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }

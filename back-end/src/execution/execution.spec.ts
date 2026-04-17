@@ -41,10 +41,10 @@ beforeEach(() => {
   const mockWindow = {
     localStorage: localStorageMock,
   };
-  
+
   // Set up global window
   (global as unknown as { window: typeof mockWindow }).window = mockWindow;
-  
+
   localStorageMock.clear();
   jest.clearAllMocks();
 });
@@ -59,13 +59,13 @@ describe('generateExecutionId', () => {
   it('should generate unique IDs', () => {
     const id1 = generateExecutionId();
     const id2 = generateExecutionId();
-    
+
     expect(id1).not.toBe(id2);
   });
 
   it('should generate IDs with exec- prefix', () => {
     const id = generateExecutionId();
-    
+
     expect(id).toMatch(/^exec-\d+-[a-z0-9]+$/);
   });
 });
@@ -86,7 +86,7 @@ describe('createExecutionState', () => {
     expect(state.status).toBe('in_progress');
     expect(state.completedOperations).toHaveLength(0);
     expect(state.lastSuccessfulIndex).toBe(-1);
-    
+
     // Should have 1 create_playlist + 2 add_video operations
     expect(state.pendingOperations).toHaveLength(3);
     expect(state.pendingOperations[0].type).toBe('create_playlist');
@@ -128,8 +128,10 @@ describe('createExecutionState', () => {
 
     // Should have create_playlist + add_video + 2 remove_video
     expect(state.pendingOperations).toHaveLength(4);
-    
-    const removeOps = state.pendingOperations.filter(op => op.type === 'remove_video');
+
+    const removeOps = state.pendingOperations.filter(
+      (op) => op.type === 'remove_video',
+    );
     expect(removeOps).toHaveLength(2);
   });
 });
@@ -152,7 +154,7 @@ describe('saveExecutionState and getExecutionState', () => {
 
   it('should return null when no state is stored', () => {
     const retrieved = getExecutionState();
-    
+
     expect(retrieved).toBeNull();
   });
 
@@ -392,7 +394,11 @@ describe('getCompletedOperationsCount', () => {
       executionId: 'test-exec-1',
       status: 'in_progress',
       completedOperations: [
-        { type: 'create_playlist', playlistId: 'pl-1', timestamp: new Date().toISOString() },
+        {
+          type: 'create_playlist',
+          playlistId: 'pl-1',
+          timestamp: new Date().toISOString(),
+        },
       ],
       pendingOperations: [],
       lastSuccessfulIndex: 0,
@@ -408,7 +414,11 @@ describe('getExecutionProgress', () => {
       executionId: 'test-exec-1',
       status: 'in_progress',
       completedOperations: [
-        { type: 'create_playlist', playlistId: 'pl-1', timestamp: new Date().toISOString() },
+        {
+          type: 'create_playlist',
+          playlistId: 'pl-1',
+          timestamp: new Date().toISOString(),
+        },
       ],
       pendingOperations: [
         { type: 'add_video', categoryId: 'cat-1', videoId: 'vid1' },
@@ -440,7 +450,11 @@ describe('isValidExecutionState', () => {
       executionId: 'test-exec-1',
       status: 'in_progress',
       completedOperations: [
-        { type: 'create_playlist', playlistId: 'pl-1', timestamp: new Date().toISOString() },
+        {
+          type: 'create_playlist',
+          playlistId: 'pl-1',
+          timestamp: new Date().toISOString(),
+        },
       ],
       pendingOperations: [
         { type: 'add_video', categoryId: 'cat-1', videoId: 'vid1' },
@@ -483,7 +497,11 @@ describe('isValidExecutionState', () => {
       executionId: 'test-exec-1',
       status: 'in_progress',
       completedOperations: [
-        { type: 'invalid_type', playlistId: 'pl-1', timestamp: new Date().toISOString() },
+        {
+          type: 'invalid_type',
+          playlistId: 'pl-1',
+          timestamp: new Date().toISOString(),
+        },
       ],
       pendingOperations: [],
       lastSuccessfulIndex: 0,
@@ -497,9 +515,7 @@ describe('isValidExecutionState', () => {
       executionId: 'test-exec-1',
       status: 'in_progress',
       completedOperations: [],
-      pendingOperations: [
-        { type: 'invalid_type' },
-      ],
+      pendingOperations: [{ type: 'invalid_type' }],
       lastSuccessfulIndex: 0,
     };
 

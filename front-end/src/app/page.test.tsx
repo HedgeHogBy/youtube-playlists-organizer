@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import type { Session } from 'next-auth';
+import type { YouTubeSession as Session } from '@/lib/next-auth';
 import Home from './page';
 
 // Mock next/navigation
@@ -51,7 +51,9 @@ describe('Landing Page', () => {
     render(page);
 
     expect(
-      screen.getByText(/Automatically categorize and organize your YouTube videos/i)
+      screen.getByText(
+        /Automatically categorize and organize your YouTube videos/i,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -120,7 +122,7 @@ describe('Landing Page', () => {
 
     expect(screen.getByText('Bring Your Own API Key')).toBeInTheDocument();
     expect(
-      screen.getByText(/You'll need your own LLM API key/i)
+      screen.getByText(/You'll need your own LLM API key/i),
     ).toBeInTheDocument();
   });
 
@@ -132,7 +134,7 @@ describe('Landing Page', () => {
     render(page);
 
     expect(
-      screen.getByText(/Secure OAuth authentication/i)
+      screen.getByText(/Secure OAuth authentication/i),
     ).toBeInTheDocument();
   });
 });

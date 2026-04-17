@@ -1,4 +1,4 @@
-import type { VideoMetadata, TokenEstimate, AppError } from './types';
+import type { VideoMetadata, TokenEstimate } from './types';
 
 export function estimateTokens(videos: VideoMetadata[]): TokenEstimate {
   // Simple baseline estimate used in the browser frontend

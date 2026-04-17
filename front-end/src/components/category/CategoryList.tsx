@@ -56,7 +56,7 @@ export function CategoryList({
         .map((id) => videoMap.get(id))
         .filter((video): video is Video => video !== undefined);
     },
-    [videoMap]
+    [videoMap],
   );
 
   // Sort categories: matching playlists first, then by video count (descending)
@@ -82,11 +82,7 @@ export function CategoryList({
   if (isLoading) {
     return (
       <div className={cn('space-y-4', className)}>
-        <CategoryListHeader
-          categoryCount={0}
-          totalVideos={0}
-          isLoading
-        />
+        <CategoryListHeader categoryCount={0} totalVideos={0} isLoading />
         <div
           className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
           role="status"
@@ -95,7 +91,7 @@ export function CategoryList({
           {Array.from({ length: skeletonCount }, (_, i) => `skeleton-${i}`).map(
             (id) => (
               <CategoryCardSkeleton key={id} />
-            )
+            ),
           )}
         </div>
       </div>
@@ -114,7 +110,8 @@ export function CategoryList({
           <EmptyCategoryIcon className="h-12 w-12 text-muted-foreground" />
           <h3 className="mt-4 text-lg font-semibold">No categories yet</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            Run the AI analysis to generate category suggestions for your videos.
+            Run the AI analysis to generate category suggestions for your
+            videos.
           </p>
         </div>
       </div>

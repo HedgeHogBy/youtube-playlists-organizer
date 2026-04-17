@@ -13,7 +13,7 @@ import type { Playlist, User } from '@/lib/types';
 
 /**
  * DashboardClient component handles playlist fetching and selection
- * 
+ *
  * Requirements:
  * - 2.1: Fetch and display all user playlists
  * - 2.2: Display playlists in responsive grid with metadata
@@ -58,7 +58,7 @@ export function DashboardClient({ user }: { user: User }) {
           }
 
           throw new Error(
-            errorData.message || 'Failed to fetch playlists. Please try again.'
+            errorData.message || 'Failed to fetch playlists. Please try again.',
           );
         }
 
@@ -69,7 +69,7 @@ export function DashboardClient({ user }: { user: User }) {
         setError(
           err instanceof Error
             ? err.message
-            : 'An unexpected error occurred. Please try again.'
+            : 'An unexpected error occurred. Please try again.',
         );
       } finally {
         setIsLoading(false);
@@ -89,7 +89,7 @@ export function DashboardClient({ user }: { user: User }) {
         selectPlaylist(playlist.id);
       }
     },
-    [selectedPlaylistId, selectPlaylist]
+    [selectedPlaylistId, selectPlaylist],
   );
 
   // Handle continue button click (Requirement 2.4)
@@ -110,34 +110,39 @@ export function DashboardClient({ user }: { user: User }) {
       {/* Header */}
       <div className="mb-8 flex items-start justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Select a Playlist</h1>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Select a Playlist
+          </h1>
           <p className="mt-2 text-gray-600">
-            Choose a playlist to organize. We recommend starting with your Watch Later playlist.
+            Choose a playlist to organize. We recommend starting with your Watch
+            Later playlist.
           </p>
         </div>
         <UserMenu />
       </div>
 
       {/* Error State */}
-      {error && !isLoading ? <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
-        <div className="flex items-start gap-3">
-          <AlertCircleIcon className="h-5 w-5 text-red-600 mt-0.5" />
-          <div className="flex-1">
-            <h3 className="text-sm font-semibold text-red-900">
-              Failed to load playlists
-            </h3>
-            <p className="mt-1 text-sm text-red-700">{error}</p>
-            <Button
-              onClick={handleRetry}
-              variant="outline"
-              size="sm"
-              className="mt-3 border-red-300 text-red-700 hover:bg-red-100"
-            >
-              Try Again
-            </Button>
+      {error && !isLoading ? (
+        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
+          <div className="flex items-start gap-3">
+            <AlertCircleIcon className="h-5 w-5 text-red-600 mt-0.5" />
+            <div className="flex-1">
+              <h3 className="text-sm font-semibold text-red-900">
+                Failed to load playlists
+              </h3>
+              <p className="mt-1 text-sm text-red-700">{error}</p>
+              <Button
+                onClick={handleRetry}
+                variant="outline"
+                size="sm"
+                className="mt-3 border-red-300 text-red-700 hover:bg-red-100"
+              >
+                Try Again
+              </Button>
+            </div>
           </div>
         </div>
-      </div> : null}
+      ) : null}
 
       {/* Playlist Grid (Requirements 2.1, 2.2, 2.8) */}
       <PlaylistGrid
@@ -149,16 +154,14 @@ export function DashboardClient({ user }: { user: User }) {
       />
 
       {/* Continue Button (Requirement 2.4) */}
-      {selectedPlaylistId && !isLoading ? <div className="mt-8 flex justify-center">
-        <Button
-          onClick={handleContinue}
-          size="lg"
-          className="min-w-[200px]"
-        >
-          <ArrowRightIcon className="h-5 w-5" />
-          Continue
-        </Button>
-      </div> : null}
+      {selectedPlaylistId && !isLoading ? (
+        <div className="mt-8 flex justify-center">
+          <Button onClick={handleContinue} size="lg" className="min-w-[200px]">
+            <ArrowRightIcon className="h-5 w-5" />
+            Continue
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

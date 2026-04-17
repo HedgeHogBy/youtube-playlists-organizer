@@ -20,14 +20,18 @@ export interface RateLimitHandlerProps {
 /**
  * Handles rate limit errors with automatic retry
  * Requirements: 7.4, 8.4
- * 
+ *
  * Features:
  * - Detects rate limit errors
  * - Displays countdown timer
  * - Automatically retries when countdown completes
  * - Clears error state after retry
  */
-export function RateLimitHandler({ error, onRetry, onClear }: RateLimitHandlerProps) {
+export function RateLimitHandler({
+  error,
+  onRetry,
+  onClear,
+}: RateLimitHandlerProps) {
   const [isRetrying, setIsRetrying] = useState(false);
 
   const handleCountdownComplete = useCallback(async () => {
@@ -67,11 +71,11 @@ export function RateLimitHandler({ error, onRetry, onClear }: RateLimitHandlerPr
 /**
  * Hook for handling rate limit errors
  * Requirements: 7.4, 8.4
- * 
+ *
  * Usage:
  * ```tsx
  * const { error, setError, RateLimitDisplay } = useRateLimitHandler(retryOperation);
- * 
+ *
  * // In your component:
  * <RateLimitDisplay />
  * ```

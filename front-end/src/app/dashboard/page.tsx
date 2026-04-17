@@ -8,7 +8,7 @@ import { DashboardClient } from './DashboardClient';
 
 /**
  * Dashboard page component (Server Component)
- * 
+ *
  * Requirements:
  * - 2.1: Display PlaylistGrid with user's playlists
  * - 2.2: Handle empty state for users with no playlists
@@ -18,7 +18,7 @@ import { DashboardClient } from './DashboardClient';
 export default async function DashboardPage() {
   // Check if user is authenticated
   const session = await auth();
-  
+
   // Redirect unauthenticated users to landing page
   if (!session?.user) {
     redirect('/');
@@ -29,7 +29,8 @@ export default async function DashboardPage() {
   const appUser = {
     id: youtubeSession.user.id || '',
     channelId: youtubeSession.user.channelId || '',
-    channelName: youtubeSession.user.channelName || youtubeSession.user.name || '',
+    channelName:
+      youtubeSession.user.channelName || youtubeSession.user.name || '',
     profilePicture: youtubeSession.user.image || '',
   };
 

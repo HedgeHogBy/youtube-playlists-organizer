@@ -76,7 +76,7 @@ function VideoCard({ video, onClick }: VideoCardProps) {
         'group flex flex-col overflow-hidden rounded-lg border bg-card text-card-foreground shadow-sm transition-all duration-200',
         'hover:shadow-md hover:border-primary/50 cursor-pointer',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-        'h-full'
+        'h-full',
       )}
     >
       {/* Thumbnail Container */}
@@ -157,14 +157,16 @@ export function VideoPreview({
       <div
         className={cn(
           'grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
-          className
+          className,
         )}
         role="status"
         aria-label="Loading videos"
       >
-        {Array.from({ length: skeletonCount }, (_, i) => `skeleton-${i}`).map((id) => (
-          <VideoCardSkeleton key={id} />
-        ))}
+        {Array.from({ length: skeletonCount }, (_, i) => `skeleton-${i}`).map(
+          (id) => (
+            <VideoCardSkeleton key={id} />
+          ),
+        )}
       </div>
     );
   }
@@ -174,7 +176,7 @@ export function VideoPreview({
       <div
         className={cn(
           'flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center',
-          className
+          className,
         )}
       >
         <EmptyVideoIcon className="h-12 w-12 text-muted-foreground" />
@@ -212,7 +214,7 @@ export function VideoPreview({
     <div
       className={cn(
         'grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
-        className
+        className,
       )}
       role="list"
       aria-label="Video preview"

@@ -2,10 +2,10 @@
 // Requirements: 5.1, 5.2, 5.3, 5.7
 
 import type { VideoMetadata } from '../../types';
-import type { 
-  LLMProvider, 
-  LLMCategorizationConfig, 
-  CategorizationResult 
+import type {
+  LLMProvider,
+  LLMCategorizationConfig,
+  CategorizationResult,
 } from '../types';
 import { DEFAULT_LLM_CONFIG } from '../types';
 import { buildCategorizationMessages } from '../prompt';
@@ -35,7 +35,7 @@ interface GroqResponse {
 export class GroqProvider implements LLMProvider {
   readonly providerId = 'groq';
   readonly providerName = 'Groq';
-  
+
   private readonly baseUrl = 'https://api.groq.com/openai/v1';
   private readonly defaultModel = 'llama-3.1-8b-instant';
 
@@ -46,7 +46,7 @@ export class GroqProvider implements LLMProvider {
   async categorizeVideos(
     videos: VideoMetadata[],
     apiKey: string,
-    config?: LLMCategorizationConfig
+    config?: LLMCategorizationConfig,
   ): Promise<CategorizationResult> {
     if (videos.length === 0) {
       return {
@@ -64,7 +64,7 @@ export class GroqProvider implements LLMProvider {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey.trim()}`,
+          Authorization: `Bearer ${apiKey.trim()}`,
         },
         body: JSON.stringify({
           model: this.defaultModel,
@@ -77,13 +77,14 @@ export class GroqProvider implements LLMProvider {
 
       if (!response.ok) {
         const errorBody = await response.json().catch(() => ({}));
-        const errorMessage = (errorBody as { error?: { message?: string } })?.error?.message 
-          || `Groq API error: ${response.status}`;
+        const errorMessage =
+          (errorBody as { error?: { message?: string } })?.error?.message ||
+          `Groq API error: ${response.status}`;
         throw new Error(errorMessage);
       }
 
-      const data = await response.json() as GroqResponse;
-      
+      const data = (await response.json()) as GroqResponse;
+
       if (!data.choices || data.choices.length === 0) {
         throw new Error('Groq returned empty response');
       }
@@ -99,7 +100,7 @@ export class GroqProvider implements LLMProvider {
         throw error;
       }
       throw new Error(
-        `Groq categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Groq categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }

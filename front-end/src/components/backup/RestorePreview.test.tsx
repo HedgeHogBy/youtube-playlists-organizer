@@ -12,7 +12,9 @@ afterEach(() => {
 });
 
 // Sample valid snapshot for testing
-const createValidSnapshot = (overrides?: Partial<PlaylistSnapshot>): PlaylistSnapshot => {
+const createValidSnapshot = (
+  overrides?: Partial<PlaylistSnapshot>,
+): PlaylistSnapshot => {
   const videos = [
     {
       videoId: 'video123abc',
@@ -44,7 +46,7 @@ const createValidSnapshot = (overrides?: Partial<PlaylistSnapshot>): PlaylistSna
     },
   ];
 
-  const contentHash = generateContentHash(videos.map(v => v.videoId));
+  const contentHash = generateContentHash(videos.map((v) => v.videoId));
 
   return {
     playlistId: 'PLtest123',
@@ -110,7 +112,7 @@ describe('RestorePreview', () => {
     it('applies custom className', () => {
       const snapshot = createValidSnapshot();
       const { container } = render(
-        <RestorePreview snapshot={snapshot} className="custom-class" />
+        <RestorePreview snapshot={snapshot} className="custom-class" />,
       );
 
       expect(container.firstChild).toHaveClass('custom-class');
@@ -139,7 +141,9 @@ describe('RestorePreview', () => {
       render(<RestorePreview snapshot={snapshot} />);
 
       expect(screen.getByText('1 video')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /restore 1 video/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /restore 1 video/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -148,7 +152,9 @@ describe('RestorePreview', () => {
       const snapshot = createValidSnapshot();
       render(<RestorePreview snapshot={snapshot} />);
 
-      expect(screen.getByText(/valid and ready to restore/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/valid and ready to restore/i),
+      ).toBeInTheDocument();
     });
 
     it('shows warning for old snapshot (> 30 days)', () => {
@@ -174,7 +180,9 @@ describe('RestorePreview', () => {
       const onConfirm = vi.fn();
       render(<RestorePreview snapshot={snapshot} onConfirm={onConfirm} />);
 
-      const restoreButton = screen.getByRole('button', { name: /restore 2 videos/i });
+      const restoreButton = screen.getByRole('button', {
+        name: /restore 2 videos/i,
+      });
       fireEvent.click(restoreButton);
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -240,7 +248,7 @@ describe('getValidationStatus', () => {
 
     expect(status.isValid).toBe(true);
     expect(status.warnings.length).toBeGreaterThan(0);
-    expect(status.warnings.some(w => w.includes('days old'))).toBe(true);
+    expect(status.warnings.some((w) => w.includes('days old'))).toBe(true);
   });
 
   it('returns warning for invalid content hash', () => {
@@ -249,6 +257,6 @@ describe('getValidationStatus', () => {
 
     expect(status.isValid).toBe(true);
     expect(status.hashValid).toBe(false);
-    expect(status.warnings.some(w => w.includes('hash mismatch'))).toBe(true);
+    expect(status.warnings.some((w) => w.includes('hash mismatch'))).toBe(true);
   });
 });

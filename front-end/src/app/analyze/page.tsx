@@ -7,7 +7,7 @@ import { AnalyzeClient } from './AnalyzeClient';
 
 /**
  * Analyze page component (Server Component)
- * 
+ *
  * Requirements:
  * - 4.2: Provide API key input with validation
  * - 4.3: Validate the key format
@@ -20,7 +20,7 @@ import { AnalyzeClient } from './AnalyzeClient';
 export default async function AnalyzePage() {
   // Check if user is authenticated
   const session = await auth();
-  
+
   // Redirect unauthenticated users to landing page
   if (!session?.user) {
     redirect('/');

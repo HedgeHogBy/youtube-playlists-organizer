@@ -45,10 +45,10 @@ export interface CategorizationResult {
 export interface LLMProvider {
   /** Provider identifier */
   readonly providerId: string;
-  
+
   /** Provider display name */
   readonly providerName: string;
-  
+
   /**
    * Categorize videos using the LLM
    * @param videos - Array of video metadata to categorize
@@ -59,9 +59,9 @@ export interface LLMProvider {
   categorizeVideos(
     videos: VideoMetadata[],
     apiKey: string,
-    config?: LLMCategorizationConfig
+    config?: LLMCategorizationConfig,
   ): Promise<CategorizationResult>;
-  
+
   /**
    * Check if this provider supports the given API key format
    * @param apiKey - API key to check

@@ -32,7 +32,9 @@ afterEach(() => {
 });
 
 // Sample snapshot for testing
-const createMockSnapshot = (overrides?: Partial<PlaylistSnapshot>): PlaylistSnapshot => ({
+const createMockSnapshot = (
+  overrides?: Partial<PlaylistSnapshot>,
+): PlaylistSnapshot => ({
   playlistId: 'PLtest123',
   playlistTitle: 'My Test Playlist',
   createdAt: '2024-01-15T10:30:00.000Z',
@@ -62,12 +64,16 @@ describe('SnapshotDownload', () => {
       const snapshot = createMockSnapshot();
       render(<SnapshotDownload snapshot={snapshot} />);
 
-      expect(screen.getByRole('button', { name: /download backup/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /download backup/i }),
+      ).toBeInTheDocument();
     });
 
     it('renders with custom children text', () => {
       const snapshot = createMockSnapshot();
-      render(<SnapshotDownload snapshot={snapshot}>Save Backup</SnapshotDownload>);
+      render(
+        <SnapshotDownload snapshot={snapshot}>Save Backup</SnapshotDownload>,
+      );
 
       // The button has aria-label set, so we need to find by text content
       const button = screen.getByRole('button');
@@ -88,12 +94,14 @@ describe('SnapshotDownload', () => {
     });
 
     it('has correct aria-label with playlist title', () => {
-      const snapshot = createMockSnapshot({ playlistTitle: 'My Awesome Playlist' });
+      const snapshot = createMockSnapshot({
+        playlistTitle: 'My Awesome Playlist',
+      });
       render(<SnapshotDownload snapshot={snapshot} />);
 
       expect(screen.getByRole('button')).toHaveAttribute(
         'aria-label',
-        'Download backup for My Awesome Playlist'
+        'Download backup for My Awesome Playlist',
       );
     });
   });
@@ -109,7 +117,7 @@ describe('SnapshotDownload', () => {
           snapshot={snapshot}
           onDownloadStart={onDownloadStart}
           onDownloadComplete={onDownloadComplete}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole('button'));

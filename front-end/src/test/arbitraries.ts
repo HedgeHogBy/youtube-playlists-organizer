@@ -1,7 +1,7 @@
 /**
  * Custom fast-check arbitraries for domain types
  * Used for property-based testing across the application
- * 
+ *
  * These generators create random but valid instances of domain types
  * for comprehensive property testing.
  */
@@ -32,87 +32,151 @@ import type { TokenPair, EncryptedData } from '@/lib/auth';
 export const videoIdArbitrary = fc.stringMatching(/^[a-zA-Z0-9_-]{11}$/);
 
 /** YouTube playlist ID format: starts with PL or similar prefix */
-export const playlistIdArbitrary = fc.array(
-  fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'.split('')),
-  { minLength: 10, maxLength: 50 }
-).map(chars => chars.join(''));
+export const playlistIdArbitrary = fc
+  .array(
+    fc.constantFrom(
+      ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'.split(
+        '',
+      ),
+    ),
+    { minLength: 10, maxLength: 50 },
+  )
+  .map((chars) => chars.join(''));
 
 /** YouTube channel ID format */
-export const channelIdArbitrary = fc.array(
-  fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'.split('')),
-  { minLength: 20, maxLength: 30 }
-).map(chars => chars.join(''));
+export const channelIdArbitrary = fc
+  .array(
+    fc.constantFrom(
+      ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'.split(
+        '',
+      ),
+    ),
+    { minLength: 20, maxLength: 30 },
+  )
+  .map((chars) => chars.join(''));
 
 /** ISO 8601 date string */
-export const isoDateArbitrary = fc.date({
-  min: new Date('2005-01-01T00:00:00.000Z'), // YouTube launch year
-  max: new Date('2030-12-31T23:59:59.999Z'),
-}).filter(d => !isNaN(d.getTime())).map(d => d.toISOString());
+export const isoDateArbitrary = fc
+  .date({
+    min: new Date('2005-01-01T00:00:00.000Z'), // YouTube launch year
+    max: new Date('2030-12-31T23:59:59.999Z'),
+  })
+  .filter((d) => !isNaN(d.getTime()))
+  .map((d) => d.toISOString());
 
 /** YouTube duration format (ISO 8601 duration) */
-export const durationArbitrary = fc.tuple(
-  fc.nat({ max: 23 }),
-  fc.nat({ max: 59 }),
-  fc.nat({ max: 59 })
-).map(([h, m, s]) => {
-  if (h > 0) return `PT${h}H${m}M${s}S`;
-  if (m > 0) return `PT${m}M${s}S`;
-  return `PT${s}S`;
-});
-
+export const durationArbitrary = fc
+  .tuple(fc.nat({ max: 23 }), fc.nat({ max: 59 }), fc.nat({ max: 59 }))
+  .map(([h, m, s]) => {
+    if (h > 0) return `PT${h}H${m}M${s}S`;
+    if (m > 0) return `PT${m}M${s}S`;
+    return `PT${s}S`;
+  });
 
 /** Valid URL for thumbnails */
-export const thumbnailUrlArbitrary = fc.webUrl({ withFragments: false, withQueryParameters: false });
+export const thumbnailUrlArbitrary = fc.webUrl({
+  withFragments: false,
+  withQueryParameters: false,
+});
 
 /** Non-empty trimmed string for titles */
-export const titleArbitrary = fc.string({ minLength: 1, maxLength: 100 })
-  .filter(s => s.trim().length > 0);
+export const titleArbitrary = fc
+  .string({ minLength: 1, maxLength: 100 })
+  .filter((s) => s.trim().length > 0);
 
 /** Description text (can be empty) */
 export const descriptionArbitrary = fc.string({ maxLength: 5000 });
 
 /** Tag string (non-empty, reasonable length) */
-export const tagArbitrary = fc.string({ minLength: 1, maxLength: 50 })
-  .filter(s => s.trim().length > 0);
+export const tagArbitrary = fc
+  .string({ minLength: 1, maxLength: 50 })
+  .filter((s) => s.trim().length > 0);
 
 /** Array of tags */
 export const tagsArbitrary = fc.array(tagArbitrary, { maxLength: 20 });
 
 /** SHA-256 hash string (64 hex characters) */
-export const contentHashArbitrary = fc.array(
-  fc.constantFrom(...'0123456789abcdef'.split('')),
-  { minLength: 64, maxLength: 64 }
-).map(chars => chars.join(''));
+export const contentHashArbitrary = fc
+  .array(fc.constantFrom(...'0123456789abcdef'.split('')), {
+    minLength: 64,
+    maxLength: 64,
+  })
+  .map((chars) => chars.join(''));
 
 /** OpenAI API key format */
-export const openAiApiKeyArbitrary = fc.tuple(
-  fc.constant('sk-'),
-  fc.array(fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split('')), { minLength: 45, maxLength: 50 })
-).map(([prefix, rest]) => prefix + rest.join(''));
+export const openAiApiKeyArbitrary = fc
+  .tuple(
+    fc.constant('sk-'),
+    fc.array(
+      fc.constantFrom(
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split(
+          '',
+        ),
+      ),
+      { minLength: 45, maxLength: 50 },
+    ),
+  )
+  .map(([prefix, rest]) => prefix + rest.join(''));
 
 /** OpenAI project API key format (sk-proj-) */
-export const openAiProjectApiKeyArbitrary = fc.tuple(
-  fc.constant('sk-proj-'),
-  fc.array(fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split('')), { minLength: 40, maxLength: 50 })
-).map(([prefix, rest]) => prefix + rest.join(''));
+export const openAiProjectApiKeyArbitrary = fc
+  .tuple(
+    fc.constant('sk-proj-'),
+    fc.array(
+      fc.constantFrom(
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split(
+          '',
+        ),
+      ),
+      { minLength: 40, maxLength: 50 },
+    ),
+  )
+  .map(([prefix, rest]) => prefix + rest.join(''));
 
 /** Google API key format (AIza + 35 chars = 39 total) */
-export const googleApiKeyArbitrary = fc.tuple(
-  fc.constant('AIza'),
-  fc.array(fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'.split('')), { minLength: 35, maxLength: 35 })
-).map(([prefix, rest]) => prefix + rest.join(''));
+export const googleApiKeyArbitrary = fc
+  .tuple(
+    fc.constant('AIza'),
+    fc.array(
+      fc.constantFrom(
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'.split(
+          '',
+        ),
+      ),
+      { minLength: 35, maxLength: 35 },
+    ),
+  )
+  .map(([prefix, rest]) => prefix + rest.join(''));
 
 /** Anthropic API key format (sk-ant- + 32+ chars) */
-export const anthropicApiKeyArbitrary = fc.tuple(
-  fc.constant('sk-ant-'),
-  fc.array(fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-'.split('')), { minLength: 32, maxLength: 50 })
-).map(([prefix, rest]) => prefix + rest.join(''));
+export const anthropicApiKeyArbitrary = fc
+  .tuple(
+    fc.constant('sk-ant-'),
+    fc.array(
+      fc.constantFrom(
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-'.split(
+          '',
+        ),
+      ),
+      { minLength: 32, maxLength: 50 },
+    ),
+  )
+  .map(([prefix, rest]) => prefix + rest.join(''));
 
 /** Groq API key format (gsk_ + 32+ chars) */
-export const groqApiKeyArbitrary = fc.tuple(
-  fc.constant('gsk_'),
-  fc.array(fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split('')), { minLength: 32, maxLength: 50 })
-).map(([prefix, rest]) => prefix + rest.join(''));
+export const groqApiKeyArbitrary = fc
+  .tuple(
+    fc.constant('gsk_'),
+    fc.array(
+      fc.constantFrom(
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split(
+          '',
+        ),
+      ),
+      { minLength: 32, maxLength: 50 },
+    ),
+  )
+  .map(([prefix, rest]) => prefix + rest.join(''));
 
 /** Any valid LLM API key (randomly picks from supported providers) */
 export const anyValidApiKeyArbitrary = fc.oneof(
@@ -120,18 +184,19 @@ export const anyValidApiKeyArbitrary = fc.oneof(
   openAiProjectApiKeyArbitrary,
   googleApiKeyArbitrary,
   anthropicApiKeyArbitrary,
-  groqApiKeyArbitrary
+  groqApiKeyArbitrary,
 );
 
 /** Invalid API key (doesn't match any provider format) */
 export const invalidApiKeyArbitrary = fc.oneof(
   fc.constant(''),
   fc.string({ minLength: 1, maxLength: 10 }),
-  fc.string({ minLength: 1, maxLength: 50 }).filter(s =>
-    !s.startsWith('sk-') &&
-    !s.startsWith('AIza') &&
-    !s.startsWith('gsk_')
-  )
+  fc
+    .string({ minLength: 1, maxLength: 50 })
+    .filter(
+      (s) =>
+        !s.startsWith('sk-') && !s.startsWith('AIza') && !s.startsWith('gsk_'),
+    ),
 );
 
 // ============================================
@@ -152,7 +217,6 @@ export const userArbitrary: fc.Arbitrary<User> = fc.record({
   profilePicture: thumbnailUrlArbitrary,
 });
 
-
 /** Playlist arbitrary */
 export const playlistArbitrary: fc.Arbitrary<Playlist> = fc.record({
   id: playlistIdArbitrary,
@@ -171,13 +235,20 @@ export const videoArbitrary: fc.Arbitrary<Video> = fc.record({
   title: titleArbitrary,
   description: descriptionArbitrary,
   tags: tagsArbitrary,
-  categoryId: fc.array(fc.constantFrom(...'0123456789'.split('')), { minLength: 1, maxLength: 3 }).map(chars => chars.join('')),
+  categoryId: fc
+    .array(fc.constantFrom(...'0123456789'.split('')), {
+      minLength: 1,
+      maxLength: 3,
+    })
+    .map((chars) => chars.join('')),
   thumbnailUrl: thumbnailUrlArbitrary,
   duration: durationArbitrary,
   channelName: titleArbitrary,
   channelCategory: fc.string({ maxLength: 50 }),
   captions: fc.option(fc.string({ maxLength: 10000 }), { nil: undefined }),
-  chapters: fc.option(fc.array(chapterArbitrary, { maxLength: 20 }), { nil: undefined }),
+  chapters: fc.option(fc.array(chapterArbitrary, { maxLength: 20 }), {
+    nil: undefined,
+  }),
   publishedAt: isoDateArbitrary,
 });
 
@@ -190,17 +261,20 @@ export const videoMetadataArbitrary: fc.Arbitrary<VideoMetadata> = fc.record({
   channelName: titleArbitrary,
   channelCategory: fc.string({ maxLength: 50 }),
   captions: fc.option(fc.string({ maxLength: 10000 }), { nil: undefined }),
-  chapterTitles: fc.option(fc.array(titleArbitrary, { maxLength: 20 }), { nil: undefined }),
+  chapterTitles: fc.option(fc.array(titleArbitrary, { maxLength: 20 }), {
+    nil: undefined,
+  }),
 });
 
 /** CategorySuggestion arbitrary */
-export const categorySuggestionArbitrary: fc.Arbitrary<CategorySuggestion> = fc.record({
-  id: fc.uuid(),
-  name: titleArbitrary,
-  videoIds: fc.uniqueArray(videoIdArbitrary, { minLength: 1, maxLength: 50 }),
-  matchingPlaylistId: fc.option(playlistIdArbitrary, { nil: undefined }),
-  confidence: fc.float({ min: 0, max: 1, noNaN: true }),
-});
+export const categorySuggestionArbitrary: fc.Arbitrary<CategorySuggestion> =
+  fc.record({
+    id: fc.uuid(),
+    name: titleArbitrary,
+    videoIds: fc.uniqueArray(videoIdArbitrary, { minLength: 1, maxLength: 50 }),
+    matchingPlaylistId: fc.option(playlistIdArbitrary, { nil: undefined }),
+    confidence: fc.float({ min: 0, max: 1, noNaN: true }),
+  });
 
 /** TokenEstimate arbitrary */
 export const tokenEstimateArbitrary: fc.Arbitrary<TokenEstimate> = fc.record({
@@ -210,54 +284,66 @@ export const tokenEstimateArbitrary: fc.Arbitrary<TokenEstimate> = fc.record({
   avgTokensPerVideo: fc.nat({ max: 10000 }),
 });
 
-
 /** ExecutionResult arbitrary */
-export const executionResultArbitrary: fc.Arbitrary<ExecutionResult> = fc.record({
-  createdPlaylists: fc.uniqueArray(
-    fc.record({
-      categoryName: titleArbitrary,
-      playlistId: playlistIdArbitrary,
-    }).chain(({ categoryName, playlistId }) =>
-      fc.record({
-        categoryName: fc.constant(categoryName),
-        playlistId: fc.constant(playlistId),
-        playlistUrl: fc.constant(`https://www.youtube.com/playlist?list=${playlistId}`),
-        videosAdded: fc.nat({ max: 500 }),
-      })
+export const executionResultArbitrary: fc.Arbitrary<ExecutionResult> =
+  fc.record({
+    createdPlaylists: fc.uniqueArray(
+      fc
+        .record({
+          categoryName: titleArbitrary,
+          playlistId: playlistIdArbitrary,
+        })
+        .chain(({ categoryName, playlistId }) =>
+          fc.record({
+            categoryName: fc.constant(categoryName),
+            playlistId: fc.constant(playlistId),
+            playlistUrl: fc.constant(
+              `https://www.youtube.com/playlist?list=${playlistId}`,
+            ),
+            videosAdded: fc.nat({ max: 500 }),
+          }),
+        ),
+      {
+        maxLength: 10,
+        comparator: (a, b) =>
+          a.categoryName === b.categoryName || a.playlistId === b.playlistId,
+      },
     ),
-    {
-      maxLength: 10,
-      comparator: (a, b) => a.categoryName === b.categoryName || a.playlistId === b.playlistId
-    }
-  ),
-  failedOperations: fc.array(
-    fc.record({
-      operation: fc.constantFrom('create_playlist', 'add_video', 'remove_video'),
-      error: fc.string({ minLength: 1, maxLength: 200 }).filter(s => s.trim().length > 0),
-      retryable: fc.boolean(),
-    }),
-    { maxLength: 20 }
-  ),
-  removedFromSource: fc.nat({ max: 5000 }),
-});
+    failedOperations: fc.array(
+      fc.record({
+        operation: fc.constantFrom(
+          'create_playlist',
+          'add_video',
+          'remove_video',
+        ),
+        error: fc
+          .string({ minLength: 1, maxLength: 200 })
+          .filter((s) => s.trim().length > 0),
+        retryable: fc.boolean(),
+      }),
+      { maxLength: 20 },
+    ),
+    removedFromSource: fc.nat({ max: 5000 }),
+  });
 
 /** PlaylistSnapshot arbitrary */
-export const playlistSnapshotArbitrary: fc.Arbitrary<PlaylistSnapshot> = fc.record({
-  playlistId: playlistIdArbitrary,
-  playlistTitle: titleArbitrary,
-  createdAt: isoDateArbitrary,
-  videos: fc.array(
-    fc.record({
-      videoId: videoIdArbitrary,
-      playlistItemId: playlistIdArbitrary,
-      title: titleArbitrary,
-      position: fc.nat({ max: 5000 }),
-      metadata: videoMetadataArbitrary,
-    }),
-    { maxLength: 100 }
-  ),
-  contentHash: contentHashArbitrary,
-});
+export const playlistSnapshotArbitrary: fc.Arbitrary<PlaylistSnapshot> =
+  fc.record({
+    playlistId: playlistIdArbitrary,
+    playlistTitle: titleArbitrary,
+    createdAt: isoDateArbitrary,
+    videos: fc.array(
+      fc.record({
+        videoId: videoIdArbitrary,
+        playlistItemId: playlistIdArbitrary,
+        title: titleArbitrary,
+        position: fc.nat({ max: 5000 }),
+        metadata: videoMetadataArbitrary,
+      }),
+      { maxLength: 100 },
+    ),
+    contentHash: contentHashArbitrary,
+  });
 
 /** AnalysisCache arbitrary */
 export const analysisCacheArbitrary: fc.Arbitrary<AnalysisCache> = fc.record({
@@ -269,27 +355,43 @@ export const analysisCacheArbitrary: fc.Arbitrary<AnalysisCache> = fc.record({
 });
 
 /** CompletedOperation arbitrary */
-export const completedOperationArbitrary: fc.Arbitrary<CompletedOperation> = fc.record({
-  type: fc.constantFrom('create_playlist', 'add_video', 'remove_video') as fc.Arbitrary<CompletedOperation['type']>,
-  playlistId: playlistIdArbitrary,
-  videoId: fc.option(videoIdArbitrary, { nil: undefined }),
-  timestamp: isoDateArbitrary,
-});
+export const completedOperationArbitrary: fc.Arbitrary<CompletedOperation> =
+  fc.record({
+    type: fc.constantFrom(
+      'create_playlist',
+      'add_video',
+      'remove_video',
+    ) as fc.Arbitrary<CompletedOperation['type']>,
+    playlistId: playlistIdArbitrary,
+    videoId: fc.option(videoIdArbitrary, { nil: undefined }),
+    timestamp: isoDateArbitrary,
+  });
 
 /** PendingOperation arbitrary */
-export const pendingOperationArbitrary: fc.Arbitrary<PendingOperation> = fc.record({
-  type: fc.constantFrom('create_playlist', 'add_video', 'remove_video') as fc.Arbitrary<PendingOperation['type']>,
-  categoryId: fc.option(fc.uuid(), { nil: undefined }),
-  playlistId: fc.option(playlistIdArbitrary, { nil: undefined }),
-  videoId: fc.option(videoIdArbitrary, { nil: undefined }),
-});
-
+export const pendingOperationArbitrary: fc.Arbitrary<PendingOperation> =
+  fc.record({
+    type: fc.constantFrom(
+      'create_playlist',
+      'add_video',
+      'remove_video',
+    ) as fc.Arbitrary<PendingOperation['type']>,
+    categoryId: fc.option(fc.uuid(), { nil: undefined }),
+    playlistId: fc.option(playlistIdArbitrary, { nil: undefined }),
+    videoId: fc.option(videoIdArbitrary, { nil: undefined }),
+  });
 
 /** ExecutionState arbitrary */
 export const executionStateArbitrary: fc.Arbitrary<ExecutionState> = fc.record({
   executionId: fc.uuid(),
-  status: fc.constantFrom('in_progress', 'paused', 'completed', 'failed') as fc.Arbitrary<ExecutionState['status']>,
-  completedOperations: fc.array(completedOperationArbitrary, { maxLength: 100 }),
+  status: fc.constantFrom(
+    'in_progress',
+    'paused',
+    'completed',
+    'failed',
+  ) as fc.Arbitrary<ExecutionState['status']>,
+  completedOperations: fc.array(completedOperationArbitrary, {
+    maxLength: 100,
+  }),
   pendingOperations: fc.array(pendingOperationArbitrary, { maxLength: 100 }),
   lastSuccessfulIndex: fc.nat({ max: 100 }),
 });
@@ -299,7 +401,9 @@ export const executionStateArbitrary: fc.Arbitrary<ExecutionState> = fc.record({
 // ============================================
 
 /** Video with missing optional fields (for resilience testing) */
-export const partialVideoMetadataArbitrary: fc.Arbitrary<Partial<VideoMetadata>> = fc.record({
+export const partialVideoMetadataArbitrary: fc.Arbitrary<
+  Partial<VideoMetadata>
+> = fc.record({
   videoId: fc.option(videoIdArbitrary, { nil: undefined }),
   title: fc.option(titleArbitrary, { nil: undefined }),
   description: fc.option(descriptionArbitrary, { nil: undefined }),
@@ -307,91 +411,139 @@ export const partialVideoMetadataArbitrary: fc.Arbitrary<Partial<VideoMetadata>>
   channelName: fc.option(titleArbitrary, { nil: undefined }),
   channelCategory: fc.option(fc.string({ maxLength: 50 }), { nil: undefined }),
   captions: fc.option(fc.string({ maxLength: 10000 }), { nil: undefined }),
-  chapterTitles: fc.option(fc.array(titleArbitrary, { maxLength: 20 }), { nil: undefined }),
+  chapterTitles: fc.option(fc.array(titleArbitrary, { maxLength: 20 }), {
+    nil: undefined,
+  }),
 });
 
 /** Playlist that is Watch Later */
-export const watchLaterPlaylistArbitrary: fc.Arbitrary<Playlist> = playlistArbitrary.map(p => ({
-  ...p,
-  isWatchLater: true,
-  title: 'Watch Later',
-}));
+export const watchLaterPlaylistArbitrary: fc.Arbitrary<Playlist> =
+  playlistArbitrary.map((p) => ({
+    ...p,
+    isWatchLater: true,
+    title: 'Watch Later',
+  }));
 
 /** Array of playlists with exactly one Watch Later */
-export const playlistsWithWatchLaterArbitrary: fc.Arbitrary<Playlist[]> = fc.tuple(
-  watchLaterPlaylistArbitrary,
-  fc.array(playlistArbitrary.map(p => ({ ...p, isWatchLater: false })), { minLength: 0, maxLength: 20 })
-).map(([watchLater, others]) => {
-  // Shuffle to randomize position
-  const all = [watchLater, ...others];
-  return all.sort(() => Math.random() - 0.5);
-});
+export const playlistsWithWatchLaterArbitrary: fc.Arbitrary<Playlist[]> = fc
+  .tuple(
+    watchLaterPlaylistArbitrary,
+    fc.array(
+      playlistArbitrary.map((p) => ({ ...p, isWatchLater: false })),
+      { minLength: 0, maxLength: 20 },
+    ),
+  )
+  .map(([watchLater, others]) => {
+    // Shuffle to randomize position
+    const all = [watchLater, ...others];
+    return all.sort(() => Math.random() - 0.5);
+  });
 
 /** Categories limited to max 10 (for category count limit testing) */
 export const limitedCategoriesArbitrary: fc.Arbitrary<CategorySuggestion[]> =
   fc.array(categorySuggestionArbitrary, { minLength: 0, maxLength: 10 });
 
 /** Expired analysis cache (older than 30 days) */
-export const expiredAnalysisCacheArbitrary: fc.Arbitrary<AnalysisCache> = fc.record({
-  playlistId: playlistIdArbitrary,
-  contentHash: contentHashArbitrary,
-  categories: fc.array(categorySuggestionArbitrary, { maxLength: 10 }),
-  cachedAt: fc.date({
-    min: new Date('2020-01-01'),
-    max: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000), // At least 31 days ago
-  }).filter(d => !isNaN(d.getTime())).map(d => d.toISOString()),
-  expiresAt: fc.date({
-    min: new Date('2020-01-01'),
-    max: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // Already expired
-  }).filter(d => !isNaN(d.getTime())).map(d => d.toISOString()),
-});
+export const expiredAnalysisCacheArbitrary: fc.Arbitrary<AnalysisCache> =
+  fc.record({
+    playlistId: playlistIdArbitrary,
+    contentHash: contentHashArbitrary,
+    categories: fc.array(categorySuggestionArbitrary, { maxLength: 10 }),
+    cachedAt: fc
+      .date({
+        min: new Date('2020-01-01'),
+        max: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000), // At least 31 days ago
+      })
+      .filter((d) => !isNaN(d.getTime()))
+      .map((d) => d.toISOString()),
+    expiresAt: fc
+      .date({
+        min: new Date('2020-01-01'),
+        max: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // Already expired
+      })
+      .filter((d) => !isNaN(d.getTime()))
+      .map((d) => d.toISOString()),
+  });
 
 /** Fresh analysis cache (less than 30 days old) */
-export const freshAnalysisCacheArbitrary: fc.Arbitrary<AnalysisCache> = fc.record({
-  playlistId: playlistIdArbitrary,
-  contentHash: contentHashArbitrary,
-  categories: fc.array(categorySuggestionArbitrary, { maxLength: 10 }),
-  cachedAt: fc.date({
-    min: new Date(Date.now() - 29 * 24 * 60 * 60 * 1000), // Within last 29 days
-    max: new Date(),
-  }).filter(d => !isNaN(d.getTime())).map(d => d.toISOString()),
-  expiresAt: fc.date({
-    min: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000), // At least 1 day in future
-    max: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-  }).filter(d => !isNaN(d.getTime())).map(d => d.toISOString()),
-});
+export const freshAnalysisCacheArbitrary: fc.Arbitrary<AnalysisCache> =
+  fc.record({
+    playlistId: playlistIdArbitrary,
+    contentHash: contentHashArbitrary,
+    categories: fc.array(categorySuggestionArbitrary, { maxLength: 10 }),
+    cachedAt: fc
+      .date({
+        min: new Date(Date.now() - 29 * 24 * 60 * 60 * 1000), // Within last 29 days
+        max: new Date(),
+      })
+      .filter((d) => !isNaN(d.getTime()))
+      .map((d) => d.toISOString()),
+    expiresAt: fc
+      .date({
+        min: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000), // At least 1 day in future
+        max: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      })
+      .filter((d) => !isNaN(d.getTime()))
+      .map((d) => d.toISOString()),
+  });
 
 // ============================================
 // Token and Encryption Arbitraries
 // ============================================
 
 /** OAuth access token format (Google style) */
-export const accessTokenArbitrary = fc.tuple(
-  fc.constant('ya29.'),
-  fc.array(fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.split('')), { minLength: 100, maxLength: 200 })
-).map(([prefix, rest]) => prefix + rest.join(''));
+export const accessTokenArbitrary = fc
+  .tuple(
+    fc.constant('ya29.'),
+    fc.array(
+      fc.constantFrom(
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.split(
+          '',
+        ),
+      ),
+      { minLength: 100, maxLength: 200 },
+    ),
+  )
+  .map(([prefix, rest]) => prefix + rest.join(''));
 
 /** OAuth refresh token format (Google style) */
-export const refreshTokenArbitrary = fc.tuple(
-  fc.constant('1//'),
-  fc.array(fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.split('')), { minLength: 50, maxLength: 100 })
-).map(([prefix, rest]) => prefix + rest.join(''));
+export const refreshTokenArbitrary = fc
+  .tuple(
+    fc.constant('1//'),
+    fc.array(
+      fc.constantFrom(
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.split(
+          '',
+        ),
+      ),
+      { minLength: 50, maxLength: 100 },
+    ),
+  )
+  .map(([prefix, rest]) => prefix + rest.join(''));
 
 /** Token pair arbitrary */
 export const tokenPairArbitrary: fc.Arbitrary<TokenPair> = fc.record({
   accessToken: accessTokenArbitrary,
   refreshToken: refreshTokenArbitrary,
-  expiresAt: fc.date({
-    min: new Date(),
-    max: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // Up to 1 year in future
-  }).map(d => d.getTime()),
+  expiresAt: fc
+    .date({
+      min: new Date(),
+      max: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // Up to 1 year in future
+    })
+    .map((d) => d.getTime()),
 });
 
 /** Encryption secret (at least 32 characters) */
-export const encryptionSecretArbitrary = fc.array(
-  fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-='.split('')),
-  { minLength: 32, maxLength: 64 }
-).map(chars => chars.join(''));
+export const encryptionSecretArbitrary = fc
+  .array(
+    fc.constantFrom(
+      ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-='.split(
+        '',
+      ),
+    ),
+    { minLength: 32, maxLength: 64 },
+  )
+  .map((chars) => chars.join(''));
 
 /** Plaintext string for encryption testing */
 export const plaintextArbitrary = fc.string({ minLength: 1, maxLength: 1000 });
@@ -400,9 +552,15 @@ export const plaintextArbitrary = fc.string({ minLength: 1, maxLength: 1000 });
 export const encryptedDataArbitrary: fc.Arbitrary<EncryptedData> = fc.record({
   // Base64 encoded: salt (16) + iv (12) + authTag (16) + ciphertext (variable)
   // Minimum 45 bytes = 60 base64 chars
-  encrypted: fc.array(
-    fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.split('')),
-    { minLength: 60, maxLength: 200 }
-  ).map(chars => chars.join('')),
+  encrypted: fc
+    .array(
+      fc.constantFrom(
+        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.split(
+          '',
+        ),
+      ),
+      { minLength: 60, maxLength: 200 },
+    )
+    .map((chars) => chars.join('')),
   version: fc.constant(1),
 });

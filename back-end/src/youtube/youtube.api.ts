@@ -1,16 +1,32 @@
 // YouTube API client
 // Requirements: 1.3, 2.1, 2.5, 2.6, 7.1, 7.3, 7.7, 3.6, 8.4, 8.5
 
-import type { VideoMetadata, AppError, Playlist, Video, Chapter } from '../types';
+import type {
+  VideoMetadata,
+  AppError,
+  Playlist,
+  Video,
+  Chapter,
+} from '../types';
 import { ErrorCodes } from '../types';
 import { mockYoutubeApiRequest } from '../dev-mock/youtube.mock';
 
 export interface YouTubeService {
   getPlaylists(accessToken: string): Promise<unknown[]>;
-  getPlaylistVideos(accessToken: string, playlistId: string): Promise<unknown[]>;
+  getPlaylistVideos(
+    accessToken: string,
+    playlistId: string,
+  ): Promise<unknown[]>;
   createPlaylist(accessToken: string, title: string): Promise<unknown>;
-  addVideoToPlaylist(accessToken: string, playlistId: string, videoId: string): Promise<void>;
-  removeVideoFromPlaylist(accessToken: string, playlistItemId: string): Promise<void>;
+  addVideoToPlaylist(
+    accessToken: string,
+    playlistId: string,
+    videoId: string,
+  ): Promise<void>;
+  removeVideoFromPlaylist(
+    accessToken: string,
+    playlistItemId: string,
+  ): Promise<void>;
 }
 
 // ============================================
@@ -93,14 +109,18 @@ export interface YouTubeApiErrorResponse {
 /**
  * Calculates retry delay with exponential backoff and jitter
  * Requirement 8.5: Exponential backoff for retries
- * 
+ *
  * @param attempt - Current attempt number (0-indexed)
  * @param config - Retry configuration
  * @returns Delay in milliseconds
  */
-export function calculateRetryDelay(attempt: number, config: RetryConfig = DEFAULT_RETRY_CONFIG): number {
+export function calculateRetryDelay(
+  attempt: number,
+  config: RetryConfig = DEFAULT_RETRY_CONFIG,
+): number {
   // Calculate exponential delay
-  const exponentialDelay = config.baseDelayMs * Math.pow(config.backoffMultiplier, attempt);
+  const exponentialDelay =
+    config.baseDelayMs * Math.pow(config.backoffMultiplier, attempt);
 
   // Cap at max delay
   const cappedDelay = Math.min(exponentialDelay, config.maxDelayMs);
@@ -114,12 +134,15 @@ export function calculateRetryDelay(attempt: number, config: RetryConfig = DEFAU
 /**
  * Determines if an error is retryable
  * Requirement 8.5: Identify retryable errors
- * 
+ *
  * @param status - HTTP status code
  * @param errorResponse - Parsed error response
  * @returns true if the request should be retried
  */
-export function isRetryableError(status: number, errorResponse?: YouTubeApiErrorResponse): boolean {
+export function isRetryableError(
+  status: number,
+  errorResponse?: YouTubeApiErrorResponse,
+): boolean {
   // Network errors (status 0) are retryable
   if (status === 0) return true;
 
@@ -132,9 +155,11 @@ export function isRetryableError(status: number, errorResponse?: YouTubeApiError
   // Some 403 errors are retryable (quota exceeded, rate limit)
   if (status === 403) {
     const reason = errorResponse?.error?.errors?.[0]?.reason;
-    return reason === 'rateLimitExceeded' ||
+    return (
+      reason === 'rateLimitExceeded' ||
       reason === 'userRateLimitExceeded' ||
-      reason === 'quotaExceeded';
+      reason === 'quotaExceeded'
+    );
   }
 
   return false;
@@ -143,11 +168,13 @@ export function isRetryableError(status: number, errorResponse?: YouTubeApiError
 /**
  * Determines if a 401 error indicates token expiration (vs revocation)
  * Requirement 1.3: Distinguish between expired and revoked tokens
- * 
+ *
  * @param errorResponse - Parsed error response
  * @returns true if the token appears to be expired (not revoked)
  */
-export function isTokenExpiredError(errorResponse?: YouTubeApiErrorResponse): boolean {
+export function isTokenExpiredError(
+  errorResponse?: YouTubeApiErrorResponse,
+): boolean {
   const reason = errorResponse?.error?.errors?.[0]?.reason;
   // 'authError' typically means expired, 'forbidden' means revoked
   return reason === 'authError' || reason === 'unauthorized';
@@ -156,7 +183,7 @@ export function isTokenExpiredError(errorResponse?: YouTubeApiErrorResponse): bo
 /**
  * Extracts retry-after value from response headers
  * Requirement 8.4: Handle rate limits with appropriate delays
- * 
+ *
  * @param headers - Response headers
  * @returns Retry delay in milliseconds, or null if not specified
  */
@@ -182,7 +209,7 @@ export function extractRetryAfter(headers: Headers): number | null {
 /**
  * Creates an AppError from a YouTube API error response
  * Requirements: 7.4, 8.4 - Display wait time when rate limited
- * 
+ *
  * @param status - HTTP status code
  * @param errorResponse - Parsed error response
  * @param retryAfter - Optional retry delay in seconds
@@ -191,7 +218,7 @@ export function extractRetryAfter(headers: Headers): number | null {
 export function createYouTubeApiError(
   status: number,
   errorResponse?: YouTubeApiErrorResponse,
-  retryAfter?: number
+  retryAfter?: number,
 ): AppError {
   const reason = errorResponse?.error?.errors?.[0]?.reason;
   const message = errorResponse?.error?.message || 'Unknown YouTube API error';
@@ -242,7 +269,8 @@ export function createYouTubeApiError(
     return {
       code: ErrorCodes.NETWORK_ERROR,
       message,
-      userMessage: 'A network error occurred. Please check your connection and try again.',
+      userMessage:
+        'A network error occurred. Please check your connection and try again.',
       retryable: true,
     };
   }
@@ -257,22 +285,22 @@ export function createYouTubeApiError(
 
 /**
  * Sleeps for the specified duration
- * 
+ *
  * @param ms - Duration in milliseconds
  */
 export function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
  * Makes an authenticated request to the YouTube Data API
  * Requirements: 1.3, 8.4, 8.5
- * 
+ *
  * Features:
  * - Automatic token refresh on 401 responses
  * - Retry logic with exponential backoff
  * - Rate limit handling
- * 
+ *
  * @param endpoint - API endpoint (relative to base URL)
  * @param accessToken - OAuth access token
  * @param options - Request options
@@ -282,7 +310,7 @@ export function sleep(ms: number): Promise<void> {
 export async function youtubeApiRequest<T>(
   endpoint: string,
   accessToken: string,
-  options: YouTubeRequestOptions = {}
+  options: YouTubeRequestOptions = {},
 ): Promise<YouTubeApiResponse<T>> {
   if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') {
     return mockYoutubeApiRequest<T>(endpoint, options);
@@ -318,16 +346,16 @@ export async function youtubeApiRequest<T>(
       const response = await fetch(url.toString(), {
         method,
         headers: {
-          'Authorization': `Bearer ${currentToken}`,
+          Authorization: `Bearer ${currentToken}`,
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          Accept: 'application/json',
         },
         body: body ? JSON.stringify(body) : undefined,
       });
 
       // Handle successful responses
       if (response.ok) {
-        const data = await response.json() as T;
+        const data = (await response.json()) as T;
         return {
           data,
           status: response.status,
@@ -338,7 +366,7 @@ export async function youtubeApiRequest<T>(
       // Parse error response
       let errorResponse: YouTubeApiErrorResponse | undefined;
       try {
-        errorResponse = await response.json() as YouTubeApiErrorResponse;
+        errorResponse = (await response.json()) as YouTubeApiErrorResponse;
       } catch {
         // Response body might not be JSON
       }
@@ -360,9 +388,14 @@ export async function youtubeApiRequest<T>(
 
       // Check if error is retryable
       const retryAfterMs = extractRetryAfter(response.headers);
-      const retryAfterSeconds = retryAfterMs ? Math.ceil(retryAfterMs / 1000) : undefined;
+      const retryAfterSeconds = retryAfterMs
+        ? Math.ceil(retryAfterMs / 1000)
+        : undefined;
 
-      if (isRetryableError(response.status, errorResponse) && attempt < retryConfig.maxRetries) {
+      if (
+        isRetryableError(response.status, errorResponse) &&
+        attempt < retryConfig.maxRetries
+      ) {
         // Calculate delay - use Retry-After header if available
         const delay = retryAfterMs ?? calculateRetryDelay(attempt, retryConfig);
         await sleep(delay);
@@ -370,8 +403,11 @@ export async function youtubeApiRequest<T>(
       }
 
       // Non-retryable error or max retries exceeded
-      throw createYouTubeApiError(response.status, errorResponse, retryAfterSeconds);
-
+      throw createYouTubeApiError(
+        response.status,
+        errorResponse,
+        retryAfterSeconds,
+      );
     } catch (error) {
       // Handle network errors
       if (error instanceof TypeError && error.message.includes('fetch')) {
@@ -439,9 +475,9 @@ export interface RawYouTubeVideoResponse {
 /**
  * Normalizes raw YouTube API response into VideoMetadata
  * Requirements: 3.1, 3.4, 3.5, 3.6
- * 
+ *
  * Handles missing/restricted fields gracefully and ensures consistent data types
- * 
+ *
  * @param raw - Raw YouTube API video response
  * @param channelCategory - Channel category (fetched separately)
  * @param captions - Video captions/transcript (fetched separately)
@@ -452,25 +488,31 @@ export function normalizeVideoMetadata(
   raw: RawYouTubeVideoResponse,
   channelCategory?: string,
   captions?: string,
-  chapterTitles?: string[]
+  chapterTitles?: string[],
 ): VideoMetadata {
   // Extract and normalize required fields with defaults
   const videoId = typeof raw.id === 'string' ? raw.id.trim() : '';
-  const title = typeof raw.snippet?.title === 'string' ? raw.snippet.title.trim() : '';
-  const description = typeof raw.snippet?.description === 'string' ? raw.snippet.description : '';
-  const channelName = typeof raw.snippet?.channelTitle === 'string' ? raw.snippet.channelTitle.trim() : '';
+  const title =
+    typeof raw.snippet?.title === 'string' ? raw.snippet.title.trim() : '';
+  const description =
+    typeof raw.snippet?.description === 'string' ? raw.snippet.description : '';
+  const channelName =
+    typeof raw.snippet?.channelTitle === 'string'
+      ? raw.snippet.channelTitle.trim()
+      : '';
 
   // Normalize tags array - ensure it's always an array of strings
   let tags: string[] = [];
   if (Array.isArray(raw.snippet?.tags)) {
     tags = raw.snippet.tags
       .filter((tag): tag is string => typeof tag === 'string')
-      .map(tag => tag.trim())
-      .filter(tag => tag.length > 0);
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
   }
 
   // Normalize channel category
-  const normalizedChannelCategory = typeof channelCategory === 'string' ? channelCategory.trim() : '';
+  const normalizedChannelCategory =
+    typeof channelCategory === 'string' ? channelCategory.trim() : '';
 
   // Build normalized metadata object
   const metadata: VideoMetadata = {
@@ -490,8 +532,8 @@ export function normalizeVideoMetadata(
   if (Array.isArray(chapterTitles) && chapterTitles.length > 0) {
     const normalizedChapters = chapterTitles
       .filter((title): title is string => typeof title === 'string')
-      .map(title => title.trim())
-      .filter(title => title.length > 0);
+      .map((title) => title.trim())
+      .filter((title) => title.length > 0);
 
     if (normalizedChapters.length > 0) {
       metadata.chapterTitles = normalizedChapters;
@@ -553,12 +595,15 @@ export interface ExtractMetadataOptions {
 /**
  * Validates and normalizes a string field
  * Returns the normalized string or empty string if invalid
- * 
+ *
  * @param value - Value to validate
  * @param trim - Whether to trim whitespace (default: true)
  * @returns Normalized string
  */
-export function normalizeStringField(value: unknown, trim: boolean = true): string {
+export function normalizeStringField(
+  value: unknown,
+  trim: boolean = true,
+): string {
   if (typeof value !== 'string') {
     return '';
   }
@@ -568,7 +613,7 @@ export function normalizeStringField(value: unknown, trim: boolean = true): stri
 /**
  * Validates and normalizes an array of strings
  * Filters out non-string values and empty strings
- * 
+ *
  * @param value - Value to validate
  * @returns Normalized string array
  */
@@ -578,26 +623,26 @@ export function normalizeStringArrayField(value: unknown): string[] {
   }
   return value
     .filter((item): item is string => typeof item === 'string')
-    .map(item => item.trim())
-    .filter(item => item.length > 0);
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
 }
 
 /**
  * Extracts VideoMetadata from a Video object
  * Requirements: 3.1, 3.4, 3.5, 3.6
- * 
+ *
  * This function handles missing/restricted fields gracefully by:
  * - Logging warnings for missing required fields
  * - Providing default values for missing fields
  * - Normalizing and validating all data types
- * 
+ *
  * @param video - Video object to extract metadata from
  * @param options - Extraction options
  * @returns MetadataExtractionResult with metadata and missing field info
  */
 export function extractVideoMetadata(
   video: Video,
-  options: ExtractMetadataOptions = {}
+  options: ExtractMetadataOptions = {},
 ): MetadataExtractionResult {
   const { logger = defaultMetadataLogger, logMissingFields = true } = options;
 
@@ -674,10 +719,14 @@ export function extractVideoMetadata(
   }
 
   // Extract optional chapter titles from chapters array
-  if (video.chapters && Array.isArray(video.chapters) && video.chapters.length > 0) {
+  if (
+    video.chapters &&
+    Array.isArray(video.chapters) &&
+    video.chapters.length > 0
+  ) {
     const chapterTitles = video.chapters
-      .map(chapter => normalizeStringField(chapter?.title))
-      .filter(title => title.length > 0);
+      .map((chapter) => normalizeStringField(chapter?.title))
+      .filter((title) => title.length > 0);
 
     if (chapterTitles.length > 0) {
       metadata.chapterTitles = chapterTitles;
@@ -694,40 +743,40 @@ export function extractVideoMetadata(
 /**
  * Extracts VideoMetadata from multiple Video objects
  * Requirements: 3.1, 3.4, 3.5, 3.6
- * 
+ *
  * Processes a batch of videos and returns metadata for all,
  * continuing even if some videos have missing fields.
- * 
+ *
  * @param videos - Array of Video objects
  * @param options - Extraction options
  * @returns Array of MetadataExtractionResult
  */
 export function extractVideoMetadataBatch(
   videos: Video[],
-  options: ExtractMetadataOptions = {}
+  options: ExtractMetadataOptions = {},
 ): MetadataExtractionResult[] {
-  return videos.map(video => extractVideoMetadata(video, options));
+  return videos.map((video) => extractVideoMetadata(video, options));
 }
 
 /**
  * Extracts just the VideoMetadata objects from a batch of videos
  * Convenience function when you don't need the missing field info
- * 
+ *
  * @param videos - Array of Video objects
  * @param options - Extraction options
  * @returns Array of VideoMetadata
  */
 export function extractVideoMetadataSimple(
   videos: Video[],
-  options: ExtractMetadataOptions = {}
+  options: ExtractMetadataOptions = {},
 ): VideoMetadata[] {
-  return videos.map(video => extractVideoMetadata(video, options).metadata);
+  return videos.map((video) => extractVideoMetadata(video, options).metadata);
 }
 
 /**
  * Validates that a VideoMetadata object has all required fields
  * Returns true if the metadata is valid for LLM analysis
- * 
+ *
  * @param metadata - VideoMetadata to validate
  * @returns true if valid, false otherwise
  */
@@ -741,8 +790,13 @@ export function isValidVideoMetadata(metadata: VideoMetadata): boolean {
   if (typeof metadata.channelCategory !== 'string') return false;
 
   // Optional fields must be correct type if present
-  if (metadata.captions !== undefined && typeof metadata.captions !== 'string') return false;
-  if (metadata.chapterTitles !== undefined && !Array.isArray(metadata.chapterTitles)) return false;
+  if (metadata.captions !== undefined && typeof metadata.captions !== 'string')
+    return false;
+  if (
+    metadata.chapterTitles !== undefined &&
+    !Array.isArray(metadata.chapterTitles)
+  )
+    return false;
 
   return true;
 }
@@ -750,7 +804,7 @@ export function isValidVideoMetadata(metadata: VideoMetadata): boolean {
 /**
  * Serializes VideoMetadata to JSON string
  * Requirements: 3.6
- * 
+ *
  * @param metadata - VideoMetadata object to serialize
  * @returns JSON string representation
  */
@@ -761,7 +815,7 @@ export function serializeVideoMetadata(metadata: VideoMetadata): string {
 /**
  * Deserializes JSON string to VideoMetadata
  * Requirements: 3.6
- * 
+ *
  * @param json - JSON string to deserialize
  * @returns VideoMetadata object
  * @throws Error if JSON is invalid or doesn't match VideoMetadata structure
@@ -791,10 +845,17 @@ export function deserializeVideoMetadata(json: string): VideoMetadata {
 
   // Validate optional fields if present
   if (parsed.captions !== undefined && typeof parsed.captions !== 'string') {
-    throw new Error('Invalid VideoMetadata: captions must be a string if present');
+    throw new Error(
+      'Invalid VideoMetadata: captions must be a string if present',
+    );
   }
-  if (parsed.chapterTitles !== undefined && !Array.isArray(parsed.chapterTitles)) {
-    throw new Error('Invalid VideoMetadata: chapterTitles must be an array if present');
+  if (
+    parsed.chapterTitles !== undefined &&
+    !Array.isArray(parsed.chapterTitles)
+  ) {
+    throw new Error(
+      'Invalid VideoMetadata: chapterTitles must be an array if present',
+    );
   }
 
   return parsed as VideoMetadata;
@@ -861,11 +922,11 @@ export interface GetCaptionsOptions {
 /**
  * Fetches available caption tracks for a video
  * Requirements: 3.2
- * 
+ *
  * Note: This function retrieves the list of available caption tracks.
  * Downloading the actual caption text requires additional OAuth scopes
  * and is typically done through the captions.download endpoint.
- * 
+ *
  * @param accessToken - OAuth access token
  * @param videoId - ID of the video to fetch captions for
  * @param options - Fetch options
@@ -874,7 +935,7 @@ export interface GetCaptionsOptions {
 export async function getVideoCaptionTracks(
   accessToken: string,
   videoId: string,
-  options: GetCaptionsOptions = {}
+  options: GetCaptionsOptions = {},
 ): Promise<CaptionTrack[]> {
   const { onTokenRefresh } = options;
 
@@ -888,14 +949,14 @@ export async function getVideoCaptionTracks(
           videoId,
         },
         onTokenRefresh,
-      }
+      },
     );
 
     if (!response.data.items || !Array.isArray(response.data.items)) {
       return [];
     }
 
-    return response.data.items.map(item => ({
+    return response.data.items.map((item) => ({
       id: item.id || '',
       language: item.snippet?.language || '',
       name: item.snippet?.name || '',
@@ -915,10 +976,10 @@ export async function getVideoCaptionTracks(
 /**
  * Checks if a video has captions available
  * Requirements: 3.2
- * 
+ *
  * This is a lightweight check using the video's contentDetails.caption field
  * which indicates if captions are available without making an additional API call.
- * 
+ *
  * @param captionField - The caption field from video contentDetails ('true' or 'false')
  * @returns true if captions are available
  */
@@ -929,36 +990,40 @@ export function hasCaptionsAvailable(captionField?: string): boolean {
 /**
  * Selects the best caption track based on preferences
  * Requirements: 3.2
- * 
+ *
  * Priority:
  * 1. Manual captions in preferred language
  * 2. Manual captions in any language
  * 3. Auto-generated captions in preferred language
  * 4. Auto-generated captions in any language
- * 
+ *
  * @param tracks - Available caption tracks
  * @param preferredLanguage - Preferred language code (default: 'en')
  * @returns Best matching caption track, or undefined if none available
  */
 export function selectBestCaptionTrack(
   tracks: CaptionTrack[],
-  preferredLanguage: string = 'en'
+  preferredLanguage: string = 'en',
 ): CaptionTrack | undefined {
   if (tracks.length === 0) return undefined;
 
   // Separate manual and auto-generated tracks
-  const manualTracks = tracks.filter(t => !t.isAutoGenerated);
-  const autoTracks = tracks.filter(t => t.isAutoGenerated);
+  const manualTracks = tracks.filter((t) => !t.isAutoGenerated);
+  const autoTracks = tracks.filter((t) => t.isAutoGenerated);
 
   // Try manual tracks first
-  const manualPreferred = manualTracks.find(t => t.language === preferredLanguage);
+  const manualPreferred = manualTracks.find(
+    (t) => t.language === preferredLanguage,
+  );
   if (manualPreferred) return manualPreferred;
 
   const manualAny = manualTracks[0];
   if (manualAny) return manualAny;
 
   // Fall back to auto-generated
-  const autoPreferred = autoTracks.find(t => t.language === preferredLanguage);
+  const autoPreferred = autoTracks.find(
+    (t) => t.language === preferredLanguage,
+  );
   if (autoPreferred) return autoPreferred;
 
   return autoTracks[0];
@@ -986,19 +1051,19 @@ export interface ExtractChaptersOptions {
 /**
  * Extracts chapters from video description with validation
  * Requirements: 3.3
- * 
+ *
  * YouTube chapters must meet certain criteria:
  * - At least 3 chapters
  * - First chapter must start at 0:00
  * - Chapters must be in chronological order
- * 
+ *
  * @param description - Video description text
  * @param options - Extraction options
  * @returns Array of validated Chapter objects
  */
 export function extractChaptersWithValidation(
   description?: string,
-  options: ExtractChaptersOptions = {}
+  options: ExtractChaptersOptions = {},
 ): Chapter[] {
   const { minChapters = 3, requireStartAtZero = true } = options;
 
@@ -1028,9 +1093,9 @@ export function extractChaptersWithValidation(
 /**
  * Extracts chapter titles from a list of chapters
  * Requirements: 3.3
- * 
+ *
  * Convenience function to get just the titles for LLM analysis
- * 
+ *
  * @param chapters - Array of Chapter objects
  * @returns Array of chapter title strings
  */
@@ -1040,24 +1105,26 @@ export function extractChapterTitles(chapters?: Chapter[]): string[] {
   }
 
   return chapters
-    .map(chapter => chapter.title?.trim())
-    .filter((title): title is string => typeof title === 'string' && title.length > 0);
+    .map((chapter) => chapter.title?.trim())
+    .filter(
+      (title): title is string => typeof title === 'string' && title.length > 0,
+    );
 }
 
 /**
  * Combines chapter information from multiple sources
  * Requirements: 3.3
- * 
+ *
  * Merges chapters from description parsing with any additional chapter data
  * (e.g., from YouTube's chapter API if available in the future)
- * 
+ *
  * @param descriptionChapters - Chapters extracted from description
  * @param apiChapters - Chapters from API (if available)
  * @returns Merged and deduplicated chapter list
  */
 export function mergeChapterSources(
   descriptionChapters: Chapter[],
-  apiChapters?: Chapter[]
+  apiChapters?: Chapter[],
 ): Chapter[] {
   // If no API chapters, return description chapters
   if (!apiChapters || apiChapters.length === 0) {
@@ -1093,10 +1160,10 @@ export interface VideoCaptionChapterResult {
 /**
  * Fetches caption and chapter information for a video
  * Requirements: 3.2, 3.3
- * 
+ *
  * This is a convenience function that combines caption track fetching
  * and chapter extraction into a single call.
- * 
+ *
  * @param accessToken - OAuth access token
  * @param videoId - ID of the video
  * @param description - Video description (for chapter extraction)
@@ -1109,7 +1176,7 @@ export async function getVideoCaptionAndChapterInfo(
   videoId: string,
   description?: string,
   captionField?: string,
-  options: GetCaptionsOptions = {}
+  options: GetCaptionsOptions = {},
 ): Promise<VideoCaptionChapterResult> {
   const { preferredLanguage = 'en' } = options;
 
@@ -1122,7 +1189,10 @@ export async function getVideoCaptionAndChapterInfo(
 
   if (hasCaptions) {
     captionTracks = await getVideoCaptionTracks(accessToken, videoId, options);
-    selectedCaptionTrack = selectBestCaptionTrack(captionTracks, preferredLanguage);
+    selectedCaptionTrack = selectBestCaptionTrack(
+      captionTracks,
+      preferredLanguage,
+    );
   }
 
   // Extract chapters from description
@@ -1189,7 +1259,10 @@ export interface YouTubePlaylistItem {
 /**
  * Progress callback for playlist fetching
  */
-export type PlaylistFetchProgressCallback = (current: number, total: number) => void;
+export type PlaylistFetchProgressCallback = (
+  current: number,
+  total: number,
+) => void;
 
 /**
  * Options for getPlaylists function
@@ -1217,7 +1290,7 @@ export interface YouTubeThumbnails {
 /**
  * Determines the best thumbnail URL from YouTube thumbnails object
  * Prefers higher quality thumbnails when available
- * 
+ *
  * @param thumbnails - YouTube thumbnails object
  * @returns Best available thumbnail URL or empty string
  */
@@ -1225,7 +1298,8 @@ export function getBestThumbnailUrl(thumbnails?: YouTubeThumbnails): string {
   if (!thumbnails) return '';
 
   // Prefer higher quality thumbnails
-  const url = thumbnails.maxres?.url ||
+  const url =
+    thumbnails.maxres?.url ||
     thumbnails.standard?.url ||
     thumbnails.high?.url ||
     thumbnails.medium?.url ||
@@ -1237,7 +1311,7 @@ export function getBestThumbnailUrl(thumbnails?: YouTubeThumbnails): string {
 /**
  * Determines if a playlist is the "Watch Later" playlist
  * YouTube's Watch Later playlist has a special ID format: WL
- * 
+ *
  * @param playlistId - The playlist ID to check
  * @returns true if this is the Watch Later playlist
  */
@@ -1247,7 +1321,7 @@ export function isWatchLaterPlaylist(playlistId: string): boolean {
 
 /**
  * Normalizes a YouTube API playlist item into our Playlist type
- * 
+ *
  * @param item - Raw YouTube API playlist item
  * @returns Normalized Playlist object
  */
@@ -1276,12 +1350,12 @@ export function normalizePlaylist(item: YouTubePlaylistItem): Playlist {
 /**
  * Fetches all playlists for the authenticated user
  * Requirements: 2.1, 2.3
- * 
+ *
  * Features:
  * - Handles pagination for large playlist collections
  * - Identifies and flags "Watch Later" playlist
  * - Supports progress tracking
- * 
+ *
  * @param accessToken - OAuth access token
  * @param options - Fetch options
  * @returns Array of user playlists
@@ -1289,7 +1363,7 @@ export function normalizePlaylist(item: YouTubePlaylistItem): Playlist {
  */
 export async function getPlaylists(
   accessToken: string,
-  options: GetPlaylistsOptions = {}
+  options: GetPlaylistsOptions = {},
 ): Promise<Playlist[]> {
   const { onTokenRefresh, onProgress, maxResults } = options;
 
@@ -1313,7 +1387,7 @@ export async function getPlaylists(
           pageToken,
         },
         onTokenRefresh,
-      }
+      },
     );
 
     const data = response.data;
@@ -1351,24 +1425,30 @@ export async function getPlaylists(
 
   // Try to fetch Watch Later playlist separately if not already included
   // Watch Later has a special ID "WL" and may not appear in the regular list
-  const hasWatchLater = playlists.some(p => p.isWatchLater);
+  const hasWatchLater = playlists.some((p) => p.isWatchLater);
 
   if (!hasWatchLater) {
     try {
-      const watchLaterResponse = await youtubeApiRequest<YouTubePlaylistListResponse>(
-        '/playlists',
-        accessToken,
-        {
-          params: {
-            part: 'snippet,contentDetails,status',
-            id: 'WL',
+      const watchLaterResponse =
+        await youtubeApiRequest<YouTubePlaylistListResponse>(
+          '/playlists',
+          accessToken,
+          {
+            params: {
+              part: 'snippet,contentDetails,status',
+              id: 'WL',
+            },
+            onTokenRefresh,
           },
-          onTokenRefresh,
-        }
-      );
+        );
 
-      if (watchLaterResponse.data.items && watchLaterResponse.data.items.length > 0) {
-        const watchLaterPlaylist = normalizePlaylist(watchLaterResponse.data.items[0]);
+      if (
+        watchLaterResponse.data.items &&
+        watchLaterResponse.data.items.length > 0
+      ) {
+        const watchLaterPlaylist = normalizePlaylist(
+          watchLaterResponse.data.items[0],
+        );
         // Insert Watch Later at the beginning for prominence
         playlists.unshift(watchLaterPlaylist);
       }
@@ -1380,7 +1460,6 @@ export async function getPlaylists(
 
   return playlists;
 }
-
 
 // ============================================
 // Video Retrieval from Playlists
@@ -1497,7 +1576,10 @@ export interface YouTubeVideoItem {
 /**
  * Progress callback for video fetching
  */
-export type VideoFetchProgressCallback = (current: number, total: number) => void;
+export type VideoFetchProgressCallback = (
+  current: number,
+  total: number,
+) => void;
 
 /**
  * Options for getPlaylistVideos function
@@ -1514,7 +1596,7 @@ export interface GetPlaylistVideosOptions {
 /**
  * Parses ISO 8601 duration string to human-readable format
  * YouTube returns duration in ISO 8601 format (e.g., PT1H2M3S)
- * 
+ *
  * @param isoDuration - ISO 8601 duration string
  * @returns Human-readable duration string (e.g., "1:02:03" or "2:03")
  */
@@ -1540,11 +1622,13 @@ export function parseIsoDuration(isoDuration?: string): string {
  * Extracts chapters from video description
  * YouTube chapters are typically formatted as timestamps in the description
  * Format: "0:00 Chapter Title" or "00:00 Chapter Title" or "0:00:00 Chapter Title"
- * 
+ *
  * @param description - Video description text
  * @returns Array of Chapter objects
  */
-export function extractChaptersFromDescription(description?: string): Chapter[] {
+export function extractChaptersFromDescription(
+  description?: string,
+): Chapter[] {
   if (!description) return [];
 
   const chapters: Chapter[] = [];
@@ -1576,18 +1660,20 @@ export function extractChaptersFromDescription(description?: string): Chapter[] 
 /**
  * Normalizes a YouTube video item into our Video type
  * Combines playlist item data with full video details
- * 
+ *
  * @param playlistItem - Playlist item from playlistItems.list
  * @param videoDetails - Full video details from videos.list
  * @returns Normalized Video object
  */
 export function normalizeVideo(
   playlistItem: YouTubePlaylistVideoItem,
-  videoDetails?: YouTubeVideoItem
+  videoDetails?: YouTubeVideoItem,
 ): Video {
   const playlistItemId = playlistItem.id || '';
-  const videoId = playlistItem.contentDetails?.videoId ||
-    playlistItem.snippet?.resourceId?.videoId || '';
+  const videoId =
+    playlistItem.contentDetails?.videoId ||
+    playlistItem.snippet?.resourceId?.videoId ||
+    '';
 
   // Use video details snippet if available for richer data (tags, categoryId)
   const videoSnippet = videoDetails?.snippet;
@@ -1596,13 +1682,20 @@ export function normalizeVideo(
 
   // Prefer video details for most fields, fall back to playlist item
   const title = (videoSnippet?.title || playlistSnippet?.title || '').trim();
-  const description = videoSnippet?.description || playlistSnippet?.description || '';
-  const channelName = (videoSnippet?.channelTitle ||
+  const description =
+    videoSnippet?.description || playlistSnippet?.description || '';
+  const channelName = (
+    videoSnippet?.channelTitle ||
     playlistSnippet?.channelTitle ||
-    playlistSnippet?.videoOwnerChannelTitle || '').trim();
-  const thumbnailUrl = getBestThumbnailUrl(videoSnippet?.thumbnails || playlistSnippet?.thumbnails);
+    playlistSnippet?.videoOwnerChannelTitle ||
+    ''
+  ).trim();
+  const thumbnailUrl = getBestThumbnailUrl(
+    videoSnippet?.thumbnails || playlistSnippet?.thumbnails,
+  );
   const duration = parseIsoDuration(contentDetails?.duration);
-  const publishedAt = videoSnippet?.publishedAt ||
+  const publishedAt =
+    videoSnippet?.publishedAt ||
     playlistItem.contentDetails?.videoPublishedAt ||
     new Date().toISOString();
 
@@ -1644,7 +1737,7 @@ export function normalizeVideo(
 /**
  * Fetches full video details for a batch of video IDs
  * YouTube API allows up to 50 video IDs per request
- * 
+ *
  * @param accessToken - OAuth access token
  * @param videoIds - Array of video IDs to fetch
  * @param options - Request options
@@ -1653,7 +1746,7 @@ export function normalizeVideo(
 async function fetchVideoDetails(
   accessToken: string,
   videoIds: string[],
-  options: { onTokenRefresh?: TokenRefreshCallback } = {}
+  options: { onTokenRefresh?: TokenRefreshCallback } = {},
 ): Promise<Map<string, YouTubeVideoItem>> {
   const videoMap = new Map<string, YouTubeVideoItem>();
 
@@ -1675,7 +1768,7 @@ async function fetchVideoDetails(
             id: batch.join(','),
           },
           onTokenRefresh: options.onTokenRefresh,
-        }
+        },
       );
 
       if (response.data.items && Array.isArray(response.data.items)) {
@@ -1688,7 +1781,10 @@ async function fetchVideoDetails(
     } catch (error) {
       // Log error but continue with remaining batches
       // Videos that fail to fetch will use playlist item data only
-      console.warn(`Failed to fetch video details for batch starting at ${i}:`, error);
+      console.warn(
+        `Failed to fetch video details for batch starting at ${i}:`,
+        error,
+      );
     }
   }
 
@@ -1698,12 +1794,12 @@ async function fetchVideoDetails(
 /**
  * Fetches all videos from a playlist with full metadata
  * Requirements: 2.5, 2.6
- * 
+ *
  * Features:
  * - Handles pagination for large playlists
  * - Extracts full video metadata including duration, thumbnails, channel info
  * - Implements progress tracking during fetch
- * 
+ *
  * @param accessToken - OAuth access token
  * @param playlistId - ID of the playlist to fetch videos from
  * @param options - Fetch options
@@ -1713,7 +1809,7 @@ async function fetchVideoDetails(
 export async function getPlaylistVideos(
   accessToken: string,
   playlistId: string,
-  options: GetPlaylistVideosOptions = {}
+  options: GetPlaylistVideosOptions = {},
 ): Promise<Video[]> {
   const { onTokenRefresh, onProgress, maxResults } = options;
 
@@ -1738,7 +1834,7 @@ export async function getPlaylistVideos(
           pageToken,
         },
         onTokenRefresh,
-      }
+      },
     );
 
     const data = response.data;
@@ -1753,7 +1849,10 @@ export async function getPlaylistVideos(
       for (const item of data.items) {
         // Skip deleted or private videos
         const privacyStatus = item.status?.privacyStatus;
-        if (privacyStatus === 'private' || privacyStatus === 'privacyStatusUnspecified') {
+        if (
+          privacyStatus === 'private' ||
+          privacyStatus === 'privacyStatusUnspecified'
+        ) {
           continue;
         }
 
@@ -1784,17 +1883,23 @@ export async function getPlaylistVideos(
 
   // Phase 2: Fetch full video details for all videos
   const videoIds = playlistItems
-    .map(item => item.contentDetails?.videoId || item.snippet?.resourceId?.videoId)
+    .map(
+      (item) =>
+        item.contentDetails?.videoId || item.snippet?.resourceId?.videoId,
+    )
     .filter((id): id is string => typeof id === 'string' && id.length > 0);
 
-  const videoDetailsMap = await fetchVideoDetails(accessToken, videoIds, { onTokenRefresh });
+  const videoDetailsMap = await fetchVideoDetails(accessToken, videoIds, {
+    onTokenRefresh,
+  });
 
   // Phase 3: Combine playlist items with video details
   const videos: Video[] = [];
 
   for (let i = 0; i < playlistItems.length; i++) {
     const playlistItem = playlistItems[i];
-    const videoId = playlistItem.contentDetails?.videoId ||
+    const videoId =
+      playlistItem.contentDetails?.videoId ||
       playlistItem.snippet?.resourceId?.videoId;
 
     const videoDetails = videoId ? videoDetailsMap.get(videoId) : undefined;
@@ -1820,7 +1925,6 @@ export async function getPlaylistVideos(
 
   return videos;
 }
-
 
 // ============================================
 // Playlist Creation and Video Management
@@ -1934,10 +2038,12 @@ let lastOperationTime = 0;
 /**
  * Applies rate limiting delay before an operation
  * Requirement 7.4: Handle YouTube API rate limits with appropriate delays
- * 
+ *
  * @param config - Rate limit configuration
  */
-async function applyRateLimitDelay(config: RateLimitConfig = DEFAULT_RATE_LIMIT_CONFIG): Promise<void> {
+async function applyRateLimitDelay(
+  config: RateLimitConfig = DEFAULT_RATE_LIMIT_CONFIG,
+): Promise<void> {
   const now = Date.now();
   const timeSinceLastOp = now - lastOperationTime;
 
@@ -1957,29 +2063,33 @@ async function applyRateLimitDelay(config: RateLimitConfig = DEFAULT_RATE_LIMIT_
 /**
  * Increases rate limit delay after a rate limit error
  * Requirement 7.4: Handle YouTube API rate limits with appropriate delays
- * 
+ *
  * @param config - Rate limit configuration
  */
-function increaseRateLimitDelay(config: RateLimitConfig = DEFAULT_RATE_LIMIT_CONFIG): void {
+function increaseRateLimitDelay(
+  config: RateLimitConfig = DEFAULT_RATE_LIMIT_CONFIG,
+): void {
   currentRateLimitDelay = Math.min(
     currentRateLimitDelay * config.backoffMultiplier,
-    config.maxDelayMs
+    config.maxDelayMs,
   );
 }
 
 /**
  * Resets rate limit delay to minimum (after successful operations)
- * 
+ *
  * @param config - Rate limit configuration
  */
-function resetRateLimitDelay(config: RateLimitConfig = DEFAULT_RATE_LIMIT_CONFIG): void {
+function resetRateLimitDelay(
+  config: RateLimitConfig = DEFAULT_RATE_LIMIT_CONFIG,
+): void {
   currentRateLimitDelay = config.minDelayMs;
 }
 
 /**
  * Creates a new YouTube playlist
  * Requirement 7.1: Create new YouTube playlists for each category
- * 
+ *
  * @param accessToken - OAuth access token
  * @param title - Playlist title
  * @param options - Creation options
@@ -1989,12 +2099,12 @@ function resetRateLimitDelay(config: RateLimitConfig = DEFAULT_RATE_LIMIT_CONFIG
 export async function createPlaylist(
   accessToken: string,
   title: string,
-  options: CreatePlaylistOptions = {}
+  options: CreatePlaylistOptions = {},
 ): Promise<Playlist> {
   const {
     onTokenRefresh,
     description = '',
-    privacyStatus = 'private'
+    privacyStatus = 'private',
   } = options;
 
   // Validate title
@@ -2029,7 +2139,7 @@ export async function createPlaylist(
           },
         },
         onTokenRefresh,
-      }
+      },
     );
 
     // Reset rate limit delay on success
@@ -2061,7 +2171,7 @@ export async function createPlaylist(
  * Requirements: 7.3, 7.4
  * - Add videos to their respective playlists via YouTube API
  * - Handle YouTube API rate limits with appropriate delays
- * 
+ *
  * @param accessToken - OAuth access token
  * @param playlistId - ID of the playlist to add the video to
  * @param videoId - ID of the video to add
@@ -2073,7 +2183,7 @@ export async function addVideoToPlaylist(
   accessToken: string,
   playlistId: string,
   videoId: string,
-  options: AddVideoToPlaylistOptions = {}
+  options: AddVideoToPlaylistOptions = {},
 ): Promise<string> {
   const { onTokenRefresh, position } = options;
 
@@ -2135,7 +2245,7 @@ export async function addVideoToPlaylist(
         },
         body,
         onTokenRefresh,
-      }
+      },
     );
 
     // Reset rate limit delay on success
@@ -2155,7 +2265,7 @@ export async function addVideoToPlaylist(
 /**
  * Removes a video from a playlist
  * Requirement 7.7: Optionally remove videos from the original source playlist
- * 
+ *
  * @param accessToken - OAuth access token
  * @param playlistItemId - The playlist item ID (not the video ID)
  * @param options - Remove options
@@ -2164,7 +2274,7 @@ export async function addVideoToPlaylist(
 export async function removeVideoFromPlaylist(
   accessToken: string,
   playlistItemId: string,
-  options: RemoveVideoFromPlaylistOptions = {}
+  options: RemoveVideoFromPlaylistOptions = {},
 ): Promise<void> {
   const { onTokenRefresh } = options;
 
@@ -2184,17 +2294,13 @@ export async function removeVideoFromPlaylist(
   try {
     // YouTube API DELETE request for playlist items
     // Note: This endpoint returns 204 No Content on success
-    await youtubeApiRequest<void>(
-      '/playlistItems',
-      accessToken,
-      {
-        method: 'DELETE',
-        params: {
-          id: playlistItemId.trim(),
-        },
-        onTokenRefresh,
-      }
-    );
+    await youtubeApiRequest<void>('/playlistItems', accessToken, {
+      method: 'DELETE',
+      params: {
+        id: playlistItemId.trim(),
+      },
+      onTokenRefresh,
+    });
 
     // Reset rate limit delay on success
     resetRateLimitDelay();
@@ -2211,7 +2317,7 @@ export async function removeVideoFromPlaylist(
  * Batch adds multiple videos to a playlist with rate limit handling
  * Convenience function for adding multiple videos with progress tracking
  * Requirements: 7.3, 7.4
- * 
+ *
  * @param accessToken - OAuth access token
  * @param playlistId - ID of the playlist to add videos to
  * @param videoIds - Array of video IDs to add
@@ -2225,10 +2331,16 @@ export async function addVideosToPlaylist(
   options: {
     onTokenRefresh?: TokenRefreshCallback;
     onProgress?: (current: number, total: number) => void;
-  } = {}
-): Promise<Array<{ videoId: string; playlistItemId?: string; error?: AppError }>> {
+  } = {},
+): Promise<
+  Array<{ videoId: string; playlistItemId?: string; error?: AppError }>
+> {
   const { onTokenRefresh, onProgress } = options;
-  const results: Array<{ videoId: string; playlistItemId?: string; error?: AppError }> = [];
+  const results: Array<{
+    videoId: string;
+    playlistItemId?: string;
+    error?: AppError;
+  }> = [];
 
   for (let i = 0; i < videoIds.length; i++) {
     const videoId = videoIds[i];
@@ -2238,7 +2350,7 @@ export async function addVideosToPlaylist(
         accessToken,
         playlistId,
         videoId,
-        { onTokenRefresh }
+        { onTokenRefresh },
       );
 
       results.push({ videoId, playlistItemId });
@@ -2247,12 +2359,14 @@ export async function addVideosToPlaylist(
       // Requirement 8.6: Continue with remaining items and report failed items
       results.push({
         videoId,
-        error: isAppError(error) ? error : {
-          code: ErrorCodes.NETWORK_ERROR,
-          message: error instanceof Error ? error.message : 'Unknown error',
-          userMessage: 'Failed to add video to playlist.',
-          retryable: true,
-        },
+        error: isAppError(error)
+          ? error
+          : {
+              code: ErrorCodes.NETWORK_ERROR,
+              message: error instanceof Error ? error.message : 'Unknown error',
+              userMessage: 'Failed to add video to playlist.',
+              retryable: true,
+            },
       });
     }
 
@@ -2269,7 +2383,7 @@ export async function addVideosToPlaylist(
  * Batch removes multiple videos from a playlist with rate limit handling
  * Convenience function for removing multiple videos with progress tracking
  * Requirement 7.7: Remove videos from the original source playlist
- * 
+ *
  * @param accessToken - OAuth access token
  * @param playlistItemIds - Array of playlist item IDs to remove
  * @param options - Options including progress callback
@@ -2281,16 +2395,24 @@ export async function removeVideosFromPlaylist(
   options: {
     onTokenRefresh?: TokenRefreshCallback;
     onProgress?: (current: number, total: number) => void;
-  } = {}
-): Promise<Array<{ playlistItemId: string; success: boolean; error?: AppError }>> {
+  } = {},
+): Promise<
+  Array<{ playlistItemId: string; success: boolean; error?: AppError }>
+> {
   const { onTokenRefresh, onProgress } = options;
-  const results: Array<{ playlistItemId: string; success: boolean; error?: AppError }> = [];
+  const results: Array<{
+    playlistItemId: string;
+    success: boolean;
+    error?: AppError;
+  }> = [];
 
   for (let i = 0; i < playlistItemIds.length; i++) {
     const playlistItemId = playlistItemIds[i];
 
     try {
-      await removeVideoFromPlaylist(accessToken, playlistItemId, { onTokenRefresh });
+      await removeVideoFromPlaylist(accessToken, playlistItemId, {
+        onTokenRefresh,
+      });
       results.push({ playlistItemId, success: true });
     } catch (error) {
       // Continue with remaining videos even if one fails
@@ -2298,12 +2420,14 @@ export async function removeVideosFromPlaylist(
       results.push({
         playlistItemId,
         success: false,
-        error: isAppError(error) ? error : {
-          code: ErrorCodes.NETWORK_ERROR,
-          message: error instanceof Error ? error.message : 'Unknown error',
-          userMessage: 'Failed to remove video from playlist.',
-          retryable: true,
-        },
+        error: isAppError(error)
+          ? error
+          : {
+              code: ErrorCodes.NETWORK_ERROR,
+              message: error instanceof Error ? error.message : 'Unknown error',
+              userMessage: 'Failed to remove video from playlist.',
+              retryable: true,
+            },
       });
     }
 

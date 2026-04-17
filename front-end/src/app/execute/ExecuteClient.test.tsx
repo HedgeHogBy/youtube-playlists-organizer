@@ -75,7 +75,7 @@ describe('ExecuteClient', () => {
     vi.clearAllMocks();
     (useRouter as any).mockReturnValue(mockRouter);
     (useAppStore as any).mockImplementation((selector: any) =>
-      selector(mockStoreState)
+      selector(mockStoreState),
     );
   });
 
@@ -84,13 +84,17 @@ describe('ExecuteClient', () => {
 
     expect(screen.getByText('Execute Categorization')).toBeInTheDocument();
     expect(screen.getByText('Ready to Execute')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /start execution/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /start execution/i }),
+    ).toBeInTheDocument();
   });
 
   it('displays category and video count', () => {
     render(<ExecuteClient />);
 
-    expect(screen.getByText(/2 playlists will be created/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/2 playlists will be created/i),
+    ).toBeInTheDocument();
     expect(screen.getByText(/3 total videos/i)).toBeInTheDocument();
   });
 
@@ -105,13 +109,15 @@ describe('ExecuteClient', () => {
           pendingOperations: [],
           lastSuccessfulIndex: 0,
         },
-      })
+      }),
     );
 
     render(<ExecuteClient />);
 
     expect(screen.getByText('Resume Previous Execution')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /resume execution/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /resume execution/i }),
+    ).toBeInTheDocument();
   });
 
   it('displays success summary after completion', () => {
@@ -131,7 +137,7 @@ describe('ExecuteClient', () => {
           failedOperations: [],
           removedFromSource: 0,
         },
-      })
+      }),
     );
 
     render(<ExecuteClient />);
@@ -157,15 +163,19 @@ describe('ExecuteClient', () => {
           ],
           removedFromSource: 0,
         },
-      })
+      }),
     );
 
     render(<ExecuteClient />);
 
     expect(screen.getAllByText(/failed operations/i)[0]).toBeInTheDocument();
-    expect(screen.getByText('Create playlist: Tech Tutorials')).toBeInTheDocument();
+    expect(
+      screen.getByText('Create playlist: Tech Tutorials'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Rate limit exceeded')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /retry failed operations/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /retry failed operations/i }),
+    ).toBeInTheDocument();
   });
 
   it('shows progress during execution', () => {
@@ -178,13 +188,15 @@ describe('ExecuteClient', () => {
           total: 10,
           currentOperation: 'Adding videos to Tech Tutorials',
         },
-      })
+      }),
     );
 
     render(<ExecuteClient />);
 
     expect(screen.getByText('Executing Categorization')).toBeInTheDocument();
-    expect(screen.getByText('Adding videos to Tech Tutorials')).toBeInTheDocument();
+    expect(
+      screen.getByText('Adding videos to Tech Tutorials'),
+    ).toBeInTheDocument();
     expect(screen.getByText('50%')).toBeInTheDocument();
     expect(screen.getByText('5 of 10 operations')).toBeInTheDocument();
   });
@@ -208,22 +220,28 @@ describe('ExecuteClient', () => {
           videos: [],
           contentHash: 'hash123',
         },
-      })
+      }),
     );
 
     render(<ExecuteClient />);
 
     // Check the "Remove from source" checkbox
-    const checkbox = screen.getByLabelText(/remove videos from source playlist/i);
+    const checkbox = screen.getByLabelText(
+      /remove videos from source playlist/i,
+    );
     await user.click(checkbox);
 
     // Click start execution
-    const startButton = screen.getByRole('button', { name: /start execution/i });
+    const startButton = screen.getByRole('button', {
+      name: /start execution/i,
+    });
     await user.click(startButton);
 
     // Should show backup confirmation dialog
     await waitFor(() => {
-      expect(screen.getByText('Backup Confirmation Required')).toBeInTheDocument();
+      expect(
+        screen.getByText('Backup Confirmation Required'),
+      ).toBeInTheDocument();
     });
   });
 
@@ -232,7 +250,7 @@ describe('ExecuteClient', () => {
       selector({
         ...mockStoreState,
         categories: [],
-      })
+      }),
     );
 
     render(<ExecuteClient />);
@@ -245,7 +263,7 @@ describe('ExecuteClient', () => {
       selector({
         ...mockStoreState,
         executionStatus: 'error',
-      })
+      }),
     );
 
     render(<ExecuteClient />);

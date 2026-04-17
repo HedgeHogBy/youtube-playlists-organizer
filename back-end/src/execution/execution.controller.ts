@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Delete, Param, Body, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ExecutionService } from './execution.service';
 import { Request } from 'express';
@@ -12,7 +21,7 @@ export class ExecutionController {
   @Post('state')
   async saveExecutionState(
     @Req() req: Request,
-    @Body('state') state: ExecutionState
+    @Body('state') state: ExecutionState,
   ) {
     const userId = (req.user as any).id;
     await this.executionService.saveExecutionState(userId, state);
@@ -22,7 +31,7 @@ export class ExecutionController {
   @Get('state/:executionId')
   async getExecutionState(
     @Req() req: Request,
-    @Param('executionId') executionId: string
+    @Param('executionId') executionId: string,
   ) {
     const userId = (req.user as any).id;
     return this.executionService.getExecutionState(userId, executionId);
@@ -31,7 +40,7 @@ export class ExecutionController {
   @Delete('state/:executionId')
   async clearExecutionState(
     @Req() req: Request,
-    @Param('executionId') executionId: string
+    @Param('executionId') executionId: string,
   ) {
     const userId = (req.user as any).id;
     await this.executionService.clearExecutionState(userId, executionId);

@@ -21,7 +21,10 @@ export function DraggableVideoCard({
 }: DraggableVideoCardProps) {
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', JSON.stringify({ videoId: video.id, categoryId }));
+    e.dataTransfer.setData(
+      'text/plain',
+      JSON.stringify({ videoId: video.id, categoryId }),
+    );
     onDragStart(video.id, categoryId);
   };
 
@@ -39,7 +42,7 @@ export function DraggableVideoCard({
         'group relative flex items-center gap-3 rounded-lg border bg-card p-2 transition-all duration-200',
         'cursor-grab active:cursor-grabbing',
         'hover:shadow-md hover:border-primary/50',
-        isDragging && 'opacity-50 scale-95'
+        isDragging && 'opacity-50 scale-95',
       )}
       role="listitem"
       aria-label={`${video.title}, drag to reassign`}
@@ -73,7 +76,9 @@ export function DraggableVideoCard({
       {/* Video Info */}
       <div className="min-w-0 flex-1">
         <h4 className="truncate text-sm font-medium">{video.title}</h4>
-        <p className="truncate text-xs text-muted-foreground">{video.channelName}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {video.channelName}
+        </p>
       </div>
 
       {/* Remove Button */}

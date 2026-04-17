@@ -21,11 +21,11 @@ export async function auth(): Promise<YouTubeSession | null> {
     return null;
   }
 
-  // To properly get user data, we'd fetch NestJS. 
+  // To properly get user data, we'd fetch NestJS.
   // For UI routing protection, the presence of the cookie is enough.
   return {
     user: {
       id: 'authenticated', // generic ID
-    }
+    },
   };
 }

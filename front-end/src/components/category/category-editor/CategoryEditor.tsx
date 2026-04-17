@@ -86,14 +86,20 @@ export function CategoryEditor({
 
   const handleRename = () => {
     if (editorState.selectedCategoryId && editorState.newName.trim()) {
-      onRenameCategory?.(editorState.selectedCategoryId, editorState.newName.trim());
+      onRenameCategory?.(
+        editorState.selectedCategoryId,
+        editorState.newName.trim(),
+      );
       resetState();
     }
   };
 
   const handleMerge = () => {
     if (editorState.selectedCategoryId && editorState.targetCategoryId) {
-      onMergeCategories?.(editorState.selectedCategoryId, editorState.targetCategoryId);
+      onMergeCategories?.(
+        editorState.selectedCategoryId,
+        editorState.targetCategoryId,
+      );
       resetState();
     }
   };
@@ -107,7 +113,7 @@ export function CategoryEditor({
       onSplitCategory?.(
         editorState.selectedCategoryId,
         editorState.newName.trim(),
-        editorState.selectedVideoIds
+        editorState.selectedVideoIds,
       );
       resetState();
     }
@@ -122,8 +128,12 @@ export function CategoryEditor({
     }));
   };
 
-  const selectedCategory = categories.find((c) => c.id === editorState.selectedCategoryId);
-  const otherCategories = categories.filter((c) => c.id !== editorState.selectedCategoryId);
+  const selectedCategory = categories.find(
+    (c) => c.id === editorState.selectedCategoryId,
+  );
+  const otherCategories = categories.filter(
+    (c) => c.id !== editorState.selectedCategoryId,
+  );
 
   // Get videos for the selected category (for split dialog)
   const selectedCategoryVideos = React.useMemo(() => {
@@ -166,7 +176,9 @@ export function CategoryEditor({
         open={editorState.mode === 'rename'}
         categoryName={selectedCategory?.name ?? ''}
         newName={editorState.newName}
-        onNewNameChange={(name) => setEditorState((prev) => ({ ...prev, newName: name }))}
+        onNewNameChange={(name) =>
+          setEditorState((prev) => ({ ...prev, newName: name }))
+        }
         onConfirm={handleRename}
         onCancel={resetState}
       />
@@ -177,7 +189,9 @@ export function CategoryEditor({
         sourceCategoryName={selectedCategory?.name ?? ''}
         targetCategories={otherCategories}
         selectedTargetId={editorState.targetCategoryId}
-        onSelectTarget={(id) => setEditorState((prev) => ({ ...prev, targetCategoryId: id }))}
+        onSelectTarget={(id) =>
+          setEditorState((prev) => ({ ...prev, targetCategoryId: id }))
+        }
         onConfirm={handleMerge}
         onCancel={resetState}
       />
@@ -189,7 +203,9 @@ export function CategoryEditor({
         videos={selectedCategoryVideos}
         newCategoryName={editorState.newName}
         selectedVideoIds={editorState.selectedVideoIds}
-        onNewNameChange={(name) => setEditorState((prev) => ({ ...prev, newName: name }))}
+        onNewNameChange={(name) =>
+          setEditorState((prev) => ({ ...prev, newName: name }))
+        }
         onToggleVideo={toggleVideoSelection}
         onConfirm={handleSplit}
         onCancel={resetState}

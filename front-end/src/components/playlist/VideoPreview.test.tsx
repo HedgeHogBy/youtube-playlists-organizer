@@ -49,10 +49,12 @@ describe('VideoPreview', () => {
     });
 
     it('renders thumbnail image', () => {
-      const videos = [createMockVideo({
-        thumbnailUrl: 'https://example.com/thumb.jpg',
-        title: 'Test',
-      })];
+      const videos = [
+        createMockVideo({
+          thumbnailUrl: 'https://example.com/thumb.jpg',
+          title: 'Test',
+        }),
+      ];
       render(<VideoPreview videos={videos} />);
       const img = screen.getByAltText('Test thumbnail');
       expect(img).toBeInTheDocument();
@@ -127,13 +129,17 @@ describe('VideoPreview', () => {
     it('displays empty state when no videos', () => {
       render(<VideoPreview videos={[]} />);
       expect(screen.getByText('No videos found')).toBeInTheDocument();
-      expect(screen.getByText("This playlist doesn't have any videos yet.")).toBeInTheDocument();
+      expect(
+        screen.getByText("This playlist doesn't have any videos yet."),
+      ).toBeInTheDocument();
     });
   });
 
   describe('loading state', () => {
     it('displays skeleton items when loading', () => {
-      const { container } = render(<VideoPreview videos={[]} isLoading skeletonCount={6} />);
+      const { container } = render(
+        <VideoPreview videos={[]} isLoading skeletonCount={6} />,
+      );
       // Should have skeleton items
       const skeletons = container.querySelectorAll('.animate-pulse');
       expect(skeletons.length).toBeGreaterThan(0);
@@ -141,7 +147,10 @@ describe('VideoPreview', () => {
 
     it('has loading aria-label when loading', () => {
       render(<VideoPreview videos={[]} isLoading />);
-      expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Loading videos');
+      expect(screen.getByRole('status')).toHaveAttribute(
+        'aria-label',
+        'Loading videos',
+      );
     });
   });
 
@@ -198,45 +207,54 @@ describe('VideoPreview', () => {
     });
 
     it('video cards have descriptive aria-label', () => {
-      const videos = [createMockVideo({
-        title: 'My Video',
-        duration: 'PT5M30S',
-      })];
+      const videos = [
+        createMockVideo({
+          title: 'My Video',
+          duration: 'PT5M30S',
+        }),
+      ];
       render(<VideoPreview videos={videos} />);
       expect(screen.getByRole('button')).toHaveAttribute(
         'aria-label',
-        'My Video, 5:30'
+        'My Video, 5:30',
       );
     });
 
     it('grid has list role and aria-label', () => {
       const videos = [createMockVideo()];
       render(<VideoPreview videos={videos} />);
-      expect(screen.getByRole('list')).toHaveAttribute('aria-label', 'Video preview');
+      expect(screen.getByRole('list')).toHaveAttribute(
+        'aria-label',
+        'Video preview',
+      );
     });
   });
 
   describe('virtual scrolling (Requirement 2.10)', () => {
     it('uses regular grid for small lists', () => {
-      const videos = Array.from({ length: 50 }, (_, i) => 
-        createMockVideo({ id: `video-${i}`, title: `Video ${i}` })
+      const videos = Array.from({ length: 50 }, (_, i) =>
+        createMockVideo({ id: `video-${i}`, title: `Video ${i}` }),
       );
       const { container } = render(<VideoPreview videos={videos} />);
       // Should have a regular grid (role="list")
       expect(screen.getByRole('list')).toBeInTheDocument();
       // Should not have virtual scrolling container
-      expect(container.querySelector('[style*="transform"]')).not.toBeInTheDocument();
+      expect(
+        container.querySelector('[style*="transform"]'),
+      ).not.toBeInTheDocument();
     });
 
     it('uses virtual scrolling for large lists (>100 videos)', () => {
-      const videos = Array.from({ length: 150 }, (_, i) => 
-        createMockVideo({ id: `video-${i}`, title: `Video ${i}` })
+      const videos = Array.from({ length: 150 }, (_, i) =>
+        createMockVideo({ id: `video-${i}`, title: `Video ${i}` }),
       );
       const { container } = render(
-        <VideoPreview videos={videos} containerHeight={600} />
+        <VideoPreview videos={videos} containerHeight={600} />,
       );
       // Should have virtual scrolling container with transform
-      expect(container.querySelector('[style*="transform"]')).toBeInTheDocument();
+      expect(
+        container.querySelector('[style*="transform"]'),
+      ).toBeInTheDocument();
     });
   });
 });

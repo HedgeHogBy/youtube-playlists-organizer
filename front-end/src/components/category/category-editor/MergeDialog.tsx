@@ -37,7 +37,8 @@ export function MergeDialog({
         <DialogHeader>
           <DialogTitle>Merge Categories</DialogTitle>
           <DialogDescription>
-            Select a category to merge &quot;{sourceCategoryName}&quot; into. All videos will be moved to the target category.
+            Select a category to merge &quot;{sourceCategoryName}&quot; into.
+            All videos will be moved to the target category.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
@@ -53,7 +54,7 @@ export function MergeDialog({
                     'flex w-full items-center justify-between rounded-md p-2 text-left transition-colors',
                     selectedTargetId === category.id
                       ? 'bg-primary text-primary-foreground'
-                      : 'hover:bg-muted'
+                      : 'hover:bg-muted',
                   )}
                 >
                   <span className="font-medium">{category.name}</span>

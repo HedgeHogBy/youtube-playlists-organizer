@@ -90,10 +90,7 @@ describe('VideoAssignment', () => {
   describe('rendering', () => {
     it('renders all categories', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       expect(screen.getByText('Programming')).toBeInTheDocument();
@@ -103,10 +100,7 @@ describe('VideoAssignment', () => {
 
     it('displays video count for each category', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       expect(screen.getByText('2 videos')).toBeInTheDocument();
@@ -116,10 +110,7 @@ describe('VideoAssignment', () => {
 
     it('shows total videos and categories in summary', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       expect(screen.getByText('3 categories')).toBeInTheDocument();
@@ -127,22 +118,14 @@ describe('VideoAssignment', () => {
     });
 
     it('shows empty state when no categories', () => {
-      render(
-        <VideoAssignment
-          categories={[]}
-          videos={mockVideos}
-        />
-      );
+      render(<VideoAssignment categories={[]} videos={mockVideos} />);
 
       expect(screen.getByText('No categories yet')).toBeInTheDocument();
     });
 
     it('shows existing playlist badge for matching categories', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       expect(screen.getByText('Existing Playlist')).toBeInTheDocument();
@@ -150,10 +133,7 @@ describe('VideoAssignment', () => {
 
     it('displays confidence percentage for each category', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       expect(screen.getByText('90%')).toBeInTheDocument();
@@ -165,10 +145,7 @@ describe('VideoAssignment', () => {
   describe('expand/collapse functionality', () => {
     it('expands first 3 categories by default', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       // Videos from first category should be visible
@@ -178,29 +155,29 @@ describe('VideoAssignment', () => {
 
     it('toggles category expansion on click', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       // Click to collapse Programming category
-      const programmingHeader = screen.getByRole('button', { name: /Programming/i });
+      const programmingHeader = screen.getByRole('button', {
+        name: /Programming/i,
+      });
       fireEvent.click(programmingHeader);
 
       // Videos should no longer be visible
-      expect(screen.queryByText('Introduction to React')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Introduction to React'),
+      ).not.toBeInTheDocument();
     });
 
     it('expands all categories when clicking Expand All', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
-      const expandAllButton = screen.getByRole('button', { name: /Expand All/i });
+      const expandAllButton = screen.getByRole('button', {
+        name: /Expand All/i,
+      });
       fireEvent.click(expandAllButton);
 
       // All categories should be expanded
@@ -210,17 +187,18 @@ describe('VideoAssignment', () => {
 
     it('collapses all categories when clicking Collapse All', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
-      const collapseAllButton = screen.getByRole('button', { name: /Collapse All/i });
+      const collapseAllButton = screen.getByRole('button', {
+        name: /Collapse All/i,
+      });
       fireEvent.click(collapseAllButton);
 
       // No videos should be visible
-      expect(screen.queryByText('Introduction to React')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Introduction to React'),
+      ).not.toBeInTheDocument();
       expect(screen.queryByText('Cooking Pasta')).not.toBeInTheDocument();
     });
   });
@@ -228,17 +206,19 @@ describe('VideoAssignment', () => {
   describe('video removal (Requirement 6.4)', () => {
     it('calls onRemoveVideo when remove button is clicked', () => {
       const onRemoveVideo = vi.fn();
-      
+
       render(
         <VideoAssignment
           categories={mockCategories}
           videos={mockVideos}
           onRemoveVideo={onRemoveVideo}
-        />
+        />,
       );
 
       // Find and click the remove button for the first video
-      const removeButtons = screen.getAllByRole('button', { name: /Remove.*from category/i });
+      const removeButtons = screen.getAllByRole('button', {
+        name: /Remove.*from category/i,
+      });
       fireEvent.click(removeButtons[0]);
 
       expect(onRemoveVideo).toHaveBeenCalledWith('video1', 'cat1');
@@ -248,10 +228,7 @@ describe('VideoAssignment', () => {
   describe('drag and drop (Requirement 6.3)', () => {
     it('makes video cards draggable', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       // Find video cards - they should have draggable attribute
@@ -261,17 +238,19 @@ describe('VideoAssignment', () => {
 
     it('calls onMoveVideo when video is dropped on different category', () => {
       const onMoveVideo = vi.fn();
-      
+
       render(
         <VideoAssignment
           categories={mockCategories}
           videos={mockVideos}
           onMoveVideo={onMoveVideo}
-        />
+        />,
       );
 
       // Expand Cooking category to make it a drop target
-      const expandAllButton = screen.getByRole('button', { name: /Expand All/i });
+      const expandAllButton = screen.getByRole('button', {
+        name: /Expand All/i,
+      });
       fireEvent.click(expandAllButton);
 
       // Get the first video card (from Programming category)
@@ -287,7 +266,9 @@ describe('VideoAssignment', () => {
       });
 
       // Find the Cooking category drop zone
-      const cookingCategory = screen.getByText('Cooking').closest('div')?.parentElement;
+      const cookingCategory = screen
+        .getByText('Cooking')
+        .closest('div')?.parentElement;
       expect(cookingCategory).toBeTruthy();
 
       // Simulate drag over and drop
@@ -305,13 +286,13 @@ describe('VideoAssignment', () => {
 
     it('does not call onMoveVideo when dropping on same category', () => {
       const onMoveVideo = vi.fn();
-      
+
       render(
         <VideoAssignment
           categories={mockCategories}
           videos={mockVideos}
           onMoveVideo={onMoveVideo}
-        />
+        />,
       );
 
       // Get the first video card
@@ -327,7 +308,9 @@ describe('VideoAssignment', () => {
       });
 
       // Find the Programming category (same category)
-      const programmingCategory = screen.getByText('Programming').closest('div')?.parentElement;
+      const programmingCategory = screen
+        .getByText('Programming')
+        .closest('div')?.parentElement;
 
       // Simulate drop on same category
       fireEvent.drop(programmingCategory!, {
@@ -341,10 +324,7 @@ describe('VideoAssignment', () => {
   describe('video display', () => {
     it('displays video thumbnails', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       const thumbnails = screen.getAllByRole('img');
@@ -353,10 +333,7 @@ describe('VideoAssignment', () => {
 
     it('displays video titles', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       expect(screen.getByText('Introduction to React')).toBeInTheDocument();
@@ -365,10 +342,7 @@ describe('VideoAssignment', () => {
 
     it('displays channel names', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       expect(screen.getByText('Tech Channel')).toBeInTheDocument();
@@ -377,10 +351,7 @@ describe('VideoAssignment', () => {
 
     it('formats and displays video duration', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       // PT10M30S should be formatted as 10:30
@@ -393,15 +364,14 @@ describe('VideoAssignment', () => {
   describe('empty category handling', () => {
     it('shows drop zone message for empty categories', () => {
       render(
-        <VideoAssignment
-          categories={mockCategories}
-          videos={mockVideos}
-        />
+        <VideoAssignment categories={mockCategories} videos={mockVideos} />,
       );
 
       // Empty Category is the 3rd category and is expanded by default
       // The drop zone message should be visible
-      expect(screen.getByText('Drag videos here to assign')).toBeInTheDocument();
+      expect(
+        screen.getByText('Drag videos here to assign'),
+      ).toBeInTheDocument();
     });
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Next.js Middleware for session persistence and authentication
  * Requirements: 9.4
- * 
+ *
  * - Maintain session state during idle periods
  * - Handle session expiration gracefully
  * - Protect authenticated routes
@@ -37,7 +37,10 @@ const PROTECTED_API_ROUTES = [
 /**
  * Check if a path matches any of the protected routes
  */
-function isProtectedRoute(pathname: string, protectedRoutes: string[]): boolean {
+function isProtectedRoute(
+  pathname: string,
+  protectedRoutes: string[],
+): boolean {
   return protectedRoutes.some((route) => pathname.startsWith(route));
 }
 
@@ -66,7 +69,7 @@ export async function middleware(request: NextRequest) {
     if (isProtectedAPI) {
       return NextResponse.json(
         { error: 'Unauthorized', message: 'Authentication required' },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -87,7 +90,7 @@ export async function middleware(request: NextRequest) {
           error: 'SessionExpired',
           message: 'Your session has expired. Please sign in again.',
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 

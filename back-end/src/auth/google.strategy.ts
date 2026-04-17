@@ -17,7 +17,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         'https://www.googleapis.com/auth/youtube.force-ssl',
       ],
       accessType: 'offline', // Get refresh token
-      prompt: 'consent',     // Force user consent to guarantee a refresh token
+      prompt: 'consent', // Force user consent to guarantee a refresh token
     });
   }
 
@@ -28,7 +28,11 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     done: VerifyCallback,
   ): Promise<any> {
     try {
-      const user = await this.authService.validateGoogleUser(profile, accessToken, refreshToken);
+      const user = await this.authService.validateGoogleUser(
+        profile,
+        accessToken,
+        refreshToken,
+      );
       done(null, user);
     } catch (err) {
       done(err, false);

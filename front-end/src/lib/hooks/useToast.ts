@@ -26,7 +26,7 @@ export function useToast() {
       setToasts((prev) => [...prev, { id, type, message, error, duration }]);
       return id;
     },
-    []
+    [],
   );
 
   const removeToast = useCallback((id: string) => {
@@ -37,21 +37,21 @@ export function useToast() {
     (message: string, duration?: number) => {
       return addToast('success', message, undefined, duration);
     },
-    [addToast]
+    [addToast],
   );
 
   const showError = useCallback(
     (error: unknown, duration?: number) => {
       return addToast('error', '', error, duration);
     },
-    [addToast]
+    [addToast],
   );
 
   const showInfo = useCallback(
     (message: string, duration?: number) => {
       return addToast('info', message, undefined, duration);
     },
-    [addToast]
+    [addToast],
   );
 
   const clearAll = useCallback(() => {

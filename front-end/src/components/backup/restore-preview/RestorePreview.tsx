@@ -32,7 +32,7 @@ export function RestorePreview({
 }: RestorePreviewProps) {
   const validationStatus = React.useMemo(
     () => getValidationStatus(snapshot),
-    [snapshot]
+    [snapshot],
   );
 
   const handleConfirm = React.useCallback(() => {
@@ -47,7 +47,7 @@ export function RestorePreview({
       <div
         className={cn(
           'flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center',
-          className
+          className,
         )}
       >
         <EmptyIcon className="h-12 w-12 text-muted-foreground" />
@@ -62,11 +62,19 @@ export function RestorePreview({
   const videoCount = snapshot.videos.length;
 
   return (
-    <div className={cn('flex flex-col gap-4 rounded-lg border bg-card p-4', className)}>
+    <div
+      className={cn(
+        'flex flex-col gap-4 rounded-lg border bg-card p-4',
+        className,
+      )}
+    >
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-lg font-semibold" title={snapshot.playlistTitle}>
+          <h3
+            className="truncate text-lg font-semibold"
+            title={snapshot.playlistTitle}
+          >
             {snapshot.playlistTitle}
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -108,11 +116,7 @@ export function RestorePreview({
 
       {/* Actions */}
       <div className="flex items-center justify-end gap-2 border-t pt-4">
-        <Button
-          variant="outline"
-          onClick={onCancel}
-          disabled={isRestoring}
-        >
+        <Button variant="outline" onClick={onCancel} disabled={isRestoring}>
           Cancel
         </Button>
         <Button
@@ -146,7 +150,7 @@ export function useRestorePreview() {
 
   const validationStatus = React.useMemo(
     () => getValidationStatus(snapshot),
-    [snapshot]
+    [snapshot],
   );
 
   const loadSnapshot = React.useCallback((newSnapshot: PlaylistSnapshot) => {

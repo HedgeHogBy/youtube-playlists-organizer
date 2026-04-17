@@ -1,17 +1,16 @@
 // Utility functions for RestorePreview component
 // Requirements: 11.8
 
-import { 
-  validateSnapshot, 
-  verifySnapshotContentHash 
-} from '@/lib/backup';
+import { validateSnapshot, verifySnapshotContentHash } from '@/lib/backup';
 import type { PlaylistSnapshot } from '@/lib/types';
 import type { ValidationStatus } from './types';
 
 /**
  * Validates a snapshot and returns detailed status
  */
-export function getValidationStatus(snapshot: PlaylistSnapshot | null): ValidationStatus {
+export function getValidationStatus(
+  snapshot: PlaylistSnapshot | null,
+): ValidationStatus {
   if (!snapshot) {
     return {
       isValid: false,
@@ -33,10 +32,12 @@ export function getValidationStatus(snapshot: PlaylistSnapshot | null): Validati
   // Add warning if snapshot is old (> 30 days)
   const snapshotDate = new Date(snapshot.createdAt);
   const daysSinceCreation = Math.floor(
-    (Date.now() - snapshotDate.getTime()) / (1000 * 60 * 60 * 24)
+    (Date.now() - snapshotDate.getTime()) / (1000 * 60 * 60 * 24),
   );
   if (daysSinceCreation > 30) {
-    warnings.push(`Snapshot is ${daysSinceCreation} days old - videos may have changed`);
+    warnings.push(
+      `Snapshot is ${daysSinceCreation} days old - videos may have changed`,
+    );
   }
 
   return {

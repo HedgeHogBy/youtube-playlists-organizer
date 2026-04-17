@@ -6,7 +6,10 @@
 import * as React from 'react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
-import { safeImportSnapshot, type SnapshotValidationResult } from '@/lib/backup';
+import {
+  safeImportSnapshot,
+  type SnapshotValidationResult,
+} from '@/lib/backup';
 import type { PlaylistSnapshot } from '@/lib/types';
 
 export interface SnapshotImportProps {
@@ -73,16 +76,25 @@ export function SnapshotImport({
           setState({ status: 'success', errors: [], filename: file.name });
           onImport(snapshot);
         } else {
-          setState({ status: 'error', errors: validation.errors, filename: file.name });
+          setState({
+            status: 'error',
+            errors: validation.errors,
+            filename: file.name,
+          });
           onValidationError?.(validation.errors);
         }
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Failed to read file';
-        setState({ status: 'error', errors: [errorMessage], filename: file.name });
+        const errorMessage =
+          error instanceof Error ? error.message : 'Failed to read file';
+        setState({
+          status: 'error',
+          errors: [errorMessage],
+          filename: file.name,
+        });
         onValidationError?.([errorMessage]);
       }
     },
-    [onImport, onValidationError, onImportStart]
+    [onImport, onValidationError, onImportStart],
   );
 
   const handleFileChange = React.useCallback(
@@ -94,7 +106,7 @@ export function SnapshotImport({
       // Reset input value to allow re-selecting the same file
       event.target.value = '';
     },
-    [processFile]
+    [processFile],
   );
 
   const handleDragOver = React.useCallback((event: React.DragEvent) => {
@@ -132,7 +144,7 @@ export function SnapshotImport({
         processFile(file);
       }
     },
-    [disabled, processFile, onValidationError]
+    [disabled, processFile, onValidationError],
   );
 
   const handleButtonClick = React.useCallback(() => {
@@ -166,7 +178,7 @@ export function SnapshotImport({
             ? 'border-primary bg-primary/5'
             : 'border-muted-foreground/25 hover:border-muted-foreground/50',
           disabled && 'cursor-not-allowed opacity-50',
-          hasError && 'border-destructive/50'
+          hasError && 'border-destructive/50',
         )}
       >
         <UploadIcon className="h-10 w-10 text-muted-foreground" />
@@ -191,7 +203,9 @@ export function SnapshotImport({
 
         {state.filename ? (
           <p className="text-xs text-muted-foreground">
-            {isLoading ? `Processing ${state.filename}...` : `Selected: ${state.filename}`}
+            {isLoading
+              ? `Processing ${state.filename}...`
+              : `Selected: ${state.filename}`}
           </p>
         ) : null}
       </div>
@@ -202,7 +216,9 @@ export function SnapshotImport({
           <div className="flex items-start gap-2">
             <ErrorIcon className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
             <div className="flex-1">
-              <p className="text-sm font-medium text-destructive">Validation failed</p>
+              <p className="text-sm font-medium text-destructive">
+                Validation failed
+              </p>
               <ul className="mt-1 list-inside list-disc text-xs text-destructive/80">
                 {state.errors.slice(0, 5).map((error) => (
                   <li key={error}>{error}</li>
@@ -318,7 +334,12 @@ export function useSnapshotImport() {
   });
 
   const importFromFile = React.useCallback(
-    async (file: File): Promise<{ snapshot: PlaylistSnapshot | null; validation: SnapshotValidationResult }> => {
+    async (
+      file: File,
+    ): Promise<{
+      snapshot: PlaylistSnapshot | null;
+      validation: SnapshotValidationResult;
+    }> => {
       setState({ status: 'loading', errors: [], filename: file.name });
 
       try {
@@ -328,24 +349,39 @@ export function useSnapshotImport() {
         if (result.validation.valid && result.snapshot) {
           setState({ status: 'success', errors: [], filename: file.name });
         } else {
-          setState({ status: 'error', errors: result.validation.errors, filename: file.name });
+          setState({
+            status: 'error',
+            errors: result.validation.errors,
+            filename: file.name,
+          });
         }
 
         return result;
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Failed to read file';
-        setState({ status: 'error', errors: [errorMessage], filename: file.name });
+        const errorMessage =
+          error instanceof Error ? error.message : 'Failed to read file';
+        setState({
+          status: 'error',
+          errors: [errorMessage],
+          filename: file.name,
+        });
         return {
           snapshot: null,
           validation: { valid: false, errors: [errorMessage] },
         };
       }
     },
-    []
+    [],
   );
 
   const importFromString = React.useCallback(
-    (jsonString: string, filename?: string): { snapshot: PlaylistSnapshot | null; validation: SnapshotValidationResult } => {
+    (
+      jsonString: string,
+      filename?: string,
+    ): {
+      snapshot: PlaylistSnapshot | null;
+      validation: SnapshotValidationResult;
+    } => {
       setState({ status: 'loading', errors: [], filename: filename ?? null });
 
       const result = safeImportSnapshot(jsonString);
@@ -353,12 +389,16 @@ export function useSnapshotImport() {
       if (result.validation.valid && result.snapshot) {
         setState({ status: 'success', errors: [], filename: filename ?? null });
       } else {
-        setState({ status: 'error', errors: result.validation.errors, filename: filename ?? null });
+        setState({
+          status: 'error',
+          errors: result.validation.errors,
+          filename: filename ?? null,
+        });
       }
 
       return result;
     },
-    []
+    [],
   );
 
   const reset = React.useCallback(() => {

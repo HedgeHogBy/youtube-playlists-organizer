@@ -57,12 +57,15 @@ export function PlaylistGrid({
       <div
         className={cn(
           'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
-          className
+          className,
         )}
         role="status"
         aria-label="Loading playlists"
       >
-        {Array.from({ length: skeletonCount }, (_, i) => `skeleton-item-${i}`).map((id) => (
+        {Array.from(
+          { length: skeletonCount },
+          (_, i) => `skeleton-item-${i}`,
+        ).map((id) => (
           <PlaylistCardSkeleton key={id} />
         ))}
       </div>
@@ -74,13 +77,14 @@ export function PlaylistGrid({
       <div
         className={cn(
           'flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center',
-          className
+          className,
         )}
       >
         <EmptyPlaylistIcon className="h-12 w-12 text-muted-foreground" />
         <h3 className="mt-4 text-lg font-semibold">No playlists found</h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          You don&apos;t have any playlists yet. Create one on YouTube to get started.
+          You don&apos;t have any playlists yet. Create one on YouTube to get
+          started.
         </p>
       </div>
     );
@@ -90,7 +94,7 @@ export function PlaylistGrid({
     <div
       className={cn(
         'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
-        className
+        className,
       )}
       role="listbox"
       aria-label="Your playlists"

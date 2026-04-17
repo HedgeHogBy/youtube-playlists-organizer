@@ -16,7 +16,11 @@ interface ErrorPageProps {
 /**
  * Full-page error display with retry and navigation options
  */
-export function ErrorPage({ error, onRetry, showHomeButton = true }: ErrorPageProps) {
+export function ErrorPage({
+  error,
+  onRetry,
+  showHomeButton = true,
+}: ErrorPageProps) {
   const appError = normalizeError(error);
   const retryable = isRetryableError(error);
 
@@ -28,11 +32,11 @@ export function ErrorPage({ error, onRetry, showHomeButton = true }: ErrorPagePr
             <AlertCircle className="w-8 h-8 text-red-500" />
           </div>
         </div>
-        
+
         <h1 className="text-2xl font-bold text-gray-900 mb-2">
           Something went wrong
         </h1>
-        
+
         <p className="text-gray-700 mb-6">{appError.userMessage}</p>
 
         {process.env.NODE_ENV === 'development' && (
@@ -52,18 +56,22 @@ export function ErrorPage({ error, onRetry, showHomeButton = true }: ErrorPagePr
         )}
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          {retryable && onRetry ? <Button onClick={onRetry} className="flex items-center gap-2">
+          {retryable && onRetry ? (
+            <Button onClick={onRetry} className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4" />
               Try Again
-            </Button> : null}
-          {showHomeButton ? <Button
+            </Button>
+          ) : null}
+          {showHomeButton ? (
+            <Button
               variant="outline"
               onClick={() => (window.location.href = '/')}
               className="flex items-center gap-2"
             >
               <Home className="w-4 h-4" />
               Go to Home
-            </Button> : null}
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>

@@ -102,7 +102,7 @@ describe('PlaylistCard', () => {
     it('shows selection indicator when selected', () => {
       const playlist = createMockPlaylist();
       const { container } = render(
-        <PlaylistCard playlist={playlist} isSelected />
+        <PlaylistCard playlist={playlist} isSelected />,
       );
       // Check for ring styling indicating selection
       const card = container.firstChild as HTMLElement;
@@ -113,7 +113,7 @@ describe('PlaylistCard', () => {
     it('does not show selection indicator when not selected', () => {
       const playlist = createMockPlaylist();
       const { container } = render(
-        <PlaylistCard playlist={playlist} isSelected={false} />
+        <PlaylistCard playlist={playlist} isSelected={false} />,
       );
       const card = container.firstChild as HTMLElement;
       // Should not have the selection ring (ring-2 ring-primary), only focus-visible ring
@@ -124,12 +124,18 @@ describe('PlaylistCard', () => {
     it('has aria-pressed attribute reflecting selection state', () => {
       const playlist = createMockPlaylist();
       const { rerender } = render(
-        <PlaylistCard playlist={playlist} isSelected={false} />
+        <PlaylistCard playlist={playlist} isSelected={false} />,
       );
-      expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('button')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
 
       rerender(<PlaylistCard playlist={playlist} isSelected />);
-      expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
     });
   });
 
@@ -193,7 +199,7 @@ describe('PlaylistCard', () => {
       render(<PlaylistCard playlist={playlist} />);
       expect(screen.getByRole('button')).toHaveAttribute(
         'aria-label',
-        'My Playlist, 5 videos'
+        'My Playlist, 5 videos',
       );
     });
 
@@ -206,7 +212,7 @@ describe('PlaylistCard', () => {
       render(<PlaylistCard playlist={playlist} />);
       expect(screen.getByRole('button')).toHaveAttribute(
         'aria-label',
-        'Watch Later (Watch Later), 10 videos'
+        'Watch Later (Watch Later), 10 videos',
       );
     });
   });
