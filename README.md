@@ -43,9 +43,35 @@ At the root level, the `package.json` provides scripts that act on all workspace
 - `npm run dev` - Runs the development servers for all workspaces.
 - `npm run build` - Builds all workspaces for production.
 - `npm run test` - Runs tests in all workspaces.
+- `npm run openspec` / `npm run opsx` - Runs OpenSpec CLI operations.
+
+## OpenSpec & Specifications
+
+This repository uses [OpenSpec](https://github.com/fission-ai/openspec) for spec-driven development (SDD). System capabilities and behavioral requirements are documented in version-controlled markdown specifications with formal RFC 2119 criteria and BDD (Given/When/Then) test scenarios.
+
+### Configuration
+- [`openspec/config.yaml`](./openspec/config.yaml) - Project context, conventions, rules, and operational guidance.
+
+### Canonical Specifications (`openspec/specs/`)
+- [Authentication & OAuth](openspec/specs/auth/spec.md) ([OAuth Setup Guide](openspec/specs/auth/oauth-setup-guide.md))
+- [Playlists & Video Retrieval](openspec/specs/playlists/spec.md)
+- [Cost Estimation](openspec/specs/cost-estimation/spec.md)
+- [LLM Providers & BYOK](openspec/specs/llm-providers/spec.md)
+- [AI Video Categorization](openspec/specs/categorization/spec.md)
+- [Category Review & Editing](openspec/specs/category-review/spec.md)
+- [Execution & Playlist Operations](openspec/specs/execution/spec.md)
+- [Rate Limiting & Countdown](openspec/specs/rate-limiting/spec.md)
+- [Error Handling & AppError](openspec/specs/error-handling/spec.md)
+- [Backup, Recovery & Caching](openspec/specs/backup-and-cache/spec.md)
+- [UI Design System](openspec/specs/ui-design-system/spec.md)
+
+### Change History (`openspec/changes/archive/`)
+- [`2026-08-backend-nestjs-migration`](./openspec/changes/archive/2026-08-backend-nestjs-migration/) - Monorepo split & NestJS/Prisma migration.
+- [`2026-08-rate-limit-handling`](./openspec/changes/archive/2026-08-rate-limit-handling/) - YouTube API rate limit countdown and auto-retry.
 
 ## Documentation
 
 More detailed documentation is available within each workspace:
 - Front-End documentation: [front-end/README.md](./front-end/README.md) and [front-end/src/README.md](./front-end/src/README.md)
 - Back-End documentation: [back-end/README.md](./back-end/README.md)
+

@@ -401,7 +401,7 @@ All error components follow accessibility best practices:
 
 ## Design
 
-Error components follow the design system defined in `.kiro/steering/design-dna.md`:
+Error components follow the design system defined in `openspec/specs/ui-design-system/spec.md`:
 
 - Red color scheme for errors (`red-50`, `red-500`, `red-900`)
 - Green for success (`green-50`, `green-500`)

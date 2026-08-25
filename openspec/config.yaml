@@ -1,0 +1,50 @@
+# OpenSpec Configuration File
+schema: spec-driven
+
+context: |
+  Project: YouTube Playlist Organizer
+  A web application that automatically categorizes and distributes videos from YouTube playlists
+  (e.g., "Watch Later") into topic-specific playlists using AI analysis.
+
+  Architecture:
+  - Monorepo using NPM Workspaces:
+    - `front-end/`: Next.js 14 (App Router), React, TypeScript (strict), Tailwind CSS 3.4, shadcn/ui, Zustand 5, NextAuth.js.
+    - `back-end/`: NestJS REST API, TypeScript, Prisma ORM, MySQL 8.0 (Docker Compose), Passport.js.
+  - External APIs:
+    - YouTube Data API v3 for OAuth and playlist/video operations.
+    - Multi-provider LLMs (BYOK model: OpenAI gpt-4o-mini, Google gemini-1.5-flash, Anthropic claude-3-haiku, Groq llama-3.1-8b).
+
+  Conventions & Design Principles:
+  - Strict TypeScript across frontend and backend with path aliases (`@/*`).
+  - Decoupled client-server architecture: frontend communicates with backend via REST endpoints with standard AppError formats.
+  - Design DNA: Clean blue/violet theme (`#3B82F6` primary, `#8B5CF6` AI accent) distinctly avoiding YouTube red as primary brand color.
+  - Accessibility: WCAG AA compliant contrast (4.5:1), keyboard navigable, semantic HTML, ARIA attributes.
+  - Data Safety: Playlist snapshots created before destructive/modifying operations; resumable execution state.
+
+rules:
+  proposal:
+    - Include motivation, scope, and impact analysis
+    - Specify affected frontend and backend modules
+    - Define rollout and rollback considerations
+  specs:
+    - Structure requirements using RFC 2119 keywords (SHALL, MUST, SHOULD)
+    - Provide at least one BDD scenario (GIVEN / WHEN / THEN / AND) per requirement
+    - Keep scenarios observable and decoupled from implementation details
+  design:
+    - Detail data models, DTOs, API route signatures, and state flows
+    - Address error handling (AppError format), rate limits, and fallback paths
+    - Highlight monorepo boundary interactions (Next.js client <-> NestJS backend)
+  tasks:
+    - Break tasks down into verifiable, atomic implementation steps
+    - Group tasks logically by domain / package
+    - Include test creation and verification steps (unit, property-based, e2e)
+
+operations:
+  apply:
+    guidance:
+      - Run targeted unit and property-based tests before full workspace test suite
+      - Ensure type-safety across both frontend and backend workspaces
+  archive:
+    guidance:
+      - Consolidate delta specs into canonical domain specs in openspec/specs/
+      - Provide a concise completion summary
