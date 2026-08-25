@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { YoutubeService } from './youtube.service';
-import { Request } from 'express';
+import type { Request } from 'express';
 
 @Controller('api/youtube')
 @UseGuards(AuthGuard('jwt'))

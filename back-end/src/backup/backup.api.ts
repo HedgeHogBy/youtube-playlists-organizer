@@ -7,6 +7,7 @@ import type {
   Video,
   VideoMetadata,
   Playlist,
+  CategorySuggestion,
 } from '../types';
 import { extractVideoMetadata } from '../youtube/youtube.api';
 
@@ -116,6 +117,7 @@ export function createSnapshotVideoEntry(
 export function createPlaylistSnapshot(
   playlist: Playlist,
   videos: Video[],
+  categories?: CategorySuggestion[],
 ): PlaylistSnapshot {
   // Create snapshot entries for each video with position
   const snapshotVideos: SnapshotVideoEntry[] = videos.map((video, index) =>
@@ -131,6 +133,7 @@ export function createPlaylistSnapshot(
     createdAt: new Date().toISOString(),
     videos: snapshotVideos,
     contentHash,
+    categories,
   };
 }
 
@@ -141,12 +144,14 @@ export function createPlaylistSnapshot(
  * @param playlistId - The playlist ID
  * @param playlistTitle - The playlist title
  * @param videos - Array of videos in the playlist
+ * @param categories - Optional array of current categories suggestions/assignments
  * @returns PlaylistSnapshot with all video data and content hash
  */
 export function createPlaylistSnapshotFromData(
   playlistId: string,
   playlistTitle: string,
   videos: Video[],
+  categories?: CategorySuggestion[],
 ): PlaylistSnapshot {
   const snapshotVideos: SnapshotVideoEntry[] = videos.map((video, index) =>
     createSnapshotVideoEntry(video, index),
@@ -160,6 +165,7 @@ export function createPlaylistSnapshotFromData(
     createdAt: new Date().toISOString(),
     videos: snapshotVideos,
     contentHash,
+    categories,
   };
 }
 

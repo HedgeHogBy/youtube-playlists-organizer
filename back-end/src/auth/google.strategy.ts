@@ -18,7 +18,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       ],
       accessType: 'offline', // Get refresh token
       prompt: 'consent', // Force user consent to guarantee a refresh token
-    });
+    } as any);
   }
 
   async validate(

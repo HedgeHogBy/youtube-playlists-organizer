@@ -12,7 +12,6 @@ import {
   openaiProvider,
   googleProvider,
   anthropicProvider,
-  groqProvider,
 } from './providers';
 
 /**
@@ -23,7 +22,6 @@ const providerRegistry: LLMProvider[] = [
   openaiProvider,
   googleProvider,
   anthropicProvider,
-  groqProvider,
 ];
 
 /**
@@ -97,7 +95,7 @@ export async function categorizeVideos(
     if (!provider) {
       throw new Error(
         'Could not detect LLM provider from API key. ' +
-          'Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)',
+          'Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...)',
       );
     }
   }

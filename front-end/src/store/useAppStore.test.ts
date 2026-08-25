@@ -443,6 +443,52 @@ describe('useAppStore (Actions & State)', () => {
       expect(useAppStore.getState().analysisCache.get('p1')).toBeUndefined();
     });
 
+    it('should restore snapshot completely into videos and categories', () => {
+      const snapshot: PlaylistSnapshot = {
+        playlistId: 'p1',
+        playlistTitle: 'My Playlist',
+        createdAt: '2026-04-15T00:00:00.000Z',
+        videos: [
+          {
+            videoId: 'v1',
+            playlistItemId: 'item-1',
+            title: 'Video 1',
+            position: 0,
+            metadata: {
+              videoId: 'v1',
+              title: 'Video 1',
+              description: 'Desc 1',
+              tags: ['tag1'],
+              channelName: 'Channel 1',
+              channelCategory: 'Music',
+              captions: 'Captions 1',
+              chapterTitles: ['Intro'],
+            },
+          },
+        ],
+        contentHash: 'hash1',
+        categories: [
+          {
+            id: 'c1',
+            name: 'Music',
+            videoIds: ['v1'],
+            confidence: 1,
+          },
+        ],
+      };
+
+      useAppStore.getState().restoreSnapshotComplete(snapshot);
+
+      const state = useAppStore.getState();
+      expect(state.videos).toHaveLength(1);
+      expect(state.videos[0].id).toBe('v1');
+      expect(state.videos[0].title).toBe('Video 1');
+      expect(state.videos[0].description).toBe('Desc 1');
+      expect(state.categories).toEqual(snapshot.categories);
+      expect(state.currentSnapshot).toEqual(snapshot);
+      expect(state.tokenEstimate).toBeNull();
+    });
+
     it('should handle backup confirmation', () => {
       useAppStore.getState().confirmBackup();
       expect(useAppStore.getState().backupConfirmed).toBe(true);

@@ -127,7 +127,7 @@ export function parseRawCategories(response: string): RawCategory[] {
  * Generates a unique ID for a category
  */
 function generateCategoryId(): string {
-  return `cat-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+  return `cat-${Date.now()}-${crypto.randomUUID()}`;
 }
 
 /**

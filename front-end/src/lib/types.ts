@@ -130,6 +130,7 @@ export interface PlaylistSnapshot {
     metadata: VideoMetadata;
   }[];
   contentHash: string;
+  categories?: CategorySuggestion[];
 }
 
 export interface AnalysisCache {

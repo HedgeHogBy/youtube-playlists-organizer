@@ -34,7 +34,7 @@ export class AnthropicProvider implements LLMProvider {
   readonly providerName = 'Anthropic';
 
   private readonly baseUrl = 'https://api.anthropic.com/v1';
-  private readonly defaultModel = 'claude-3-haiku-20240307';
+  private readonly defaultModel = 'claude-3-5-haiku-20241022';
   private readonly apiVersion = '2023-06-01';
 
   supportsApiKey(apiKey: string): boolean {

@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ExecutionService } from './execution.service';
-import { Request } from 'express';
+import type { Request } from 'express';
 import type { ExecutionState } from '../types';
 
 @Controller('api/execution')

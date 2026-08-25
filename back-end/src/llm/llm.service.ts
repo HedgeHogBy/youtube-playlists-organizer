@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import * as llmService from './service';
 import type { VideoMetadata, Playlist } from '../types';
-import type { CategorizeVideosOptions, CategorizationResult } from './types';
+import type { CategorizationResult } from './types';
+import type { CategorizeVideosOptions } from './service';
 
 @Injectable()
 export class LlmService {

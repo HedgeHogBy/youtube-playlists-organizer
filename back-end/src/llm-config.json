@@ -22,15 +22,15 @@
     "google": {
       "name": "Google",
       "models": {
-        "gemini-1.5-flash": {
-          "name": "Gemini 1.5 Flash",
+        "gemini-2.5-flash": {
+          "name": "Gemini 2.5 Flash",
           "inputCostPer1M": 0.075,
           "outputCostPer1M": 0.30,
           "maxContextTokens": 1000000,
           "notes": "Very cheap, fast"
         },
-        "gemini-1.5-pro": {
-          "name": "Gemini 1.5 Pro",
+        "gemini-2.5-pro": {
+          "name": "Gemini 2.5 Pro",
           "inputCostPer1M": 1.25,
           "outputCostPer1M": 5.00,
           "maxContextTokens": 2000000,
@@ -41,10 +41,10 @@
     "anthropic": {
       "name": "Anthropic",
       "models": {
-        "claude-3-haiku": {
-          "name": "Claude 3 Haiku",
-          "inputCostPer1M": 0.25,
-          "outputCostPer1M": 1.25,
+        "claude-3-5-haiku": {
+          "name": "Claude 3.5 Haiku",
+          "inputCostPer1M": 0.80,
+          "outputCostPer1M": 4.00,
           "maxContextTokens": 200000,
           "notes": "Good quality"
         },
@@ -56,30 +56,11 @@
           "notes": "High quality"
         }
       }
-    },
-    "groq": {
-      "name": "Groq",
-      "models": {
-        "llama-3.1-8b": {
-          "name": "Llama 3.1 8B",
-          "inputCostPer1M": 0,
-          "outputCostPer1M": 0,
-          "maxContextTokens": 131072,
-          "notes": "Free tier, rate limited"
-        },
-        "llama-3.1-70b": {
-          "name": "Llama 3.1 70B",
-          "inputCostPer1M": 0,
-          "outputCostPer1M": 0,
-          "maxContextTokens": 131072,
-          "notes": "Free tier, rate limited"
-        }
-      }
     }
   },
   "defaults": {
-    "provider": "openai",
-    "model": "gpt-4o-mini",
+    "provider": "google",
+    "model": "gemini-2.5-flash",
     "estimatedOutputTokensPerVideo": 100,
     "charsPerToken": 4
   }

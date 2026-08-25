@@ -371,11 +371,10 @@ describe('Provider Registry', () => {
     it('should return all registered providers', () => {
       const providers = getAllProviders();
 
-      expect(providers.length).toBeGreaterThanOrEqual(4);
+      expect(providers.length).toBeGreaterThanOrEqual(3);
       expect(providers.map((p) => p.providerId)).toContain('openai');
       expect(providers.map((p) => p.providerId)).toContain('google');
       expect(providers.map((p) => p.providerId)).toContain('anthropic');
-      expect(providers.map((p) => p.providerId)).toContain('groq');
     });
   });
 
@@ -427,14 +426,6 @@ describe('Provider Registry', () => {
       );
 
       expect(provider?.providerId).toBe('anthropic');
-    });
-
-    it('should detect Groq key', () => {
-      const provider = detectProviderForApiKey(
-        'gsk_abcdefghijklmnopqrstuvwxyz12345678',
-      );
-
-      expect(provider?.providerId).toBe('groq');
     });
 
     it('should return null for invalid key', () => {

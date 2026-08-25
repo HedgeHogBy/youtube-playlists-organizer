@@ -27,7 +27,6 @@ export {
   openaiProvider,
   googleProvider,
   anthropicProvider,
-  groqProvider,
 } from './providers';
 
 // Prompt utilities (for testing/debugging)

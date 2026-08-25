@@ -10,10 +10,12 @@ import {
   serializeVideoMetadata,
   deserializeVideoMetadata,
   extractVideoMetadata,
+  normalizePlaylist,
 } from './youtube.api';
 import {
   videoMetadataArbitrary,
   videoArbitrary,
+  youtubePlaylistItemArbitrary,
   defaultPropertyConfig,
 } from '../test';
 
@@ -279,6 +281,69 @@ describe('YouTube Metadata Extraction Properties', () => {
           return true;
         },
       ),
+      defaultPropertyConfig,
+    );
+  });
+});
+
+describe('YouTube Playlist Normalization Properties', () => {
+  /**
+   * Property: normalizePlaylist produces complete Playlist objects
+   *
+   * This ensures that playlist normalization always produces complete Playlist objects
+   * with all required fields present, correctly typed, and handles edge cases such as
+   * missing fields, watch later playlists, etc.
+   */
+  it('Property: normalizePlaylist completeness - all required fields present and valid', () => {
+    fc.assert(
+      fc.property(youtubePlaylistItemArbitrary, (playlistItem) => {
+        // Normalize the playlist item
+        let result;
+        try {
+          result = normalizePlaylist(playlistItem);
+        } catch {
+          // Should never throw
+          return false;
+        }
+
+        // Verify all required fields are present and have correct types
+        if (typeof result.id !== 'string') return false;
+        if (typeof result.title !== 'string') return false;
+        if (typeof result.description !== 'string') return false;
+        if (typeof result.thumbnailUrl !== 'string') return false;
+        if (typeof result.videoCount !== 'number') return false;
+        if (typeof result.updatedAt !== 'string') return false;
+        if (typeof result.isWatchLater !== 'boolean') return false;
+
+        // Specific invariants
+        if (playlistItem.id) {
+          if (result.id !== playlistItem.id) return false;
+        } else {
+          if (result.id !== '') return false;
+        }
+
+        // The title should be trimmed
+        if (playlistItem.snippet?.title) {
+          if (result.title !== playlistItem.snippet.title.trim()) return false;
+        }
+
+        // Watch Later logic
+        if (playlistItem.id === 'WL') {
+          if (result.isWatchLater !== true) return false;
+        } else {
+          if (result.isWatchLater !== false) return false;
+        }
+
+        // Video count
+        if (playlistItem.contentDetails?.itemCount !== undefined) {
+          if (result.videoCount !== playlistItem.contentDetails.itemCount)
+            return false;
+        } else {
+          if (result.videoCount !== 0) return false;
+        }
+
+        return true;
+      }),
       defaultPropertyConfig,
     );
   });

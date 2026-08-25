@@ -7,6 +7,7 @@ import * as fc from 'fast-check';
 import {
   createExecutionState,
   markOperationCompleted,
+  updateExecutionStatus,
   canResumeExecution,
   getExecutionProgress,
   isValidExecutionState,
@@ -19,6 +20,56 @@ import {
 import type { CategorySuggestion, ExecutionState } from '../types';
 
 describe('Execution State Management - Property Tests', () => {
+  /**
+   * Property: updateExecutionStatus correctly updates status and preserves state
+   *
+   * For any execution state and any valid status, updating the status should
+   * return a new state object with the updated status and all other properties
+   * remaining strictly equal. The original state must not be mutated.
+   */
+  it('Property: updateExecutionStatus correctly updates status and preserves state', () => {
+    fc.assert(
+      fc.property(
+        executionStateArbitrary,
+        fc.constantFrom(
+          'in_progress',
+          'paused',
+          'completed',
+          'failed',
+        ) as fc.Arbitrary<ExecutionState['status']>,
+        (state: ExecutionState, newStatus: ExecutionState['status']) => {
+          // Deep clone the state to check for mutations later
+          const originalStateStr = JSON.stringify(state);
+
+          const updatedState = updateExecutionStatus(state, newStatus);
+
+          // 1. Status is updated
+          expect(updatedState.status).toBe(newStatus);
+
+          // 2. All other properties remain identical
+          expect(updatedState.executionId).toBe(state.executionId);
+          expect(updatedState.completedOperations).toEqual(
+            state.completedOperations,
+          );
+          expect(updatedState.pendingOperations).toEqual(
+            state.pendingOperations,
+          );
+          expect(updatedState.lastSuccessfulIndex).toBe(
+            state.lastSuccessfulIndex,
+          );
+
+          // 3. Object reference is different (pure function)
+          expect(updatedState).not.toBe(state);
+
+          // 4. Original object is not mutated
+          expect(JSON.stringify(state)).toBe(originalStateStr);
+
+          return true;
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
   /**
    * **Feature: youtube-playlist-organizer, Property 15: Video Assignment Completeness**
    * **Validates: Requirements 7.3**

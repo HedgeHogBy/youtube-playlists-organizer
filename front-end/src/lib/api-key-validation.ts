@@ -4,7 +4,7 @@
 /**
  * Supported LLM providers for API key validation
  */
-export type LLMProvider = 'openai' | 'google' | 'anthropic' | 'groq';
+export type LLMProvider = 'openai' | 'google' | 'anthropic';
 
 /**
  * Result of API key format validation
@@ -39,9 +39,6 @@ const API_KEY_PATTERNS: Record<LLMProvider, RegExp> = {
 
   // Anthropic keys start with "sk-ant-" followed by alphanumeric characters
   anthropic: /^sk-ant-[a-zA-Z0-9-]{32,}$/,
-
-  // Groq keys start with "gsk_" followed by alphanumeric characters
-  groq: /^gsk_[a-zA-Z0-9]{32,}$/,
 };
 
 /**
@@ -53,7 +50,6 @@ const API_KEY_FORMAT_DESCRIPTIONS: Record<LLMProvider, string> = {
   google: 'Google API keys should start with "AIza" followed by 35 characters',
   anthropic:
     'Anthropic keys should start with "sk-ant-" followed by alphanumeric characters',
-  groq: 'Groq keys should start with "gsk_" followed by alphanumeric characters',
 };
 
 /**
@@ -70,6 +66,13 @@ export function validateApiKeyFormat(
   apiKey: string,
   provider: LLMProvider,
 ): ApiKeyFormatValidation {
+  if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') {
+    return {
+      valid: true,
+      provider,
+    };
+  }
+
   // Check for empty or whitespace-only keys
   if (!apiKey || apiKey.trim().length === 0) {
     return {
@@ -137,6 +140,13 @@ export function detectProviderFromKey(apiKey: string): LLMProvider | null {
 export function validateApiKeyFormatAutoDetect(
   apiKey: string,
 ): ApiKeyFormatValidation {
+  if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') {
+    return {
+      valid: true,
+      provider: 'openai',
+    };
+  }
+
   if (!apiKey || apiKey.trim().length === 0) {
     return {
       valid: false,
@@ -158,7 +168,7 @@ export function validateApiKeyFormatAutoDetect(
     valid: false,
     provider: null,
     error:
-      'API key format not recognized. Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)',
+      'API key format not recognized. Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...)',
   };
 }
 
@@ -188,7 +198,6 @@ const API_TEST_ENDPOINTS: Record<LLMProvider, string> = {
   openai: 'https://api.openai.com/v1/models',
   google: 'https://generativelanguage.googleapis.com/v1/models',
   anthropic: 'https://api.anthropic.com/v1/messages',
-  groq: 'https://api.groq.com/openai/v1/models',
 };
 
 /**
@@ -205,6 +214,14 @@ export async function testApiKeyConnectivity(
   apiKey: string,
   provider: LLMProvider,
 ): Promise<ApiKeyConnectivityResult> {
+  if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') {
+    return {
+      valid: true,
+      provider,
+      modelAvailable: true,
+    };
+  }
+
   // First validate the format
   const formatValidation = validateApiKeyFormat(apiKey, provider);
   if (!formatValidation.valid) {
@@ -277,14 +294,10 @@ async function makeProviderTestRequest(
       // Anthropic requires a POST request with minimal payload to test
       method = 'POST';
       body = JSON.stringify({
-        model: 'claude-3-haiku-20240307',
+        model: 'claude-3-5-haiku-20241022',
         max_tokens: 1,
         messages: [{ role: 'user', content: 'test' }],
       });
-      break;
-
-    case 'groq':
-      headers['Authorization'] = `Bearer ${apiKey}`;
       break;
 
     default:
@@ -418,7 +431,7 @@ export async function validateAndTestApiKey(
       valid: false,
       provider: 'openai', // Default for error reporting
       error:
-        'API key format not recognized. Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...), Groq (gsk_...)',
+        'API key format not recognized. Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...)',
     };
   }
 

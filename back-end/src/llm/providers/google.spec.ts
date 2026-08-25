@@ -137,12 +137,17 @@ describe('GoogleProvider', () => {
       const options = fetchCallArgs[1];
 
       expect(url).toBe(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${validApiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${validApiKey}`,
       );
       expect(options.method).toBe('POST');
       expect(options.headers).toEqual({ 'Content-Type': 'application/json' });
 
       const body = JSON.parse(options.body);
+      expect(body.systemInstruction).toBeDefined();
+      expect(body.systemInstruction.parts[0].text).toContain(
+        'expert video content analyzer',
+      );
+      expect(body.contents[0].parts[0].text).toContain('Video ID: 1');
       expect(body.generationConfig.temperature).toBe(
         DEFAULT_LLM_CONFIG.temperature,
       );

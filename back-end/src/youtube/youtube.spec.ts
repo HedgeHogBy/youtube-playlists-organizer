@@ -543,6 +543,97 @@ describe('Playlist Fetching', () => {
       expect(result.videoCount).toBe(0);
       expect(result.isWatchLater).toBe(false);
     });
+
+    it('should extract the best thumbnail url available (maxres -> standard -> high -> medium -> default)', () => {
+      const baseItem = {
+        kind: 'youtube#playlist',
+        etag: 'abc123',
+        id: 'PLtest123',
+        snippet: {
+          thumbnails: {},
+        },
+      };
+
+      const defaultThumb = { url: 'default.jpg' };
+      const mediumThumb = { url: 'medium.jpg' };
+      const highThumb = { url: 'high.jpg' };
+      const standardThumb = { url: 'standard.jpg' };
+      const maxresThumb = { url: 'maxres.jpg' };
+
+      let result;
+
+      // Only default
+      result = normalizePlaylist({
+        ...baseItem,
+        snippet: { thumbnails: { default: defaultThumb } },
+      });
+      expect(result.thumbnailUrl).toBe('default.jpg');
+
+      // Default and medium -> medium
+      result = normalizePlaylist({
+        ...baseItem,
+        snippet: { thumbnails: { default: defaultThumb, medium: mediumThumb } },
+      });
+      expect(result.thumbnailUrl).toBe('medium.jpg');
+
+      // Up to high -> high
+      result = normalizePlaylist({
+        ...baseItem,
+        snippet: {
+          thumbnails: {
+            default: defaultThumb,
+            medium: mediumThumb,
+            high: highThumb,
+          },
+        },
+      });
+      expect(result.thumbnailUrl).toBe('high.jpg');
+
+      // Up to standard -> standard
+      result = normalizePlaylist({
+        ...baseItem,
+        snippet: {
+          thumbnails: {
+            default: defaultThumb,
+            medium: mediumThumb,
+            high: highThumb,
+            standard: standardThumb,
+          },
+        },
+      });
+      expect(result.thumbnailUrl).toBe('standard.jpg');
+
+      // All -> maxres
+      result = normalizePlaylist({
+        ...baseItem,
+        snippet: {
+          thumbnails: {
+            default: defaultThumb,
+            medium: mediumThumb,
+            high: highThumb,
+            standard: standardThumb,
+            maxres: maxresThumb,
+          },
+        },
+      });
+      expect(result.thumbnailUrl).toBe('maxres.jpg');
+    });
+
+    it('should fallback to empty string if no valid thumbnail URL is found', () => {
+      const item = {
+        kind: 'youtube#playlist',
+        etag: 'abc123',
+        id: 'PLtest',
+        snippet: {
+          thumbnails: {
+            default: { url: undefined },
+          },
+        },
+      };
+
+      const result = normalizePlaylist(item);
+      expect(result.thumbnailUrl).toBe('');
+    });
   });
 
   describe('getPlaylists', () => {
@@ -906,6 +997,10 @@ describe('Video Retrieval', () => {
       expect(chapters).toHaveLength(0);
     });
 
+    it('should return empty array for empty string description', () => {
+      expect(extractChaptersFromDescription('')).toHaveLength(0);
+    });
+
     it('should return empty array for undefined description', () => {
       expect(extractChaptersFromDescription(undefined)).toHaveLength(0);
     });
@@ -924,6 +1019,55 @@ Thanks for watching!
       const chapters = extractChaptersFromDescription(description);
 
       expect(chapters).toHaveLength(3);
+    });
+
+    it('should handle padded zeros in timestamps', () => {
+      const description = `
+00:00 Intro
+05:05 Topic 1
+01:05:05 Conclusion
+      `;
+      const chapters = extractChaptersFromDescription(description);
+
+      expect(chapters).toHaveLength(3);
+      expect(chapters[0]).toEqual({ title: 'Intro', startTime: 0 });
+      expect(chapters[1]).toEqual({ title: 'Topic 1', startTime: 305 });
+      expect(chapters[2]).toEqual({ title: 'Conclusion', startTime: 3905 });
+    });
+
+    it('should ignore timestamps with missing or empty titles', () => {
+      const description = `
+0:00 Intro
+1:00
+2:00
+3:00 Topic 1
+      `;
+      const chapters = extractChaptersFromDescription(description);
+
+      expect(chapters).toHaveLength(2);
+      expect(chapters[0]).toEqual({ title: 'Intro', startTime: 0 });
+      expect(chapters[1]).toEqual({ title: 'Topic 1', startTime: 180 });
+    });
+
+    it('should handle multiple spaces between timestamp and title', () => {
+      const description = `0:00     My Title`;
+      const chapters = extractChaptersFromDescription(description);
+
+      expect(chapters).toHaveLength(1);
+      expect(chapters[0]).toEqual({ title: 'My Title', startTime: 0 });
+    });
+
+    it('should ignore timestamps not at the beginning of the line', () => {
+      const description = `
+0:00 Intro
+Skip to 1:20 Middle
+2:00 End
+      `;
+      const chapters = extractChaptersFromDescription(description);
+
+      expect(chapters).toHaveLength(2);
+      expect(chapters[0]).toEqual({ title: 'Intro', startTime: 0 });
+      expect(chapters[1]).toEqual({ title: 'End', startTime: 120 });
     });
   });
 

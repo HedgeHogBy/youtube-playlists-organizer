@@ -1,7 +1,7 @@
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { LlmService } from './llm.service';
-import { Request } from 'express';
+import type { Request } from 'express';
 import type { VideoMetadata, Playlist } from '../types';
 import type { LLMCategorizationConfig } from './types';
 

@@ -9,7 +9,8 @@ export class BackupService {
   async createSnapshot(
     userId: string,
     playlistId: string,
-    videos: VideoMetadata[],
+    videos: any[],
+    playlistTitle = '',
   ): Promise<PlaylistSnapshot> {
     const snapshot = await this.prisma.playlistSnapshot.create({
       data: {
@@ -20,10 +21,11 @@ export class BackupService {
     });
 
     return {
-      id: snapshot.id,
       playlistId: snapshot.playlistId,
-      timestamp: snapshot.createdAt.toISOString(),
-      videos: snapshot.videos as unknown as VideoMetadata[],
+      playlistTitle,
+      createdAt: snapshot.createdAt.toISOString(),
+      videos: (snapshot.videos as any) || [],
+      contentHash: '',
     };
   }
 
@@ -37,10 +39,11 @@ export class BackupService {
     });
 
     return snapshots.map((s) => ({
-      id: s.id,
       playlistId: s.playlistId,
-      timestamp: s.createdAt.toISOString(),
-      videos: s.videos as unknown as VideoMetadata[],
+      playlistTitle: '',
+      createdAt: s.createdAt.toISOString(),
+      videos: (s.videos as any) || [],
+      contentHash: '',
     }));
   }
 
@@ -57,10 +60,11 @@ export class BackupService {
     }
 
     return {
-      id: snapshot.id,
       playlistId: snapshot.playlistId,
-      timestamp: snapshot.createdAt.toISOString(),
-      videos: snapshot.videos as unknown as VideoMetadata[],
+      playlistTitle: '',
+      createdAt: snapshot.createdAt.toISOString(),
+      videos: (snapshot.videos as any) || [],
+      contentHash: '',
     };
   }
 

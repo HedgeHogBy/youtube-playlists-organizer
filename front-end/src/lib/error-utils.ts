@@ -186,3 +186,33 @@ export function getRetryDelay(error: unknown): number | undefined {
   const appError = normalizeError(error);
   return appError.retryAfter;
 }
+
+/**
+ * Maps AppError codes to HTTP status codes
+ */
+export function getStatusCodeForError(error: AppError): number {
+  switch (error.code) {
+    case 'AUTH_EXPIRED':
+    case 'AUTH_REVOKED':
+    case 'YOUTUBE_UNAUTHORIZED':
+    case 'UNAUTHORIZED':
+      return 401;
+    case 'YOUTUBE_QUOTA':
+    case 'YOUTUBE_RATE_LIMIT':
+      return 429;
+    case 'NETWORK_ERROR':
+      return 503;
+    case 'NOT_FOUND':
+    case 'RESOURCE_NOT_FOUND':
+      return 404;
+    case 'INVALID_REQUEST':
+    case 'INVALID_API_KEY':
+    case 'INVALID_SNAPSHOT':
+    case 'TOKEN_LIMIT_EXCEEDED':
+      return 400;
+    case 'EXECUTION_INTERRUPTED':
+      return 409;
+    default:
+      return 500;
+  }
+}

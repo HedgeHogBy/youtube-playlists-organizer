@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { VirtualGrid } from '@/components/ui/VirtualList';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { Video } from '@/lib/types';
+import { useResizeObserver } from '@/lib/hooks/useResizeObserver';
 
 export interface VideoPreviewProps {
   /** Array of videos to display */
@@ -147,6 +148,8 @@ export function VideoPreview({
   onVideoClick,
   className,
 }: VideoPreviewProps) {
+  const [containerRef, width] = useResizeObserver<HTMLDivElement>();
+
   // Row height: aspect-video (56.25% of width) + padding + text
   // Approximate: 180px for thumbnail + 80px for content = 260px per row
   const rowHeight = 260;
@@ -191,21 +194,27 @@ export function VideoPreview({
   // Use virtual scrolling for large lists (Requirement 2.10)
   // Threshold is 100 videos as per requirements
   if (videos.length > 100) {
+    const minCardWidth = 240;
+    const computedColumns = width
+      ? Math.max(1, Math.floor((width + gap) / (minCardWidth + gap)))
+      : columns;
+
     return (
-      <VirtualGrid
-        items={videos}
-        rowHeight={rowHeight}
-        containerHeight={containerHeight}
-        columns={columns}
-        gap={gap}
-        overscan={2}
-        virtualizationThreshold={100}
-        renderItem={(video) => (
-          <VideoCard video={video} onClick={onVideoClick} />
-        )}
-        getItemKey={(video) => video.id}
-        className={className}
-      />
+      <div ref={containerRef} className={className}>
+        <VirtualGrid
+          items={videos}
+          rowHeight={rowHeight}
+          containerHeight={containerHeight}
+          columns={computedColumns}
+          gap={gap}
+          overscan={2}
+          virtualizationThreshold={100}
+          renderItem={(video) => (
+            <VideoCard video={video} onClick={onVideoClick} />
+          )}
+          getItemKey={(video) => video.id}
+        />
+      </div>
     );
   }
 

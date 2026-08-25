@@ -50,6 +50,7 @@ export function AnalyzeClient() {
   const setAnalysisProgress = useAppStore((state) => state.setAnalysisProgress);
   const setAnalysisLoading = useAppStore((state) => state.setAnalysisLoading);
   const storeCachedAnalysis = useAppStore((state) => state.setCachedAnalysis);
+  const getCachedAnalysis = useAppStore((state) => state.getCachedAnalysis);
 
   // Local state
   const [localApiKey, setLocalApiKey] = React.useState(apiKey);
@@ -102,24 +103,14 @@ export function AnalyzeClient() {
    * Checks if cached analysis is available for the current playlist
    * Requirements: 11.5, 11.9
    */
-  const checkCachedAnalysis = async () => {
+  const checkCachedAnalysis = () => {
     if (!selectedPlaylistId || !currentSnapshot) return;
 
-    try {
-      const contentHash = currentSnapshot.contentHash;
-      const response = await fetch(
-        `/api/cache/analysis/${selectedPlaylistId}?contentHash=${contentHash}`,
-      );
+    const contentHash = currentSnapshot.contentHash;
+    const cache = getCachedAnalysis(selectedPlaylistId, contentHash);
 
-      if (response.ok) {
-        const data = await response.json();
-
-        if (data.exists && data.cache) {
-          setCachedAnalysis(data.cache);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to check cached analysis:', err);
+    if (cache) {
+      setCachedAnalysis(cache);
     }
   };
 

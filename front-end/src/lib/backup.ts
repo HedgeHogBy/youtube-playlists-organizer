@@ -2,7 +2,13 @@
 // Requirements: 11.1, 11.2, 11.7, 11.8
 
 import { createHash } from 'crypto';
-import type { PlaylistSnapshot, Video, VideoMetadata, Playlist } from './types';
+import type {
+  PlaylistSnapshot,
+  Video,
+  VideoMetadata,
+  Playlist,
+  CategorySuggestion,
+} from './types';
 import { extractVideoMetadata } from './youtube';
 
 /**
@@ -109,6 +115,7 @@ export function createSnapshotVideoEntry(
 export function createPlaylistSnapshot(
   playlist: Playlist,
   videos: Video[],
+  categories?: CategorySuggestion[],
 ): PlaylistSnapshot {
   // Create snapshot entries for each video with position
   const snapshotVideos: SnapshotVideoEntry[] = videos.map((video, index) =>
@@ -124,6 +131,7 @@ export function createPlaylistSnapshot(
     createdAt: new Date().toISOString(),
     videos: snapshotVideos,
     contentHash,
+    categories,
   };
 }
 
@@ -134,12 +142,14 @@ export function createPlaylistSnapshot(
  * @param playlistId - The playlist ID
  * @param playlistTitle - The playlist title
  * @param videos - Array of videos in the playlist
+ * @param categories - Optional array of current categories suggestions/assignments
  * @returns PlaylistSnapshot with all video data and content hash
  */
 export function createPlaylistSnapshotFromData(
   playlistId: string,
   playlistTitle: string,
   videos: Video[],
+  categories?: CategorySuggestion[],
 ): PlaylistSnapshot {
   const snapshotVideos: SnapshotVideoEntry[] = videos.map((video, index) =>
     createSnapshotVideoEntry(video, index),
@@ -153,6 +163,7 @@ export function createPlaylistSnapshotFromData(
     createdAt: new Date().toISOString(),
     videos: snapshotVideos,
     contentHash,
+    categories,
   };
 }
 
@@ -494,4 +505,142 @@ export function compareSnapshots(
   const unchanged = added.length === 0 && removed.length === 0 && !reordered;
 
   return { added, removed, reordered, unchanged };
+}
+
+// ============================================
+// Precision Difference Engine
+// ============================================
+
+export interface DiffEntry {
+  videoId: string;
+  title: string;
+  thumbnailUrl: string;
+  duration: string;
+  channelName: string;
+  type: 'added' | 'removed' | 'reordered' | 'recategorized';
+  oldPosition?: number;
+  newPosition?: number;
+  oldCategory?: string;
+  newCategory?: string;
+}
+
+export interface WorkspaceDiff {
+  added: DiffEntry[];
+  removed: DiffEntry[];
+  reordered: DiffEntry[];
+  recategorized: DiffEntry[];
+  all: DiffEntry[];
+  unchanged: boolean;
+}
+
+/**
+ * Calculates precision differences between the current active workspace state
+ * and a selected historical snapshot (Option B category diffing included).
+ *
+ * @param activeVideos - Current flat list of Video objects
+ * @param activeCategories - Current active categories suggestions in workspace
+ * @param snapshot - Historical snapshot to compare against
+ * @returns WorkspaceDiff containing sorted comparative lists of deltas
+ */
+export function calculateWorkspaceDiff(
+  activeVideos: Video[],
+  activeCategories: CategorySuggestion[],
+  snapshot: PlaylistSnapshot,
+): WorkspaceDiff {
+  const activeIds = new Set(activeVideos.map((v) => v.id));
+  const snapshotIds = new Set(snapshot.videos.map((v) => v.videoId));
+
+  const added: DiffEntry[] = [];
+  const removed: DiffEntry[] = [];
+  const reordered: DiffEntry[] = [];
+  const recategorized: DiffEntry[] = [];
+
+  const activeMap = new Map(
+    activeVideos.map((v, index) => [v.id, { video: v, index }]),
+  );
+  const snapshotMap = new Map(snapshot.videos.map((v) => [v.videoId, v]));
+
+  const getActiveCategory = (videoId: string): string => {
+    const cat = activeCategories.find((c) => c.videoIds.includes(videoId));
+    return cat ? cat.name : 'Unassigned';
+  };
+
+  const getSnapshotCategory = (videoId: string): string => {
+    if (!snapshot.categories) return 'Unassigned';
+    const cat = snapshot.categories.find((c) => c.videoIds.includes(videoId));
+    return cat ? cat.name : 'Unassigned';
+  };
+
+  // 1. Added
+  activeVideos.forEach((video, index) => {
+    if (!snapshotIds.has(video.id)) {
+      added.push({
+        videoId: video.id,
+        title: video.title,
+        thumbnailUrl: video.thumbnailUrl,
+        duration: video.duration,
+        channelName: video.channelName,
+        type: 'added',
+        newPosition: index,
+      });
+    }
+  });
+
+  // 2. Removed
+  snapshot.videos.forEach((entry) => {
+    if (!activeIds.has(entry.videoId)) {
+      removed.push({
+        videoId: entry.videoId,
+        title: entry.title,
+        thumbnailUrl: `https://i.ytimg.com/vi/${entry.videoId}/mqdefault.jpg`,
+        duration: '',
+        channelName: entry.metadata.channelName,
+        type: 'removed',
+        oldPosition: entry.position,
+      });
+    }
+  });
+
+  // 3. Reordered & Recategorized
+  const commonIds = Array.from(snapshotIds).filter((id) => activeIds.has(id));
+
+  commonIds.forEach((id) => {
+    const activeInfo = activeMap.get(id)!;
+    const snapInfo = snapshotMap.get(id)!;
+
+    // Position checks
+    if (activeInfo.index !== snapInfo.position) {
+      reordered.push({
+        videoId: id,
+        title: activeInfo.video.title,
+        thumbnailUrl: activeInfo.video.thumbnailUrl,
+        duration: activeInfo.video.duration,
+        channelName: activeInfo.video.channelName,
+        type: 'reordered',
+        oldPosition: snapInfo.position,
+        newPosition: activeInfo.index,
+      });
+    }
+
+    // Category checks
+    const oldCat = getSnapshotCategory(id);
+    const newCat = getActiveCategory(id);
+    if (oldCat !== newCat) {
+      recategorized.push({
+        videoId: id,
+        title: activeInfo.video.title,
+        thumbnailUrl: activeInfo.video.thumbnailUrl,
+        duration: activeInfo.video.duration,
+        channelName: activeInfo.video.channelName,
+        type: 'recategorized',
+        oldCategory: oldCat,
+        newCategory: newCat,
+      });
+    }
+  });
+
+  const all = [...added, ...removed, ...reordered, ...recategorized];
+  const unchanged = all.length === 0;
+
+  return { added, removed, reordered, recategorized, all, unchanged };
 }

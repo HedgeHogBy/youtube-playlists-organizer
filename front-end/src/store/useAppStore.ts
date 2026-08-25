@@ -108,6 +108,7 @@ export interface AppState {
 
   // Backup & Recovery Actions
   setSnapshot: (snapshot: PlaylistSnapshot | null) => void;
+  restoreSnapshotComplete: (snapshot: PlaylistSnapshot) => void;
   setCachedAnalysis: (playlistId: string, cache: AnalysisCache) => void;
   getCachedAnalysis: (
     playlistId: string,
@@ -373,6 +374,33 @@ export const useAppStore = create<AppState>()(
 
       setSnapshot: (snapshot) => set({ currentSnapshot: snapshot }),
 
+      restoreSnapshotComplete: (snapshot) => {
+        const restoredVideos: Video[] = snapshot.videos.map((v) => ({
+          id: v.videoId,
+          playlistItemId: v.playlistItemId,
+          title: v.title,
+          description: v.metadata.description || '',
+          tags: v.metadata.tags || [],
+          categoryId: v.metadata.channelCategory || '',
+          thumbnailUrl: `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`,
+          duration: '',
+          channelName: v.metadata.channelName || '',
+          channelCategory: v.metadata.channelCategory || '',
+          captions: v.metadata.captions,
+          chapters: v.metadata.chapterTitles
+            ? v.metadata.chapterTitles.map((t) => ({ title: t, startTime: 0 }))
+            : [],
+          publishedAt: new Date(snapshot.createdAt).toISOString(),
+        }));
+
+        set({
+          videos: restoredVideos,
+          categories: snapshot.categories || [],
+          tokenEstimate: null,
+          currentSnapshot: snapshot,
+        });
+      },
+
       setCachedAnalysis: (playlistId, cache) =>
         set((state) => {
           const newCache = new Map(state.analysisCache);
@@ -424,7 +452,6 @@ export const useAppStore = create<AppState>()(
         playlists: state.playlists,
         selectedPlaylistId: state.selectedPlaylistId,
         videos: state.videos,
-        apiKey: state.apiKey,
         tokenEstimate: state.tokenEstimate,
         categories: state.categories,
         executionResult: state.executionResult,

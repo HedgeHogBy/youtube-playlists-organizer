@@ -7,7 +7,6 @@
  * - Provide session status checks
  */
 
-import { auth } from '@/lib/next-auth';
 import type { YouTubeSession } from '@/lib/next-auth';
 
 /**
@@ -36,38 +35,17 @@ export interface SessionInfo {
  */
 export async function getSessionStatus(): Promise<SessionInfo> {
   try {
-    const session = (await auth()) as YouTubeSession | null;
-
-    // No session exists
-    if (!session?.user) {
+    const res = await fetch('/api/auth/session');
+    if (!res.ok) {
       return {
         status: 'unauthenticated',
         session: null,
         message: 'No active session found',
       };
     }
-
-    // Check for refresh errors
-    if (session.error === 'RefreshAccessTokenError') {
-      return {
-        status: 'refresh_error',
-        session,
-        message: 'Session expired. Please sign in again.',
-      };
-    }
-
-    // Check if access token is missing
-    if (!session.accessToken) {
-      return {
-        status: 'expired',
-        session,
-        message: 'Access token is missing. Please sign in again.',
-      };
-    }
-
-    // Session is active and valid
+    const session = (await res.json()) as YouTubeSession | null;
     return {
-      status: 'active',
+      status: session?.user ? 'active' : 'unauthenticated',
       session,
     };
   } catch (error) {

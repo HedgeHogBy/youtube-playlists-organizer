@@ -162,28 +162,12 @@ export const anthropicApiKeyArbitrary = fc
   )
   .map(([prefix, rest]) => prefix + rest.join(''));
 
-/** Groq API key format (gsk_ + 32+ chars) */
-export const groqApiKeyArbitrary = fc
-  .tuple(
-    fc.constant('gsk_'),
-    fc.array(
-      fc.constantFrom(
-        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split(
-          '',
-        ),
-      ),
-      { minLength: 32, maxLength: 50 },
-    ),
-  )
-  .map(([prefix, rest]) => prefix + rest.join(''));
-
 /** Any valid LLM API key (randomly picks from supported providers) */
 export const anyValidApiKeyArbitrary = fc.oneof(
   openAiApiKeyArbitrary,
   openAiProjectApiKeyArbitrary,
   googleApiKeyArbitrary,
   anthropicApiKeyArbitrary,
-  groqApiKeyArbitrary,
 );
 
 /** Invalid API key (doesn't match any provider format) */
@@ -194,7 +178,7 @@ export const invalidApiKeyArbitrary = fc.oneof(
     .string({ minLength: 1, maxLength: 50 })
     .filter(
       (s) =>
-        !s.startsWith('sk-') && !s.startsWith('AIza') && !s.startsWith('gsk_'),
+        !s.startsWith('sk-') && !s.startsWith('AIza'),
     ),
 );
 

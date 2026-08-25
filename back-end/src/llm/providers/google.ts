@@ -41,7 +41,7 @@ export class GoogleProvider implements LLMProvider {
   readonly providerName = 'Google';
 
   private readonly baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
-  private readonly defaultModel = 'gemini-1.5-flash';
+  private readonly defaultModel = 'gemini-2.5-flash';
 
   supportsApiKey(apiKey: string): boolean {
     return /^AIza[a-zA-Z0-9_-]{35}$/.test(apiKey.trim());
@@ -72,11 +72,12 @@ export class GoogleProvider implements LLMProvider {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: CATEGORIZATION_SYSTEM_PROMPT }],
+            },
             contents: [
               {
-                parts: [
-                  { text: CATEGORIZATION_SYSTEM_PROMPT + '\n\n' + userPrompt },
-                ],
+                parts: [{ text: userPrompt }],
               },
             ],
             generationConfig: {

@@ -32,7 +32,7 @@ const EXECUTION_STATE_STORAGE_KEY = 'youtube-organizer-execution-state';
  * @returns A unique execution ID string
  */
 export function generateExecutionId(): string {
-  return `exec-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+  return `exec-${Date.now()}-${crypto.randomUUID()}`;
 }
 
 /**
@@ -87,6 +87,155 @@ export function createExecutionState(
     completedOperations: [],
     pendingOperations,
     lastSuccessfulIndex: -1,
+  };
+}
+
+/**
+ * Creates a retry execution state based on failed operations
+ */
+export function createRetryExecutionState(
+  state: ExecutionState,
+  failedOps: { operation: string; error: string; retryable: boolean }[],
+  categories?: CategorySuggestion[],
+): ExecutionState {
+  const pendingOperations: PendingOperation[] = [];
+
+  for (const failedOp of failedOps) {
+    const operationStr = failedOp.operation;
+    let opType: 'create_playlist' | 'add_video' | 'remove_video' | null = null;
+    let videoId: string | undefined;
+    let categoryName: string | undefined;
+
+    // Parse the operation string format
+    if (operationStr === 'create_playlist') {
+      opType = 'create_playlist';
+    } else if (operationStr.startsWith('Create/populate playlist: ')) {
+      opType = 'create_playlist';
+      categoryName = operationStr.substring(
+        'Create/populate playlist: '.length,
+      );
+    } else if (operationStr.startsWith('add_video: ')) {
+      opType = 'add_video';
+      videoId = operationStr.substring('add_video: '.length);
+    } else if (
+      operationStr.startsWith('Add video ') &&
+      operationStr.includes(' to ')
+    ) {
+      opType = 'add_video';
+      const match = operationStr.match(/^Add video (.+?) to (.+)$/);
+      if (match) {
+        videoId = match[1];
+        categoryName = match[2];
+      }
+    } else if (operationStr.startsWith('remove_video: ')) {
+      opType = 'remove_video';
+      videoId = operationStr.substring('remove_video: '.length);
+    } else if (
+      operationStr === 'Remove video from source playlist' ||
+      operationStr === 'Remove videos from source playlist'
+    ) {
+      opType = 'remove_video';
+    }
+
+    if (!opType) {
+      continue;
+    }
+
+    // Try to find matching operation in previous pendingOperations
+    const matchingPending = state.pendingOperations.find(
+      (op) => op.type === opType && (videoId ? op.videoId === videoId : true),
+    );
+
+    if (matchingPending) {
+      pendingOperations.push({ ...matchingPending });
+      continue;
+    }
+
+    // If not found in pending, reconstruct it from completed or categories
+    switch (opType) {
+      case 'create_playlist': {
+        let categoryId: string | undefined;
+        if (categoryName && categories) {
+          categoryId = categories.find(
+            (c) => c.name.toLowerCase() === categoryName!.toLowerCase(),
+          )?.id;
+        }
+
+        if (!categoryId && categories) {
+          // Find first category that does not have a completed create_playlist operation in completedOperations
+          categoryId = categories.find(
+            (c) =>
+              !state.completedOperations.some(
+                (op) =>
+                  op.type === 'create_playlist' &&
+                  op.playlistId === c.matchingPlaylistId,
+              ),
+          )?.id;
+        }
+
+        pendingOperations.push({
+          type: 'create_playlist',
+          categoryId,
+        });
+        break;
+      }
+
+      case 'add_video': {
+        let categoryId: string | undefined;
+        let playlistId: string | undefined;
+
+        if (categories && videoId) {
+          const category = categories.find((c) => c.videoIds.includes(videoId!));
+          if (category) {
+            categoryId = category.id;
+            playlistId = category.matchingPlaylistId;
+
+            if (!playlistId) {
+              // Try to find completed add_video operation for this video or category
+              const completedAdd = state.completedOperations.find(
+                (op) =>
+                  op.type === 'add_video' &&
+                  op.playlistId &&
+                  category.videoIds.includes(op.videoId || ''),
+              );
+              playlistId = completedAdd?.playlistId;
+
+              if (!playlistId) {
+                // Find any completed create_playlist in the state
+                const completedCreate = state.completedOperations.find(
+                  (op) => op.type === 'create_playlist',
+                );
+                playlistId = completedCreate?.playlistId;
+              }
+            }
+          }
+        }
+
+        pendingOperations.push({
+          type: 'add_video',
+          categoryId,
+          playlistId,
+          videoId,
+        });
+        break;
+      }
+
+      case 'remove_video': {
+        pendingOperations.push({
+          type: 'remove_video',
+          videoId,
+        });
+        break;
+      }
+    }
+  }
+
+  return {
+    executionId: state.executionId,
+    status: 'in_progress',
+    completedOperations: [...state.completedOperations],
+    pendingOperations,
+    lastSuccessfulIndex: state.lastSuccessfulIndex,
   };
 }
 
@@ -392,25 +541,47 @@ export async function resumeExecution(
   // Track created playlists
   const playlistMap: PlaylistMap = new Map();
 
+  // Pre-compute lookups for O(1) performance
+  // Map playlistId -> Set of categoryIds from pending add_video operations
+  const pendingPlaylistToCategories = new Map<string, Set<string>>();
+  for (const p of state.pendingOperations) {
+    if (p.type === 'add_video' && p.playlistId && p.categoryId) {
+      let catSet = pendingPlaylistToCategories.get(p.playlistId);
+      if (!catSet) {
+        catSet = new Set<string>();
+        pendingPlaylistToCategories.set(p.playlistId, catSet);
+      }
+      catSet.add(p.categoryId);
+    }
+  }
+
+  // Set of playlistIds from completed add_video operations
+  const completedPlaylistHasAddVideo = new Set<string>();
+  for (const p of state.completedOperations) {
+    if (p.type === 'add_video' && p.playlistId) {
+      completedPlaylistHasAddVideo.add(p.playlistId);
+    }
+  }
+
   // Initialize from existing completed operations
   for (const completed of state.completedOperations) {
-    if (completed.type === 'create_playlist') {
-      // Find the category for this playlist
-      const category = categories.find((c) => {
-        // Check if any pending add_video operations reference this playlist
-        return (
-          state.pendingOperations.some(
-            (p) =>
-              p.type === 'add_video' &&
-              p.playlistId === completed.playlistId &&
-              p.categoryId === c.id,
-          ) ||
-          state.completedOperations.some(
-            (p) =>
-              p.type === 'add_video' && p.playlistId === completed.playlistId,
-          )
-        );
-      });
+    if (completed.type === 'create_playlist' && completed.playlistId) {
+      const pendingCats = pendingPlaylistToCategories.get(completed.playlistId);
+      const hasCompleted = completedPlaylistHasAddVideo.has(
+        completed.playlistId,
+      );
+
+      let category: CategorySuggestion | undefined;
+
+      // Optimize O(C) find operation:
+      // If we have a completed add_video for this playlist, the original logic
+      // returns the first category. Otherwise, find the category in the Set.
+      if (hasCompleted && categories.length > 0) {
+        category = categories[0];
+      } else if (pendingCats && pendingCats.size > 0) {
+        category = categories.find((c) => pendingCats.has(c.id));
+      }
+
       if (category) {
         playlistMap.set(category.id, {
           playlistId: completed.playlistId,

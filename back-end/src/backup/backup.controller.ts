@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { BackupService } from './backup.service';
-import { Request } from 'express';
+import type { Request } from 'express';
 import type { VideoMetadata } from '../types';
 
 @Controller('api/backup')

@@ -23,6 +23,10 @@ import type {
   PendingOperation,
 } from '../types';
 import type { TokenPair, EncryptedData } from '../auth/auth.types';
+import type {
+  YouTubePlaylistItem,
+  YouTubeThumbnails,
+} from '../youtube/youtube.api';
 
 // ============================================
 // Primitive Arbitraries
@@ -163,28 +167,12 @@ export const anthropicApiKeyArbitrary = fc
   )
   .map(([prefix, rest]) => prefix + rest.join(''));
 
-/** Groq API key format (gsk_ + 32+ chars) */
-export const groqApiKeyArbitrary = fc
-  .tuple(
-    fc.constant('gsk_'),
-    fc.array(
-      fc.constantFrom(
-        ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split(
-          '',
-        ),
-      ),
-      { minLength: 32, maxLength: 50 },
-    ),
-  )
-  .map(([prefix, rest]) => prefix + rest.join(''));
-
 /** Any valid LLM API key (randomly picks from supported providers) */
 export const anyValidApiKeyArbitrary = fc.oneof(
   openAiApiKeyArbitrary,
   openAiProjectApiKeyArbitrary,
   googleApiKeyArbitrary,
   anthropicApiKeyArbitrary,
-  groqApiKeyArbitrary,
 );
 
 /** Invalid API key (doesn't match any provider format) */
@@ -193,10 +181,7 @@ export const invalidApiKeyArbitrary = fc.oneof(
   fc.string({ minLength: 1, maxLength: 10 }),
   fc
     .string({ minLength: 1, maxLength: 50 })
-    .filter(
-      (s) =>
-        !s.startsWith('sk-') && !s.startsWith('AIza') && !s.startsWith('gsk_'),
-    ),
+    .filter((s) => !s.startsWith('sk-') && !s.startsWith('AIza')),
 );
 
 // ============================================
@@ -559,3 +544,69 @@ export const encryptedDataArbitrary: fc.Arbitrary<EncryptedData> = fc.record({
     .map((chars) => chars.join('')),
   version: fc.constant(1),
 });
+
+export const youtubeThumbnailsArbitrary: fc.Arbitrary<YouTubeThumbnails> =
+  fc.record({
+    default: fc.option(
+      fc.record({
+        url: thumbnailUrlArbitrary,
+        width: fc.integer({ min: 120 }),
+        height: fc.integer({ min: 90 }),
+      }),
+      { nil: undefined },
+    ),
+    medium: fc.option(
+      fc.record({
+        url: thumbnailUrlArbitrary,
+        width: fc.integer({ min: 320 }),
+        height: fc.integer({ min: 180 }),
+      }),
+      { nil: undefined },
+    ),
+    high: fc.option(
+      fc.record({
+        url: thumbnailUrlArbitrary,
+        width: fc.integer({ min: 480 }),
+        height: fc.integer({ min: 360 }),
+      }),
+      { nil: undefined },
+    ),
+    standard: fc.option(
+      fc.record({
+        url: thumbnailUrlArbitrary,
+        width: fc.integer({ min: 640 }),
+        height: fc.integer({ min: 480 }),
+      }),
+      { nil: undefined },
+    ),
+    maxres: fc.option(
+      fc.record({
+        url: thumbnailUrlArbitrary,
+        width: fc.integer({ min: 1280 }),
+        height: fc.integer({ min: 720 }),
+      }),
+      { nil: undefined },
+    ),
+  });
+
+export const youtubePlaylistItemArbitrary: fc.Arbitrary<YouTubePlaylistItem> =
+  fc.record({
+    kind: fc.constant('youtube#playlist'),
+    etag: fc.string(),
+    id: fc.oneof(playlistIdArbitrary, fc.constant('WL')),
+    snippet: fc.option(
+      fc.record({
+        publishedAt: fc.option(isoDateArbitrary, { nil: undefined }),
+        title: fc.option(titleArbitrary, { nil: undefined }),
+        description: fc.option(fc.string(), { nil: undefined }),
+        thumbnails: fc.option(youtubeThumbnailsArbitrary, { nil: undefined }),
+      }),
+      { nil: undefined },
+    ),
+    contentDetails: fc.option(
+      fc.record({
+        itemCount: fc.option(fc.integer({ min: 0 }), { nil: undefined }),
+      }),
+      { nil: undefined },
+    ),
+  });

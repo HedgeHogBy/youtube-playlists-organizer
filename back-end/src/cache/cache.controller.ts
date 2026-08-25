@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { CacheService } from './cache.service';
-import { Request } from 'express';
+import type { Request } from 'express';
 import type { CategorySuggestion } from '../types';
 
 @Controller('api/cache')
