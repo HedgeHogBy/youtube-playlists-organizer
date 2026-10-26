@@ -23,6 +23,8 @@ const eslintConfig = [
       '.next/**',
       'node_modules/**',
       'coverage/**',
+      '.stryker-tmp/**',
+      'reports/**',
       '*.config.js',
       '*.config.mjs',
       '*.config.ts',

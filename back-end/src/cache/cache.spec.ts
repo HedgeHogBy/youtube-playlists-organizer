@@ -5,10 +5,12 @@ import {
   getCachedAnalysis,
   setCachedAnalysis,
   isExpired,
+  isExpiredByCachedAt,
   createAnalysisCache,
   generateCacheKey,
   clearAllCaches,
   removeCachedAnalysis,
+  removeAllCachedAnalysisForPlaylist,
   getCacheStatus,
   getCacheAgeInDays,
   getDaysUntilExpiration,
@@ -16,13 +18,22 @@ import {
   storeCachedAnalysis,
   getCachedAnalysisByPlaylistId,
   clearExpiredCaches,
+  getCacheCount,
+  generateContentHash,
+  validateCacheContentHash,
+  exportAllCaches,
+  importCaches,
+  cacheService,
 } from './cache.api';
-import type { AnalysisCache, CategorySuggestion } from '../types';
+import type { AnalysisCache, CategorySuggestion, Video } from '../types';
 
 describe('Analysis Caching Service', () => {
-  // Clear cache before each test
   beforeEach(() => {
     clearAllCaches();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   describe('generateCacheKey', () => {
@@ -55,11 +66,8 @@ describe('Analysis Caching Service', () => {
       const cachedAt = new Date(cache.cachedAt).getTime();
       const expiresAt = new Date(cache.expiresAt).getTime();
 
-      // cachedAt should be within the test execution window
       expect(cachedAt).toBeGreaterThanOrEqual(before);
       expect(cachedAt).toBeLessThanOrEqual(after);
-
-      // expiresAt should be 30 days after cachedAt
       expect(expiresAt - cachedAt).toBe(CACHE_EXPIRATION_MS);
     });
   });
@@ -99,6 +107,21 @@ describe('Analysis Caching Service', () => {
       expect(isExpired(cache)).toBe(false);
     });
 
+    it('should return false when Date.now() equals expiresAt exactly', () => {
+      const nowMs = 1700000000000;
+      jest.spyOn(Date, 'now').mockReturnValue(nowMs);
+
+      const boundaryCache: AnalysisCache = {
+        playlistId: 'p1',
+        contentHash: 'h1',
+        categories: [],
+        cachedAt: new Date(nowMs - CACHE_EXPIRATION_MS).toISOString(),
+        expiresAt: new Date(nowMs).toISOString(),
+      };
+
+      expect(isExpired(boundaryCache)).toBe(false);
+    });
+
     it('should return true for expired cache', () => {
       const expiredCache: AnalysisCache = {
         playlistId: 'p1',
@@ -126,14 +149,50 @@ describe('Analysis Caching Service', () => {
     });
   });
 
+  describe('isExpiredByCachedAt', () => {
+    it('should return false when Date.now() is before or exactly at cachedAt + CACHE_EXPIRATION_MS', () => {
+      const cachedAtMs = 1700000000000;
+      const cache: AnalysisCache = {
+        playlistId: 'p1',
+        contentHash: 'h1',
+        categories: [],
+        cachedAt: new Date(cachedAtMs).toISOString(),
+        expiresAt: new Date(cachedAtMs + CACHE_EXPIRATION_MS).toISOString(),
+      };
+
+      jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(cachedAtMs + CACHE_EXPIRATION_MS - 1);
+      expect(isExpiredByCachedAt(cache)).toBe(false);
+
+      jest.spyOn(Date, 'now').mockReturnValue(cachedAtMs + CACHE_EXPIRATION_MS);
+      expect(isExpiredByCachedAt(cache)).toBe(false);
+    });
+
+    it('should return true when Date.now() is greater than cachedAt + CACHE_EXPIRATION_MS', () => {
+      const cachedAtMs = 1700000000000;
+      const cache: AnalysisCache = {
+        playlistId: 'p1',
+        contentHash: 'h1',
+        categories: [],
+        cachedAt: new Date(cachedAtMs).toISOString(),
+        expiresAt: new Date(cachedAtMs + CACHE_EXPIRATION_MS).toISOString(),
+      };
+
+      jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(cachedAtMs + CACHE_EXPIRATION_MS + 1);
+      expect(isExpiredByCachedAt(cache)).toBe(true);
+    });
+  });
+
   describe('getCacheAgeInDays', () => {
     it('should return correct age for recent cache', () => {
       const cache = createAnalysisCache('p1', 'h1', []);
       const age = getCacheAgeInDays(cache);
 
-      // Should be very close to 0 for just-created cache
       expect(age).toBeGreaterThanOrEqual(0);
-      expect(age).toBeLessThan(0.01); // Less than ~15 minutes
+      expect(age).toBeLessThan(0.01);
     });
 
     it('should return correct age for older cache', () => {
@@ -160,7 +219,6 @@ describe('Analysis Caching Service', () => {
       const cache = createAnalysisCache('p1', 'h1', []);
       const days = getDaysUntilExpiration(cache);
 
-      // Should be close to 30 days for fresh cache
       expect(days).toBeGreaterThan(29);
       expect(days).toBeLessThanOrEqual(30);
     });
@@ -179,7 +237,7 @@ describe('Analysis Caching Service', () => {
     });
   });
 
-  describe('removeCachedAnalysis', () => {
+  describe('removeCachedAnalysis & removeAllCachedAnalysisForPlaylist', () => {
     it('should remove existing cache and return true', () => {
       setCachedAnalysis('p1', 'h1', []);
 
@@ -193,10 +251,28 @@ describe('Analysis Caching Service', () => {
       const removed = removeCachedAnalysis('nonexistent', 'hash');
       expect(removed).toBe(false);
     });
+
+    it('should remove all caches matching playlistId prefix with colon and leave other playlists intact', () => {
+      setCachedAnalysis('p1', 'h1', []);
+      setCachedAnalysis('p1', 'h2', []);
+      setCachedAnalysis('p10', 'h1', []);
+      setCachedAnalysis('other:p1', 'h1', []);
+
+      const removedCount = removeAllCachedAnalysisForPlaylist('p1');
+
+      expect(removedCount).toBe(2);
+      expect(getCachedAnalysis('p1', 'h1')).toBeNull();
+      expect(getCachedAnalysis('p1', 'h2')).toBeNull();
+      expect(getCachedAnalysis('p10', 'h1')).not.toBeNull();
+      expect(getCachedAnalysis('other:p1', 'h1')).not.toBeNull();
+    });
   });
 
   describe('getCachedAnalysisByPlaylistId', () => {
-    it('should find cache by playlist ID regardless of content hash', () => {
+    it('should find cache by exact playlist ID prefix with colon across multiple playlists', () => {
+      setCachedAnalysis('playlist10', 'hash10', [
+        { id: '10', name: 'Other', videoIds: ['v10'], confidence: 0.5 },
+      ]);
       setCachedAnalysis('playlist1', 'hash1', [
         { id: '1', name: 'Test', videoIds: ['v1'], confidence: 0.9 },
       ]);
@@ -205,6 +281,9 @@ describe('Analysis Caching Service', () => {
 
       expect(cache).not.toBeNull();
       expect(cache?.playlistId).toBe('playlist1');
+      expect(cache?.contentHash).toBe('hash1');
+
+      expect(getCachedAnalysisByPlaylistId('nonexistent')).toBeNull();
     });
 
     it('should return null when no cache exists for playlist', () => {
@@ -213,12 +292,10 @@ describe('Analysis Caching Service', () => {
     });
   });
 
-  describe('clearExpiredCaches', () => {
+  describe('clearExpiredCaches, clearAllCaches, and getCacheCount', () => {
     it('should remove only expired caches', () => {
-      // Add fresh cache
       setCachedAnalysis('fresh', 'hash1', []);
 
-      // Add expired cache
       const expiredCache: AnalysisCache = {
         playlistId: 'expired',
         contentHash: 'hash2',
@@ -228,21 +305,90 @@ describe('Analysis Caching Service', () => {
       };
       storeCachedAnalysis(expiredCache);
 
+      expect(getCacheCount()).toBe(2);
+
       const removed = clearExpiredCaches();
 
       expect(removed).toBe(1);
+      expect(getCacheCount()).toBe(1);
       expect(getCachedAnalysis('fresh', 'hash1')).not.toBeNull();
       expect(getCachedAnalysis('expired', 'hash2')).toBeNull();
+    });
+
+    it('should clear all caches and reset count to 0', () => {
+      setCachedAnalysis('p1', 'h1', []);
+      setCachedAnalysis('p2', 'h2', []);
+      expect(getCacheCount()).toBe(2);
+
+      clearAllCaches();
+
+      expect(getCacheCount()).toBe(0);
+      expect(getCachedAnalysis('p1', 'h1')).toBeNull();
+      expect(getCachedAnalysis('p2', 'h2')).toBeNull();
+    });
+  });
+
+  describe('validateCacheContentHash and generateContentHash', () => {
+    it('should validate matching and non-matching content hashes', () => {
+      const cache = createAnalysisCache('p1', 'expected-hash', []);
+      expect(validateCacheContentHash(cache, 'expected-hash')).toBe(true);
+      expect(validateCacheContentHash(cache, 'other-hash')).toBe(false);
+    });
+
+    it('should generate a 64-character SHA-256 hex hash from videos via generateContentHash and cacheService', () => {
+      const videos: Video[] = [
+        {
+          id: 'vid-1',
+          playlistItemId: 'item-1',
+          title: 'Video 1',
+          description: '',
+          tags: [],
+          categoryId: '1',
+          thumbnailUrl: '',
+          duration: 'PT1M',
+          channelName: 'Ch',
+          channelCategory: 'Entertainment',
+          publishedAt: '2026-01-01T00:00:00Z',
+        },
+      ];
+      const hash = generateContentHash(videos);
+      expect(hash).toMatch(/^[a-f0-9]{64}$/);
+      expect(cacheService.generateContentHash(videos)).toBe(hash);
+    });
+  });
+
+  describe('exportAllCaches and importCaches', () => {
+    it('should export caches to JSON and import them after clearing existing caches', () => {
+      setCachedAnalysis('p1', 'h1', [
+        { id: 'c1', name: 'Cat 1', videoIds: ['v1'], confidence: 0.9 },
+      ]);
+      const exportedJson = exportAllCaches();
+
+      setCachedAnalysis('stale-playlist', 'stale-hash', []);
+      expect(getCacheCount()).toBe(2);
+
+      const importedCount = importCaches(exportedJson);
+      expect(importedCount).toBe(1);
+      expect(getCacheCount()).toBe(1);
+      expect(getCachedAnalysis('stale-playlist', 'stale-hash')).toBeNull();
+      expect(getCachedAnalysis('p1', 'h1')?.categories).toEqual([
+        { id: 'c1', name: 'Cat 1', videoIds: ['v1'], confidence: 0.9 },
+      ]);
     });
   });
 
   describe('getCacheStatus', () => {
-    it('should return exists=false when no cache exists', () => {
+    it('should return exists=false and expired=false when no cache exists', () => {
       const status = getCacheStatus('nonexistent', 'hash');
 
-      expect(status.exists).toBe(false);
-      expect(status.cache).toBeNull();
-      expect(status.contentHashMatch).toBe(false);
+      expect(status).toEqual({
+        exists: false,
+        expired: false,
+        contentHashMatch: false,
+        cache: null,
+        ageInDays: null,
+        daysUntilExpiration: null,
+      });
     });
 
     it('should return correct status for matching cache', () => {
@@ -265,6 +411,10 @@ describe('Analysis Caching Service', () => {
 
       expect(status.exists).toBe(true);
       expect(status.contentHashMatch).toBe(false);
+      expect(status.expired).toBe(false);
+      expect(status.cache?.contentHash).toBe('oldHash');
+      expect(status.ageInDays).not.toBeNull();
+      expect(status.daysUntilExpiration).not.toBeNull();
     });
   });
 });

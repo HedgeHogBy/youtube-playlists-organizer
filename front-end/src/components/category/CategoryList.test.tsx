@@ -19,9 +19,7 @@ vi.mock('next/image', () => ({
   },
 }));
 
-const createMockCategory = (
-  overrides: Partial<CategorySuggestion> = {},
-): CategorySuggestion => ({
+const createMockCategory = (overrides: Partial<CategorySuggestion> = {}): CategorySuggestion => ({
   id: 'cat-1',
   name: 'Test Category',
   videoIds: ['vid-1', 'vid-2', 'vid-3'],
@@ -45,12 +43,12 @@ const createMockVideo = (overrides: Partial<Video> = {}): Video => ({
 });
 
 const createMockVideos = (ids: string[]): Video[] => {
-  return ids.map((id, i) =>
-    createMockVideo({
-      id,
+  return ids.map((id, i) => 
+    createMockVideo({ 
+      id, 
       title: `Video ${i + 1}`,
-      thumbnailUrl: `https://example.com/thumb-${id}.jpg`,
-    }),
+      thumbnailUrl: `https://example.com/thumb-${id}.jpg`
+    })
   );
 };
 
@@ -63,9 +61,9 @@ describe('CategoryList', () => {
         createMockCategory({ id: 'cat-3', name: 'Tech' }),
       ];
       const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3']);
-
+      
       render(<CategoryList categories={categories} videos={videos} />);
-
+      
       expect(screen.getByText('Music')).toBeInTheDocument();
       expect(screen.getByText('Gaming')).toBeInTheDocument();
       expect(screen.getByText('Tech')).toBeInTheDocument();
@@ -77,9 +75,9 @@ describe('CategoryList', () => {
         createMockCategory({ id: 'cat-2' }),
       ];
       const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3']);
-
+      
       render(<CategoryList categories={categories} videos={videos} />);
-
+      
       expect(screen.getByText('Suggested Categories (2)')).toBeInTheDocument();
     });
 
@@ -89,9 +87,9 @@ describe('CategoryList', () => {
         createMockCategory({ id: 'cat-2', videoIds: ['vid-3', 'vid-4'] }),
       ];
       const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3', 'vid-4']);
-
+      
       render(<CategoryList categories={categories} videos={videos} />);
-
+      
       expect(screen.getByText('4 videos categorized')).toBeInTheDocument();
     });
 
@@ -102,9 +100,9 @@ describe('CategoryList', () => {
         createMockCategory({ id: 'cat-2', videoIds: ['vid-2', 'vid-3'] }), // vid-2 is shared
       ];
       const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3']);
-
+      
       render(<CategoryList categories={categories} videos={videos} />);
-
+      
       expect(screen.getByText('3 videos categorized')).toBeInTheDocument();
     });
 
@@ -113,141 +111,130 @@ describe('CategoryList', () => {
         createMockCategory({ id: 'cat-1', videoIds: ['vid-1'] }),
       ];
       const videos = createMockVideos(['vid-1']);
-
+      
       render(<CategoryList categories={categories} videos={videos} />);
-
+      
       expect(screen.getByText('1 video categorized')).toBeInTheDocument();
     });
   });
 
   describe('empty state', () => {
-    it('renders empty state when no categories', () => {
-      render(<CategoryList categories={[]} videos={[]} />);
-
+    it('renders empty state when no categories with default and custom classes', () => {
+      const { container } = render(
+        <CategoryList categories={[]} videos={[]} className="empty-custom-class" />
+      );
+      
+      expect(container.firstElementChild).toHaveClass('space-y-4', 'empty-custom-class');
       expect(screen.getByText('No categories yet')).toBeInTheDocument();
       expect(screen.getByText(/Run the AI analysis/)).toBeInTheDocument();
     });
 
     it('shows zero counts in header for empty state', () => {
       render(<CategoryList categories={[]} videos={[]} />);
-
+      
       expect(screen.getByText('Suggested Categories (0)')).toBeInTheDocument();
       expect(screen.getByText('0 videos categorized')).toBeInTheDocument();
     });
   });
 
   describe('loading state', () => {
-    it('renders skeleton cards when loading', () => {
+    it('renders specified number of skeleton cards without duplicate key warnings and applies classes', () => {
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const { container } = render(
         <CategoryList
           categories={[]}
           videos={[]}
           isLoading
           skeletonCount={4}
-        />,
+          className="loading-custom-class"
+        />
       );
-
-      // Should have skeleton elements
-      const skeletons = container.querySelectorAll('[class*="animate-pulse"]');
-      expect(skeletons.length).toBeGreaterThan(0);
+      
+      expect(container.firstElementChild).toHaveClass('space-y-4', 'loading-custom-class');
+      const statusContainer = screen.getByRole('status');
+      expect(statusContainer).toHaveAttribute('aria-label', 'Loading categories');
+      expect(statusContainer.children).toHaveLength(4);
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+      consoleErrorSpy.mockRestore();
     });
 
-    it('renders specified number of skeleton cards', () => {
-      render(
-        <CategoryList
-          categories={[]}
-          videos={[]}
-          isLoading
-          skeletonCount={6}
-        />,
-      );
-
-      // Check for loading aria-label
-      expect(screen.getByRole('status')).toHaveAttribute(
-        'aria-label',
-        'Loading categories',
-      );
-    });
-
-    it('shows skeleton header when loading', () => {
+    it('shows skeleton header instead of text header when loading', () => {
       const { container } = render(
-        <CategoryList categories={[]} videos={[]} isLoading />,
+        <CategoryList categories={[]} videos={[]} isLoading />
       );
-
-      // Header should have skeleton elements
-      const headerSkeletons = container.querySelectorAll(
-        '[class*="animate-pulse"]',
-      );
-      expect(headerSkeletons.length).toBeGreaterThan(0);
+      
+      expect(screen.queryByText(/Suggested Categories/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/categorized/)).not.toBeInTheDocument();
+      expect(container.querySelector('.h-6.w-48')).toBeInTheDocument();
+      expect(container.querySelector('.h-5.w-32')).toBeInTheDocument();
     });
   });
 
   describe('sorting', () => {
-    it('sorts categories with matching playlists first', () => {
+    it('sorts categories with matching playlists first, then by video count descending', () => {
       const categories = [
-        createMockCategory({
-          id: 'cat-1',
-          name: 'No Match',
-          videoIds: ['vid-1', 'vid-2', 'vid-3', 'vid-4', 'vid-5'],
-        }),
-        createMockCategory({
-          id: 'cat-2',
-          name: 'Has Match',
-          matchingPlaylistId: 'pl-123',
-          videoIds: ['vid-6'],
-        }),
+        createMockCategory({ id: 'cat-1', name: 'No Match Large', videoIds: ['vid-1', 'vid-2', 'vid-3', 'vid-4', 'vid-5'] }),
+        createMockCategory({ id: 'cat-2', name: 'Has Match Small', matchingPlaylistId: 'pl-1', videoIds: ['vid-6'] }),
+        createMockCategory({ id: 'cat-3', name: 'No Match Small', videoIds: ['vid-7', 'vid-8'] }),
+        createMockCategory({ id: 'cat-4', name: 'Has Match Large', matchingPlaylistId: 'pl-2', videoIds: ['vid-9', 'vid-10', 'vid-11'] }),
       ];
       const videos = createMockVideos([
-        'vid-1',
-        'vid-2',
-        'vid-3',
-        'vid-4',
-        'vid-5',
-        'vid-6',
+        'vid-1', 'vid-2', 'vid-3', 'vid-4', 'vid-5',
+        'vid-6', 'vid-7', 'vid-8', 'vid-9', 'vid-10', 'vid-11',
       ]);
-
-      const { container } = render(
-        <CategoryList categories={categories} videos={videos} />,
-      );
-
+      
+      const { container } = render(<CategoryList categories={categories} videos={videos} />);
+      
       // Get all category cards in order
-      const categoryNames = container.querySelectorAll('h3');
-      expect(categoryNames[0].textContent).toBe('Has Match');
-      expect(categoryNames[1].textContent).toBe('No Match');
+      const categoryNames = Array.from(container.querySelectorAll('h3')).map((el) => el.textContent);
+      expect(categoryNames).toEqual([
+        'Has Match Large',
+        'Has Match Small',
+        'No Match Large',
+        'No Match Small',
+      ]);
     });
 
     it('sorts by video count (descending) when no matching playlist', () => {
       const categories = [
         createMockCategory({ id: 'cat-1', name: 'Small', videoIds: ['vid-1'] }),
-        createMockCategory({
-          id: 'cat-2',
-          name: 'Large',
-          videoIds: ['vid-2', 'vid-3', 'vid-4', 'vid-5'],
-        }),
-        createMockCategory({
-          id: 'cat-3',
-          name: 'Medium',
-          videoIds: ['vid-6', 'vid-7'],
-        }),
+        createMockCategory({ id: 'cat-2', name: 'Large', videoIds: ['vid-2', 'vid-3', 'vid-4', 'vid-5'] }),
+        createMockCategory({ id: 'cat-3', name: 'Medium', videoIds: ['vid-6', 'vid-7'] }),
       ];
-      const videos = createMockVideos([
-        'vid-1',
-        'vid-2',
-        'vid-3',
-        'vid-4',
-        'vid-5',
-        'vid-6',
-        'vid-7',
-      ]);
-
-      const { container } = render(
-        <CategoryList categories={categories} videos={videos} />,
-      );
-
+      const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3', 'vid-4', 'vid-5', 'vid-6', 'vid-7']);
+      
+      const { container } = render(<CategoryList categories={categories} videos={videos} />);
+      
       const categoryNames = container.querySelectorAll('h3');
       expect(categoryNames[0].textContent).toBe('Large');
       expect(categoryNames[1].textContent).toBe('Medium');
       expect(categoryNames[2].textContent).toBe('Small');
+    });
+
+    it('updates sorted categories and total video count when categories prop changes', () => {
+      const initialCategories = [
+        createMockCategory({ id: 'cat-1', name: 'Initial Category', videoIds: ['vid-1'] }),
+      ];
+      const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3']);
+
+      const { rerender } = render(
+        <CategoryList categories={initialCategories} videos={videos} />
+      );
+
+      expect(screen.getByText('Suggested Categories (1)')).toBeInTheDocument();
+      expect(screen.getByText('1 video categorized')).toBeInTheDocument();
+      expect(screen.getByText('Initial Category')).toBeInTheDocument();
+
+      const updatedCategories = [
+        createMockCategory({ id: 'cat-1', name: 'Initial Category', videoIds: ['vid-1'] }),
+        createMockCategory({ id: 'cat-2', name: 'New Category', videoIds: ['vid-2', 'vid-3'] }),
+      ];
+
+      rerender(<CategoryList categories={updatedCategories} videos={videos} />);
+
+      expect(screen.getByText('Suggested Categories (2)')).toBeInTheDocument();
+      expect(screen.getByText('3 videos categorized')).toBeInTheDocument();
+      expect(screen.getByText('New Category')).toBeInTheDocument();
     });
   });
 
@@ -258,15 +245,15 @@ describe('CategoryList', () => {
         createMockCategory({ id: 'cat-2', name: 'Category 2' }),
       ];
       const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3']);
-
+      
       const { container } = render(
-        <CategoryList
-          categories={categories}
-          videos={videos}
-          selectedCategoryId="cat-1"
-        />,
+        <CategoryList 
+          categories={categories} 
+          videos={videos} 
+          selectedCategoryId="cat-1" 
+        />
       );
-
+      
       // First category should have selection styling
       const cards = container.querySelectorAll('[role="button"]');
       expect(cards[0]).toHaveAttribute('aria-pressed', 'true');
@@ -279,38 +266,44 @@ describe('CategoryList', () => {
       ];
       const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3']);
       const onSelectCategory = vi.fn();
-
+      
       render(
-        <CategoryList
-          categories={categories}
-          videos={videos}
-          onSelectCategory={onSelectCategory}
-        />,
+        <CategoryList 
+          categories={categories} 
+          videos={videos} 
+          onSelectCategory={onSelectCategory} 
+        />
       );
-
+      
       fireEvent.click(screen.getByRole('button'));
       expect(onSelectCategory).toHaveBeenCalledWith(categories[0]);
     });
   });
 
   describe('video resolution', () => {
-    it('resolves video IDs to Video objects for each category', () => {
+    it('resolves video IDs to Video objects for each category and updates when videos prop changes', () => {
       const categories = [
-        createMockCategory({
-          id: 'cat-1',
-          name: 'Category 1',
-          videoIds: ['vid-1', 'vid-2'],
-        }),
+        createMockCategory({ id: 'cat-1', name: 'Category 1', videoIds: ['vid-1', 'vid-2'] }),
       ];
-      const videos = [
+      const initialVideos = [
         createMockVideo({ id: 'vid-1', title: 'First Video' }),
+      ];
+      
+      const { rerender } = render(
+        <CategoryList categories={categories} videos={initialVideos} />
+      );
+      
+      expect(screen.getByAltText('First Video thumbnail')).toBeInTheDocument();
+      expect(screen.queryByAltText('Second Video thumbnail')).not.toBeInTheDocument();
+
+      const updatedVideos = [
+        createMockVideo({ id: 'vid-1', title: 'First Video Updated' }),
         createMockVideo({ id: 'vid-2', title: 'Second Video' }),
       ];
 
-      render(<CategoryList categories={categories} videos={videos} />);
+      rerender(<CategoryList categories={categories} videos={updatedVideos} />);
 
-      // Both video thumbnails should be rendered
-      expect(screen.getByAltText('First Video thumbnail')).toBeInTheDocument();
+      expect(screen.getByAltText('First Video Updated thumbnail')).toBeInTheDocument();
       expect(screen.getByAltText('Second Video thumbnail')).toBeInTheDocument();
     });
 
@@ -321,16 +314,14 @@ describe('CategoryList', () => {
       const videos = [
         createMockVideo({ id: 'vid-1', title: 'Existing Video' }),
       ];
-
+      
       // Should not throw
       expect(() => {
         render(<CategoryList categories={categories} videos={videos} />);
       }).not.toThrow();
-
+      
       // Should render the existing video
-      expect(
-        screen.getByAltText('Existing Video thumbnail'),
-      ).toBeInTheDocument();
+      expect(screen.getByAltText('Existing Video thumbnail')).toBeInTheDocument();
     });
   });
 
@@ -338,36 +329,33 @@ describe('CategoryList', () => {
     it('has list role on category container', () => {
       const categories = [createMockCategory()];
       const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3']);
-
+      
       render(<CategoryList categories={categories} videos={videos} />);
-
-      expect(screen.getByRole('list')).toHaveAttribute(
-        'aria-label',
-        'Category list',
-      );
+      
+      expect(screen.getByRole('list')).toHaveAttribute('aria-label', 'Category list');
     });
 
     it('has status role when loading', () => {
       render(<CategoryList categories={[]} videos={[]} isLoading />);
-
+      
       expect(screen.getByRole('status')).toBeInTheDocument();
     });
   });
 
   describe('custom className', () => {
-    it('applies custom className to container', () => {
+    it('applies default space-y-4 and custom className to container', () => {
       const categories = [createMockCategory()];
       const videos = createMockVideos(['vid-1', 'vid-2', 'vid-3']);
-
+      
       const { container } = render(
-        <CategoryList
-          categories={categories}
-          videos={videos}
-          className="custom-class"
-        />,
+        <CategoryList 
+          categories={categories} 
+          videos={videos} 
+          className="custom-class" 
+        />
       );
-
-      expect(container.firstChild).toHaveClass('custom-class');
+      
+      expect(container.firstChild).toHaveClass('space-y-4', 'custom-class');
     });
   });
 });

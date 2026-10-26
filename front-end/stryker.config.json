@@ -1,0 +1,65 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "checkers": ["typescript"],
+  "tsconfigFile": "tsconfig.json",
+  "typescriptChecker": {
+    "prioritizePerformanceOverAccuracy": true
+  },
+  "coverageAnalysis": "perTest",
+  "ignoreStatic": true,
+  "mutate": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/**/*.property.test.ts",
+    "!src/**/*.property.test.tsx",
+    "!src/app/page.tsx",
+    "!src/app/layout.tsx",
+    "!src/app/error.tsx",
+    "!src/app/global-error.tsx",
+    "!src/app/**/page.tsx",
+    "!src/app/**/layout.tsx",
+    "!src/app/**/error.tsx",
+    "!src/app/**/global-error.tsx",
+    "!src/**/icons.tsx",
+    "!src/components/ui/Badge.tsx",
+    "!src/components/ui/Card.tsx",
+    "!src/components/ui/Dialog.tsx",
+    "!src/components/ui/Input.tsx",
+    "!src/components/ui/Label.tsx",
+    "!src/components/ui/Progress.tsx",
+    "!src/components/ui/Separator.tsx",
+    "!src/components/ui/Skeleton.tsx",
+    "!src/components/ui/Tooltip.tsx",
+    "!src/test/**",
+    "!src/dev-mock/**",
+    "!src/types/**",
+    "!**/*.d.ts"
+  ],
+  "ignorePatterns": [
+    ".next",
+    "coverage",
+    "docs"
+  ],
+  "reporters": [
+    "html",
+    "clear-text",
+    "progress"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation.html"
+  },
+  "thresholds": {
+    "high": 80,
+    "low": 60,
+    "break": null
+  },
+  "incremental": true,
+  "incrementalFile": "reports/stryker-incremental.json",
+  "cleanTempDir": true
+}

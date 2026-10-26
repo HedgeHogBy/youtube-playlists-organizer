@@ -53,7 +53,11 @@ export interface LLMInvocation {
  * Error raised by providers when the vendor call fails.
  * `kind` lets the API layer map failures to user-safe error codes.
  */
-export type LLMProviderErrorKind = 'auth' | 'rate_limit' | 'unavailable' | 'unknown';
+export type LLMProviderErrorKind =
+  | 'auth'
+  | 'rate_limit'
+  | 'unavailable'
+  | 'unknown';
 
 export class LLMProviderError extends Error {
   constructor(
@@ -77,7 +81,9 @@ export class TierUnavailableError extends Error {
 }
 
 /** Maps an HTTP status from a vendor to an error kind */
-export function providerErrorKindFromStatus(status: number): LLMProviderErrorKind {
+export function providerErrorKindFromStatus(
+  status: number,
+): LLMProviderErrorKind {
   if (status === 401 || status === 403) return 'auth';
   if (status === 429) return 'rate_limit';
   if (status >= 500) return 'unavailable';

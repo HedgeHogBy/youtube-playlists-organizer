@@ -26,11 +26,7 @@ export {
   getProviderStrategy,
 } from './tiers';
 
-export type {
-  TierId,
-  ResolvedTier,
-  TierAvailability,
-} from './tiers';
+export type { TierId, ResolvedTier, TierAvailability } from './tiers';
 
 // Server configuration exports
 export {
@@ -54,11 +50,7 @@ export type {
 } from './service';
 
 // Provider exports (for direct access if needed)
-export {
-  openaiProvider,
-  googleProvider,
-  anthropicProvider,
-} from './providers';
+export { openaiProvider, googleProvider, anthropicProvider } from './providers';
 
 // Prompt utilities (for testing/debugging)
 export {

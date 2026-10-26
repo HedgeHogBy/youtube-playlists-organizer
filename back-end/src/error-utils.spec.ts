@@ -10,7 +10,7 @@ import {
   getRetryDelay,
   getStatusCodeForError,
 } from './error-utils';
-import { ErrorCodes } from './types';
+import { ErrorCodes, type ErrorCode } from './types';
 
 describe('error-utils', () => {
   describe('createAppError', () => {
@@ -79,148 +79,231 @@ describe('error-utils', () => {
       expect(normalizeError(error)).toBe(error);
     });
 
-    it('should convert network Error to AppError', () => {
+    it('should convert network TypeError (with fetch) to NETWORK_ERROR AppError', () => {
       const error = new TypeError('fetch failed');
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe(ErrorCodes.NETWORK_ERROR);
-      expect(normalized.retryable).toBe(true);
-      expect(normalized.userMessage).toContain('Network connection failed');
+      expect(normalized).toEqual({
+        code: ErrorCodes.NETWORK_ERROR,
+        message: 'fetch failed',
+        userMessage:
+          'Network connection failed. Please check your internet connection and try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
+    });
+
+    it('should convert non-fetch TypeError to generic UNKNOWN_ERROR AppError', () => {
+      const error = new TypeError('Cannot read properties of undefined');
+      const normalized = normalizeError(error);
+
+      expect(normalized).toEqual({
+        code: ErrorCodes.UNKNOWN_ERROR,
+        message: 'Cannot read properties of undefined',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
 
     it('should convert generic Error to AppError', () => {
       const error = new Error('Something went wrong');
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe('UNKNOWN_ERROR');
-      expect(normalized.retryable).toBe(true);
-      expect(normalized.message).toBe('Something went wrong');
+      expect(normalized).toEqual({
+        code: 'UNKNOWN_ERROR',
+        message: 'Something went wrong',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
 
-    it('should handle YouTube 401 error', () => {
+    it('should handle YouTube 401 error with exact messages', () => {
       const error = { status: 401, message: 'Unauthorized' };
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe(ErrorCodes.AUTH_EXPIRED);
-      expect(normalized.retryable).toBe(false);
-      expect(normalized.userMessage).toContain('session has expired');
+      expect(normalized).toEqual({
+        code: ErrorCodes.AUTH_EXPIRED,
+        message: 'YouTube authentication expired',
+        userMessage:
+          'Your YouTube session has expired. Please reconnect your account.',
+        retryable: false,
+        retryAfter: undefined,
+      });
     });
 
-    it('should handle YouTube 403 quota error', () => {
+    it('should handle YouTube 403 quota error with exact messages', () => {
       const error = { status: 403, message: 'quota exceeded' };
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe(ErrorCodes.YOUTUBE_QUOTA);
-      expect(normalized.retryable).toBe(false);
-      expect(normalized.userMessage).toContain('quota');
+      expect(normalized).toEqual({
+        code: ErrorCodes.YOUTUBE_QUOTA,
+        message: 'YouTube API quota exceeded',
+        userMessage:
+          'YouTube API quota has been exceeded. Please try again tomorrow.',
+        retryable: false,
+        retryAfter: undefined,
+      });
     });
 
-    it('should handle YouTube 403 access revoked error', () => {
+    it('should handle YouTube 403 access revoked error with exact messages', () => {
       const error = { status: 403, message: 'Forbidden' };
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe(ErrorCodes.AUTH_REVOKED);
-      expect(normalized.retryable).toBe(false);
-      expect(normalized.userMessage).toContain('revoked');
+      expect(normalized).toEqual({
+        code: ErrorCodes.AUTH_REVOKED,
+        message: 'YouTube access revoked',
+        userMessage:
+          'Access to your YouTube account has been revoked. Please reconnect your account.',
+        retryable: false,
+        retryAfter: undefined,
+      });
     });
 
-    it('should handle YouTube 429 rate limit error', () => {
+    it('should handle YouTube 429 rate limit error with exact messages', () => {
       const error = { status: 429, message: 'Too many requests' };
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe(ErrorCodes.YOUTUBE_RATE_LIMIT);
-      expect(normalized.retryable).toBe(true);
-      expect(normalized.retryAfter).toBe(60);
+      expect(normalized).toEqual({
+        code: ErrorCodes.YOUTUBE_RATE_LIMIT,
+        message: 'YouTube API rate limit exceeded',
+        userMessage: 'Too many requests. Please wait a moment and try again.',
+        retryable: true,
+        retryAfter: 60,
+      });
     });
 
-    it('should handle YouTube 404 error', () => {
+    it('should handle YouTube 404 error with exact messages', () => {
       const error = { status: 404, message: 'Not found' };
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe('RESOURCE_NOT_FOUND');
-      expect(normalized.retryable).toBe(false);
+      expect(normalized).toEqual({
+        code: 'RESOURCE_NOT_FOUND',
+        message: 'YouTube resource not found',
+        userMessage: 'The requested playlist or video was not found.',
+        retryable: false,
+        retryAfter: undefined,
+      });
     });
 
-    it('should handle YouTube 500 server error', () => {
-      const error = { status: 500, message: 'Internal server error' };
-      const normalized = normalizeError(error);
+    it('should handle YouTube 500, 502, 503 server errors with exact messages', () => {
+      for (const status of [500, 502, 503]) {
+        const error = { status, message: 'Server error' };
+        const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe('YOUTUBE_SERVER_ERROR');
-      expect(normalized.retryable).toBe(true);
-    });
-
-    it('should handle YouTube 502 server error', () => {
-      const error = { status: 502, message: 'Bad Gateway' };
-      const normalized = normalizeError(error);
-
-      expect(normalized.code).toBe('YOUTUBE_SERVER_ERROR');
-      expect(normalized.retryable).toBe(true);
-    });
-
-    it('should handle YouTube 503 server error', () => {
-      const error = { status: 503, message: 'Service Unavailable' };
-      const normalized = normalizeError(error);
-
-      expect(normalized.code).toBe('YOUTUBE_SERVER_ERROR');
-      expect(normalized.retryable).toBe(true);
+        expect(normalized).toEqual({
+          code: 'YOUTUBE_SERVER_ERROR',
+          message: 'YouTube server error',
+          userMessage:
+            'YouTube is experiencing issues. Please try again later.',
+          retryable: true,
+          retryAfter: undefined,
+        });
+      }
     });
 
     it('should handle generic YouTube API error with message', () => {
       const error = { status: 418, message: 'I am a teapot' };
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe('YOUTUBE_API_ERROR');
-      expect(normalized.message).toBe('I am a teapot');
-      expect(normalized.retryable).toBe(true);
+      expect(normalized).toEqual({
+        code: 'YOUTUBE_API_ERROR',
+        message: 'I am a teapot',
+        userMessage:
+          'An error occurred while communicating with YouTube. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
 
     it('should handle generic YouTube API error without message', () => {
       const error = { status: 418, message: '' };
       const normalized = normalizeError(error);
 
-      expect(normalized.code).toBe('YOUTUBE_API_ERROR');
-      expect(normalized.message).toBe('YouTube API error');
-      expect(normalized.retryable).toBe(true);
+      expect(normalized).toEqual({
+        code: 'YOUTUBE_API_ERROR',
+        message: 'YouTube API error',
+        userMessage:
+          'An error occurred while communicating with YouTube. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
+    });
+
+    it('should not treat object with non-numeric status as YouTube API error', () => {
+      const normalized = normalizeError({
+        status: '500',
+        message: 'not a number status',
+      });
+
+      expect(normalized).toEqual({
+        code: 'UNKNOWN_ERROR',
+        message: '[object Object]',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
 
     it('should handle unknown string values', () => {
       const normalized = normalizeError('random string');
 
-      expect(normalized.code).toBe('UNKNOWN_ERROR');
-      expect(normalized.message).toBe('random string');
-      expect(normalized.retryable).toBe(true);
+      expect(normalized).toEqual({
+        code: 'UNKNOWN_ERROR',
+        message: 'random string',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
 
     it('should handle null values', () => {
       const normalized = normalizeError(null);
 
-      expect(normalized.code).toBe('UNKNOWN_ERROR');
-      expect(normalized.message).toBe('null');
-      expect(normalized.retryable).toBe(true);
+      expect(normalized).toEqual({
+        code: 'UNKNOWN_ERROR',
+        message: 'null',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
 
     it('should handle undefined values', () => {
       const normalized = normalizeError(undefined);
 
-      expect(normalized.code).toBe('UNKNOWN_ERROR');
-      expect(normalized.message).toBe('undefined');
-      expect(normalized.retryable).toBe(true);
+      expect(normalized).toEqual({
+        code: 'UNKNOWN_ERROR',
+        message: 'undefined',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
 
     it('should handle numeric values', () => {
       const normalized = normalizeError(12345);
 
-      expect(normalized.code).toBe('UNKNOWN_ERROR');
-      expect(normalized.message).toBe('12345');
-      expect(normalized.retryable).toBe(true);
+      expect(normalized).toEqual({
+        code: 'UNKNOWN_ERROR',
+        message: '12345',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
 
     it('should handle arbitrary object values', () => {
       const normalized = normalizeError({ foo: 'bar' });
 
-      expect(normalized.code).toBe('UNKNOWN_ERROR');
-      expect(normalized.message).toBe('[object Object]');
-      expect(normalized.retryable).toBe(true);
+      expect(normalized).toEqual({
+        code: 'UNKNOWN_ERROR',
+        message: '[object Object]',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: true,
+        retryAfter: undefined,
+      });
     });
   });
 
@@ -238,7 +321,7 @@ describe('error-utils', () => {
     it('should extract user message from regular Error', () => {
       const error = new Error('Something failed');
       const message = getUserErrorMessage(error);
-      expect(message).toContain('unexpected error');
+      expect(message).toBe('An unexpected error occurred. Please try again.');
     });
   });
 
@@ -293,44 +376,33 @@ describe('error-utils', () => {
   });
 
   describe('getStatusCodeForError', () => {
-    it('should return 401 for auth expired or revoked', () => {
-      const errorExpired = createAppError(ErrorCodes.AUTH_EXPIRED, 'Expired', 'Expired');
-      expect(getStatusCodeForError(errorExpired)).toBe(401);
-
-      const errorRevoked = createAppError(ErrorCodes.AUTH_REVOKED, 'Revoked', 'Revoked');
-      expect(getStatusCodeForError(errorRevoked)).toBe(401);
-    });
-
-    it('should return 429 for rate limit or quota exceeded', () => {
-      const errorRateLimit = createAppError(ErrorCodes.YOUTUBE_RATE_LIMIT, 'Rate limit', 'Rate limit');
-      expect(getStatusCodeForError(errorRateLimit)).toBe(429);
-
-      const errorQuota = createAppError(ErrorCodes.YOUTUBE_QUOTA, 'Quota', 'Quota');
-      expect(getStatusCodeForError(errorQuota)).toBe(429);
-    });
-
-    it('should return 400 for invalid input errors', () => {
-      const errorApiKey = createAppError(
-        ErrorCodes.INVALID_API_KEY,
-        'Invalid key',
-        'Invalid key',
-      );
-      expect(getStatusCodeForError(errorApiKey)).toBe(400);
-
-      const errorSnapshot = createAppError(
-        ErrorCodes.INVALID_SNAPSHOT,
-        'Invalid snapshot',
-        'Invalid snapshot',
-      );
-      expect(getStatusCodeForError(errorSnapshot)).toBe(400);
-    });
-
-    it('should return 500 for server and unknown errors', () => {
-      const errorServer = createAppError('YOUTUBE_SERVER_ERROR', 'Server error', 'Server error');
-      expect(getStatusCodeForError(errorServer)).toBe(500);
-
-      const errorUnknown = createAppError('UNKNOWN_ERROR', 'Unknown', 'Unknown');
-      expect(getStatusCodeForError(errorUnknown)).toBe(500);
-    });
+    it.each([
+      ['AUTH_EXPIRED', 401],
+      ['AUTH_REVOKED', 401],
+      ['YOUTUBE_UNAUTHORIZED', 401],
+      ['UNAUTHORIZED', 401],
+      ['YOUTUBE_QUOTA', 429],
+      ['YOUTUBE_RATE_LIMIT', 429],
+      ['LLM_RATE_LIMIT', 429],
+      ['NETWORK_ERROR', 503],
+      ['TIER_UNAVAILABLE', 503],
+      ['LLM_UNAVAILABLE', 503],
+      ['NOT_FOUND', 404],
+      ['RESOURCE_NOT_FOUND', 404],
+      ['INVALID_API_KEY', 400],
+      ['INVALID_SNAPSHOT', 400],
+      ['TOKEN_LIMIT_EXCEEDED', 400],
+      ['INVALID_REQUEST', 400],
+      ['EXECUTION_INTERRUPTED', 409],
+      ['YOUTUBE_SERVER_ERROR', 500],
+      ['YOUTUBE_API_ERROR', 500],
+      ['UNKNOWN_ERROR', 500],
+    ] as Array<[ErrorCode, number]>)(
+      'maps error code %s to HTTP status %d',
+      (code, expectedStatus) => {
+        const appError = createAppError(code, 'msg', 'userMsg');
+        expect(getStatusCodeForError(appError)).toBe(expectedStatus);
+      },
+    );
   });
 });

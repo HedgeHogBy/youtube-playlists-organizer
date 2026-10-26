@@ -1,4 +1,4 @@
-import { googleProvider } from './google';
+import { GoogleProvider, googleProvider } from './google';
 import { parseLLMResponse, LLMResponseParseError } from '../response-parser';
 import { DEFAULT_LLM_CONFIG, LLMProviderError } from '../types';
 import type { VideoMetadata } from '../../types';
@@ -40,7 +40,7 @@ describe('GoogleProvider', () => {
     },
   ];
 
-  let fetchMock: any;
+  let fetchMock: jest.Mock;
 
   beforeEach(() => {
     fetchMock = jest.fn();
@@ -53,11 +53,11 @@ describe('GoogleProvider', () => {
   });
 
   describe('configuration', () => {
-    it('has correct providerId', () => {
+    it('exposes providerId, providerName, and singleton instance', () => {
+      const provider = new GoogleProvider();
+      expect(provider.providerId).toBe('google');
+      expect(provider.providerName).toBe('Google');
       expect(googleProvider.providerId).toBe('google');
-    });
-
-    it('has correct providerName', () => {
       expect(googleProvider.providerName).toBe('Google');
     });
   });
@@ -188,16 +188,38 @@ describe('GoogleProvider', () => {
       expect(body.generationConfig.maxOutputTokens).toBe(1000);
     });
 
-    it('throws LLMProviderError when API response is not ok', async () => {
+    it('throws LLMProviderError with kind="auth" on 401/403 and kind="rate_limit" on 429', async () => {
+      for (const status of [401, 403]) {
+        fetchMock.mockResolvedValueOnce({
+          ok: false,
+          status,
+          json: async () => ({ error: { message: 'Invalid API Key' } }),
+        });
+
+        await expect(
+          googleProvider.categorizeVideos(mockVideos, invocation),
+        ).rejects.toMatchObject({
+          name: 'LLMProviderError',
+          kind: 'auth',
+          status,
+          message: 'Google categorization failed: Invalid API Key',
+        });
+      }
+
       fetchMock.mockResolvedValueOnce({
         ok: false,
-        status: 401,
-        json: async () => ({ error: { message: 'Invalid API Key' } }),
+        status: 429,
+        json: async () => ({ error: { message: 'Quota exceeded' } }),
       });
 
       await expect(
         googleProvider.categorizeVideos(mockVideos, invocation),
-      ).rejects.toThrow(LLMProviderError);
+      ).rejects.toMatchObject({
+        name: 'LLMProviderError',
+        kind: 'rate_limit',
+        status: 429,
+        message: 'Google categorization failed: Quota exceeded',
+      });
     });
 
     it('throws default error when API response is not ok and parsing error JSON fails', async () => {
@@ -209,13 +231,30 @@ describe('GoogleProvider', () => {
 
       await expect(
         googleProvider.categorizeVideos(mockVideos, invocation),
-      ).rejects.toThrow('Google categorization failed: Google API error: 500');
+      ).rejects.toEqual(
+        new LLMProviderError(
+          'Google categorization failed: Google API error: 500',
+          'unavailable',
+          500,
+        ),
+      );
     });
 
-    it('throws error when response candidates array is empty', async () => {
+    it('throws error when response candidates array is empty or missing', async () => {
       fetchMock.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ candidates: [] }),
+      });
+
+      await expect(
+        googleProvider.categorizeVideos(mockVideos, invocation),
+      ).rejects.toThrow(
+        'Google categorization failed: Google returned empty response',
+      );
+
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({}),
       });
 
       await expect(
@@ -248,10 +287,9 @@ describe('GoogleProvider', () => {
         }),
       });
 
-      const parseError = new LLMResponseParseError(
-        'Failed to parse',
-        'invalid json',
-      );
+      const parseError = new (LLMResponseParseError as unknown as new (
+        msg: string,
+      ) => Error)('Failed to parse');
       jest.mocked(parseLLMResponse).mockImplementationOnce(() => {
         throw parseError;
       });
@@ -259,6 +297,14 @@ describe('GoogleProvider', () => {
       await expect(
         googleProvider.categorizeVideos(mockVideos, invocation),
       ).rejects.toThrow(LLMResponseParseError);
+    });
+
+    it('handles non-Error thrown values with "Unknown error" fallback', async () => {
+      fetchMock.mockRejectedValueOnce('raw string failure');
+
+      await expect(
+        googleProvider.categorizeVideos(mockVideos, invocation),
+      ).rejects.toThrow('Google categorization failed: Unknown error');
     });
   });
 });

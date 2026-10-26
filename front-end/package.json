@@ -16,6 +16,8 @@
     "test:coverage": "vitest run --coverage",
     "test:components": "vitest run .test.tsx",
     "test:unit": "vitest run --exclude=\"**/*.test.tsx\"",
+    "test:mutate": "stryker run",
+    "test:mutate:dry": "stryker run --dryRunOnly",
     "prepare": "husky"
   },
   "dependencies": {

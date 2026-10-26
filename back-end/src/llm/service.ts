@@ -12,11 +12,7 @@ import {
   TierUnavailableError,
   LLMProviderError,
 } from './types';
-import {
-  openaiProvider,
-  googleProvider,
-  anthropicProvider,
-} from './providers';
+import { openaiProvider, googleProvider, anthropicProvider } from './providers';
 import { resolveTier, type TierId } from './tiers';
 
 export { TierUnavailableError, LLMProviderError } from './types';

@@ -8,20 +8,23 @@ import {
   CATEGORIZATION_SYSTEM_PROMPT,
 } from './prompt';
 import {
-  extractJsonFromResponse,
   parseRawCategories,
   validateAndTransformCategories,
   parseLLMResponse,
   LLMResponseParseError,
 } from './response-parser';
 import {
+  categorizeVideos,
   getProviderById,
   getAllProviders,
   validateCategorizationResult,
   matchCategoriesToPlaylists,
   findMatchingPlaylist,
   MAX_CATEGORIES_PER_BATCH,
+  TierUnavailableError,
+  LLMProviderError,
 } from './service';
+import { providerErrorKindFromStatus } from './types';
 import type { VideoMetadata, CategorySuggestion, Playlist } from '../types';
 
 // Test fixtures
@@ -56,6 +59,37 @@ const sampleVideos: VideoMetadata[] = [
   },
 ];
 
+// Test fixtures for playlist matching
+const samplePlaylists: Playlist[] = [
+  {
+    id: 'PL_tech_123',
+    title: 'Tech Videos',
+    description: 'Technology related videos',
+    thumbnailUrl: 'https://example.com/thumb1.jpg',
+    videoCount: 10,
+    updatedAt: '2024-01-01T00:00:00Z',
+    isWatchLater: false,
+  },
+  {
+    id: 'PL_music_456',
+    title: 'Music Collection',
+    description: 'Music videos',
+    thumbnailUrl: 'https://example.com/thumb2.jpg',
+    videoCount: 25,
+    updatedAt: '2024-01-02T00:00:00Z',
+    isWatchLater: false,
+  },
+  {
+    id: 'PL_cooking_789',
+    title: 'Cooking Tutorials',
+    description: 'Cooking and recipe videos',
+    thumbnailUrl: 'https://example.com/thumb3.jpg',
+    videoCount: 15,
+    updatedAt: '2024-01-03T00:00:00Z',
+    isWatchLater: false,
+  },
+];
+
 describe('Prompt Construction', () => {
   describe('formatVideoForPrompt', () => {
     it('should format video with all fields', () => {
@@ -83,33 +117,79 @@ describe('Prompt Construction', () => {
 
       const formatted = formatVideoForPrompt(minimalVideo);
 
-      expect(formatted).toContain('Video ID: abc123xyz45');
-      expect(formatted).toContain('Title: Minimal Video');
+      expect(formatted).toBe('Video ID: abc123xyz45\nTitle: Minimal Video');
       expect(formatted).not.toContain('Description:');
       expect(formatted).not.toContain('Tags:');
+      expect(formatted).not.toContain('Channel:');
+      expect(formatted).not.toContain('Channel Category:');
+      expect(formatted).not.toContain('Chapters:');
+      expect(formatted).not.toContain('Captions:');
     });
 
-    it('should truncate long descriptions', () => {
-      const longDescVideo: VideoMetadata = {
-        ...sampleVideo,
-        description: 'A'.repeat(600),
+    it('should omit whitespace-only description and captions, and empty chapterTitles', () => {
+      const whitespaceVideo: VideoMetadata = {
+        videoId: 'ws123',
+        title: 'Whitespace Video',
+        description: '   \t\n  ',
+        tags: [],
+        channelName: '',
+        channelCategory: '',
+        chapterTitles: [],
+        captions: '   \n\t  ',
       };
 
-      const formatted = formatVideoForPrompt(longDescVideo);
+      const formatted = formatVideoForPrompt(whitespaceVideo);
+      expect(formatted).toBe('Video ID: ws123\nTitle: Whitespace Video');
+      expect(formatted).not.toContain('Description:');
+      expect(formatted).not.toContain('Chapters:');
+      expect(formatted).not.toContain('Captions:');
+    });
 
-      expect(formatted).toContain('...');
-      expect(formatted.length).toBeLessThan(1000);
+    it('should handle description truncation boundaries at 500 and 501 characters', () => {
+      const desc500 = 'D'.repeat(500);
+      const formatted500 = formatVideoForPrompt({
+        ...sampleVideo,
+        description: desc500,
+      });
+      expect(formatted500).toContain(`Description: ${desc500}`);
+      expect(formatted500).not.toContain(`Description: ${desc500}...`);
+
+      const desc501 = 'D'.repeat(501);
+      const formatted501 = formatVideoForPrompt({
+        ...sampleVideo,
+        description: desc501,
+      });
+      expect(formatted501).toContain(`Description: ${desc500}...`);
+      expect(formatted501).not.toContain(desc501);
+    });
+
+    it('should handle captions truncation boundaries at 1000 and 1001 characters', () => {
+      const cap1000 = 'C'.repeat(1000);
+      const formatted1000 = formatVideoForPrompt({
+        ...sampleVideo,
+        captions: cap1000,
+      });
+      expect(formatted1000).toContain(`Captions: ${cap1000}`);
+      expect(formatted1000).not.toContain(`Captions: ${cap1000}...`);
+
+      const cap1001 = 'C'.repeat(1001);
+      const formatted1001 = formatVideoForPrompt({
+        ...sampleVideo,
+        captions: cap1001,
+      });
+      expect(formatted1001).toContain(`Captions: ${cap1000}...`);
+      expect(formatted1001).not.toContain(cap1001);
     });
   });
 
   describe('buildCategorizationPrompt', () => {
-    it('should build prompt with video count', () => {
+    it('should build prompt with video count and double-newline section separators', () => {
       const prompt = buildCategorizationPrompt(sampleVideos);
 
       expect(prompt).toContain('3 videos');
-      expect(prompt).toContain('Video 1');
-      expect(prompt).toContain('Video 2');
-      expect(prompt).toContain('Video 3');
+      expect(prompt).toContain(
+        `--- Video 1 ---\n${formatVideoForPrompt(sampleVideos[0])}\n\n--- Video 2 ---\n${formatVideoForPrompt(sampleVideos[1])}\n\n--- Video 3 ---\n${formatVideoForPrompt(sampleVideos[2])}`,
+      );
     });
 
     it('should handle empty videos array', () => {
@@ -141,36 +221,6 @@ describe('Prompt Construction', () => {
 });
 
 describe('Response Parser', () => {
-  describe('extractJsonFromResponse', () => {
-    it('should extract JSON from markdown code block', () => {
-      const response = '```json\n{"categories": []}\n```';
-      const json = extractJsonFromResponse(response);
-
-      expect(json).toBe('{"categories": []}');
-    });
-
-    it('should extract JSON from plain code block', () => {
-      const response = '```\n{"categories": []}\n```';
-      const json = extractJsonFromResponse(response);
-
-      expect(json).toBe('{"categories": []}');
-    });
-
-    it('should extract JSON object directly', () => {
-      const response = 'Here is the result: {"categories": []}';
-      const json = extractJsonFromResponse(response);
-
-      expect(json).toBe('{"categories": []}');
-    });
-
-    it('should return trimmed response if no JSON found', () => {
-      const response = '  no json here  ';
-      const json = extractJsonFromResponse(response);
-
-      expect(json).toBe('no json here');
-    });
-  });
-
   describe('parseRawCategories', () => {
     it('should parse valid JSON with categories array', () => {
       const response = JSON.stringify({
@@ -281,9 +331,7 @@ describe('Response Parser', () => {
         sampleVideos,
       );
 
-      // First category gets the video
       expect(categories[0].videoIds).toContain('dQw4w9WgXcQ');
-      // Second category should be empty and filtered out
       expect(categories).toHaveLength(1);
     });
 
@@ -392,6 +440,188 @@ describe('Provider Registry', () => {
       expect(provider).toBeNull();
     });
   });
+
+  describe('categorizeVideos with tiers', () => {
+    it('throws TierUnavailableError with exact message when tier has no configured candidates', async () => {
+      const originalEnv = process.env;
+      process.env = { ...originalEnv };
+      delete process.env.OPENAI_API_KEY;
+      delete process.env.ANTHROPIC_API_KEY;
+      delete process.env.GEMINI_API_KEY;
+      delete process.env.GOOGLE_API_KEY;
+
+      await expect(
+        categorizeVideos(sampleVideos, { tier: 'fast' }),
+      ).rejects.toThrow(
+        'Categorization tier "fast" is not available in the current deployment.',
+      );
+
+      process.env = originalEnv;
+    });
+
+    it('returns empty result when videos array is empty without invoking provider', async () => {
+      const originalEnv = process.env;
+      process.env = { ...originalEnv, GEMINI_API_KEY: 'AIza-test-key' };
+
+      const googleProvider = getProviderById('google')!;
+      const spy = { called: false };
+      const origCategorize = googleProvider.categorizeVideos;
+      googleProvider.categorizeVideos = async () => {
+        spy.called = true;
+        return { categories: [], failedVideoIds: [], failedVideos: [] };
+      };
+
+      try {
+        const result = await categorizeVideos([], { tier: 'fast' });
+        expect(spy.called).toBe(false);
+        expect(result.categories).toEqual([]);
+        expect(result.failedVideoIds).toEqual([]);
+        expect(result.failedVideos).toEqual([]);
+        expect(result.tier).toBe('fast');
+        expect(result.provider).toBe('google');
+      } finally {
+        googleProvider.categorizeVideos = origCategorize;
+        process.env = originalEnv;
+      }
+    });
+
+    it('invokes provider with clamped maxCategories, matches existingPlaylists, and enforces MAX_CATEGORIES_PER_BATCH slice boundary', async () => {
+      const originalEnv = process.env;
+      process.env = { ...originalEnv, GEMINI_API_KEY: 'AIza-test-key' };
+
+      const googleProvider = getProviderById('google')!;
+      const origCategorize = googleProvider.categorizeVideos;
+      const receivedConfigs: unknown[] = [];
+
+      try {
+        // 1. Custom config with maxCategories < 10 and existingPlaylists matching
+        googleProvider.categorizeVideos = async (_videos, _inv, cfg) => {
+          receivedConfigs.push(cfg);
+          return {
+            categories: Array.from({ length: 10 }, (_, i) => ({
+              id: `cat-${i}`,
+              name: i === 0 ? 'Tech Videos' : `Cat ${i}`,
+              videoIds: [`v-${i}`],
+              confidence: 0.9,
+            })),
+            failedVideoIds: [],
+            failedVideos: [],
+          };
+        };
+
+        const res10 = await categorizeVideos(sampleVideos, {
+          tier: 'fast',
+          config: { temperature: 0.5, maxCategories: 5 },
+          existingPlaylists: samplePlaylists,
+        });
+
+        expect(receivedConfigs[0]).toEqual({
+          temperature: 0.5,
+          maxCategories: 5,
+        });
+        expect(res10.categories).toHaveLength(10);
+        expect(res10.categories[0].matchingPlaylistId).toBe('PL_tech_123');
+        expect(res10.tier).toBe('fast');
+        expect(res10.provider).toBe('google');
+
+        // 2. Config with maxCategories > 10 should clamp to 10, and >10 returned categories should be sliced to 10
+        let lowerCaseCalledOnEmptyPlaylists = false;
+        const twelveCategories: CategorySuggestion[] = Array.from(
+          { length: 12 },
+          (_, i) => ({
+            id: `cat-${i}`,
+            name: {
+              toLowerCase() {
+                lowerCaseCalledOnEmptyPlaylists = true;
+                return `cat ${i}`;
+              },
+            } as unknown as string,
+            videoIds: [`v-${i}`],
+            confidence: 0.8,
+          }),
+        );
+        let sliceCalledOn12 = false;
+        const origSlice = twelveCategories.slice;
+        twelveCategories.slice = function (...args) {
+          sliceCalledOn12 = true;
+          return origSlice.apply(this, args);
+        };
+
+        googleProvider.categorizeVideos = async (_videos, _inv, cfg) => {
+          receivedConfigs.push(cfg);
+          return {
+            categories: twelveCategories,
+            failedVideoIds: [],
+            failedVideos: [],
+          };
+        };
+
+        const res12 = await categorizeVideos(sampleVideos, {
+          tier: 'fast',
+          config: { maxCategories: 25 },
+          existingPlaylists: [],
+        });
+
+        expect(receivedConfigs[1]).toEqual({ maxCategories: 10 });
+        expect(lowerCaseCalledOnEmptyPlaylists).toBe(false);
+        expect(sliceCalledOn12).toBe(true);
+        expect(res12.categories).toHaveLength(10);
+
+        // 3. When exactly 10 categories are returned, .slice should NOT be called
+        const exactTenCategories: CategorySuggestion[] = Array.from(
+          { length: 10 },
+          (_, i) => ({
+            id: `cat-${i}`,
+            name: `Cat ${i}`,
+            videoIds: [`v-${i}`],
+            confidence: 0.8,
+          }),
+        );
+        let sliceCalledOn10 = false;
+        exactTenCategories.slice = function (...args) {
+          sliceCalledOn10 = true;
+          return Array.prototype.slice.apply(this, args);
+        };
+
+        googleProvider.categorizeVideos = async (_videos, _inv, cfg) => {
+          receivedConfigs.push(cfg);
+          return {
+            categories: exactTenCategories,
+            failedVideoIds: [],
+            failedVideos: [],
+          };
+        };
+
+        await categorizeVideos(sampleVideos, { tier: 'fast' });
+        expect(receivedConfigs[2]).toEqual({ maxCategories: 10 });
+        expect(sliceCalledOn10).toBe(false);
+      } finally {
+        googleProvider.categorizeVideos = origCategorize;
+        process.env = originalEnv;
+      }
+    });
+  });
+});
+
+describe('Custom LLM Error Classes and Status Mapper', () => {
+  it('constructs TierUnavailableError and LLMProviderError and maps HTTP statuses', () => {
+    const tierErr = new TierUnavailableError('Custom tier msg');
+    expect(tierErr.message).toBe('Custom tier msg');
+    expect(tierErr.name).toBe('TierUnavailableError');
+
+    const providerErr = new LLMProviderError('Auth failed', 'auth', 401);
+    expect(providerErr.message).toBe('Auth failed');
+    expect(providerErr.kind).toBe('auth');
+    expect(providerErr.status).toBe(401);
+    expect(providerErr.name).toBe('LLMProviderError');
+
+    expect(providerErrorKindFromStatus(401)).toBe('auth');
+    expect(providerErrorKindFromStatus(403)).toBe('auth');
+    expect(providerErrorKindFromStatus(429)).toBe('rate_limit');
+    expect(providerErrorKindFromStatus(500)).toBe('unavailable');
+    expect(providerErrorKindFromStatus(503)).toBe('unavailable');
+    expect(providerErrorKindFromStatus(400)).toBe('unknown');
+  });
 });
 
 describe('Categorization Result Validation', () => {
@@ -446,11 +676,11 @@ describe('Categorization Result Validation', () => {
     );
   });
 
-  it('should detect duplicate video assignments', () => {
+  it('should detect duplicate video assignments and format multiple duplicates with comma-space', () => {
     const result = {
       categories: [
         { id: '1', name: 'Tech', videoIds: ['abc', 'def'], confidence: 0.9 },
-        { id: '2', name: 'Music', videoIds: ['abc'], confidence: 0.8 },
+        { id: '2', name: 'Music', videoIds: ['abc', 'def'], confidence: 0.8 },
       ],
       failedVideoIds: [],
       failedVideos: [],
@@ -459,7 +689,9 @@ describe('Categorization Result Validation', () => {
     const validation = validateCategorizationResult(result);
 
     expect(validation.valid).toBe(false);
-    expect(validation.errors.some((e) => e.includes('duplicate'))).toBe(true);
+    expect(validation.errors).toContain(
+      'Found duplicate video assignments: abc, def',
+    );
   });
 });
 
@@ -469,40 +701,7 @@ describe('MAX_CATEGORIES_PER_BATCH', () => {
   });
 });
 
-// Test fixtures for playlist matching
-const samplePlaylists: Playlist[] = [
-  {
-    id: 'PL_tech_123',
-    title: 'Tech Videos',
-    description: 'Technology related videos',
-    thumbnailUrl: 'https://example.com/thumb1.jpg',
-    videoCount: 10,
-    updatedAt: '2024-01-01T00:00:00Z',
-    isWatchLater: false,
-  },
-  {
-    id: 'PL_music_456',
-    title: 'Music Collection',
-    description: 'Music videos',
-    thumbnailUrl: 'https://example.com/thumb2.jpg',
-    videoCount: 25,
-    updatedAt: '2024-01-02T00:00:00Z',
-    isWatchLater: false,
-  },
-  {
-    id: 'PL_cooking_789',
-    title: 'Cooking Tutorials',
-    description: 'Cooking and recipe videos',
-    thumbnailUrl: 'https://example.com/thumb3.jpg',
-    videoCount: 15,
-    updatedAt: '2024-01-03T00:00:00Z',
-    isWatchLater: false,
-  },
-];
-
 describe('Playlist Matching', () => {
-  // Requirements: 5.4 - Check existing YouTube playlists and map matching categories
-
   describe('findMatchingPlaylist', () => {
     it('should find exact match', () => {
       const result = findMatchingPlaylist('Tech Videos', samplePlaylists);

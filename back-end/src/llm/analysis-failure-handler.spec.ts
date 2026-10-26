@@ -78,28 +78,43 @@ describe('Analysis Failure Handler', () => {
       expect(result.retryable).toBe(false);
     });
 
-    it('should set correct retryable status for different failure reasons', () => {
-      const retryableReasons: AnalysisFailureReason[] = [
-        'llm_error',
-        'timeout',
-        'rate_limit',
-        'invalid_response',
-      ];
+    it('should set correct retryable status and exact default reason message for every failure reason', () => {
+      const expectedMessages: Record<
+        AnalysisFailureReason,
+        { message: string; retryable: boolean }
+      > = {
+        llm_error: { message: 'LLM API returned an error', retryable: true },
+        parse_error: {
+          message: 'Failed to parse LLM response',
+          retryable: false,
+        },
+        timeout: { message: 'Analysis request timed out', retryable: true },
+        rate_limit: {
+          message: 'Rate limited by LLM provider',
+          retryable: true,
+        },
+        invalid_response: {
+          message: 'LLM returned invalid or empty response',
+          retryable: true,
+        },
+        not_categorized: {
+          message: 'Video was not assigned to any category',
+          retryable: false,
+        },
+        unknown: {
+          message: 'Unknown error occurred during analysis',
+          retryable: false,
+        },
+      };
 
-      const nonRetryableReasons: AnalysisFailureReason[] = [
-        'parse_error',
-        'not_categorized',
-        'unknown',
-      ];
-
-      for (const reason of retryableReasons) {
+      for (const [reason, expected] of Object.entries(
+        expectedMessages,
+      ) as Array<
+        [AnalysisFailureReason, { message: string; retryable: boolean }]
+      >) {
         const result = createFailedVideo('v1', 'Test', reason);
-        expect(result.retryable).toBe(true);
-      }
-
-      for (const reason of nonRetryableReasons) {
-        const result = createFailedVideo('v1', 'Test', reason);
-        expect(result.retryable).toBe(false);
+        expect(result.reason).toBe(expected.message);
+        expect(result.retryable).toBe(expected.retryable);
       }
     });
   });
@@ -158,7 +173,7 @@ describe('Analysis Failure Handler', () => {
       expect(result[0].status).toBe('pending');
     });
 
-    it('should create minimal video metadata for unknown videos', () => {
+    it('should create minimal video metadata for unknown videos with empty tags, channelName, and channelCategory', () => {
       const failedVideos: FailedVideo[] = [
         {
           videoId: 'unknown_video',
@@ -173,9 +188,14 @@ describe('Analysis Failure Handler', () => {
       const result = convertToManualReview(failedVideos, videoMap);
 
       expect(result).toHaveLength(1);
-      expect(result[0].video.videoId).toBe('unknown_video');
-      expect(result[0].video.title).toBe('Unknown Video');
-      expect(result[0].video.description).toBe('');
+      expect(result[0].video).toEqual({
+        videoId: 'unknown_video',
+        title: 'Unknown Video',
+        description: '',
+        tags: [],
+        channelName: '',
+        channelCategory: '',
+      });
     });
   });
 
@@ -292,7 +312,7 @@ describe('Analysis Failure Handler', () => {
       const merged = mergeCategorizationResults(results);
 
       expect(merged.failedVideos).toHaveLength(1);
-      expect(merged.failedVideos[0].title).toBe('V1 First'); // First occurrence kept
+      expect(merged.failedVideos[0].title).toBe('V1 First');
     });
   });
 
@@ -333,8 +353,11 @@ describe('Analysis Failure Handler', () => {
       );
     });
 
-    it('should detect API errors', () => {
-      expect(determineFailureReason(new Error('API request failed'))).toBe(
+    it('should detect API errors from either "api" or "request failed"', () => {
+      expect(determineFailureReason(new Error('API error occurred'))).toBe(
+        'llm_error',
+      );
+      expect(determineFailureReason(new Error('Network request failed'))).toBe(
         'llm_error',
       );
     });
@@ -390,10 +413,10 @@ describe('Analysis Failure Handler', () => {
   });
 
   describe('getRetryableFailedVideos', () => {
-    it('should return only retryable failed videos', () => {
+    it('should return only retryable failed videos that exist in videoMap', () => {
       const result: BatchAnalysisResult = {
         categories: [],
-        failedVideoIds: ['dQw4w9WgXcQ', 'abc123xyz45'],
+        failedVideoIds: ['dQw4w9WgXcQ', 'abc123xyz45', 'missing_id'],
         failedVideos: [
           {
             videoId: 'dQw4w9WgXcQ',
@@ -409,11 +432,18 @@ describe('Analysis Failure Handler', () => {
             retryable: false,
             failedAt: '',
           },
+          {
+            videoId: 'missing_id',
+            title: 'V3',
+            reason: 'Timeout',
+            retryable: true,
+            failedAt: '',
+          },
         ],
         videosForManualReview: [],
-        totalProcessed: 2,
+        totalProcessed: 3,
         successCount: 0,
-        failureCount: 2,
+        failureCount: 3,
         completed: true,
       };
 
@@ -426,9 +456,9 @@ describe('Analysis Failure Handler', () => {
   });
 
   describe('analyzeVideosWithFailureHandling', () => {
-    const testInvocation = { apiKey: 'test-key', model: 'test-model' };
+    const mockInvocation = { apiKey: 'test-key', model: 'mock-model' };
 
-    it('should return empty result for empty videos array', async () => {
+    it('should return empty result for empty videos array without calling provider', async () => {
       const mockProvider: LLMProvider = {
         providerId: 'mock',
         providerName: 'Mock',
@@ -438,9 +468,10 @@ describe('Analysis Failure Handler', () => {
       const result = await analyzeVideosWithFailureHandling(
         [],
         mockProvider,
-        testInvocation,
+        mockInvocation,
       );
 
+      expect(mockProvider.categorizeVideos).not.toHaveBeenCalled();
       expect(result.categories).toHaveLength(0);
       expect(result.failedVideoIds).toHaveLength(0);
       expect(result.totalProcessed).toBe(0);
@@ -478,7 +509,7 @@ describe('Analysis Failure Handler', () => {
       const result = await analyzeVideosWithFailureHandling(
         sampleVideos,
         mockProvider,
-        testInvocation,
+        mockInvocation,
       );
 
       expect(result.categories).toHaveLength(1);
@@ -490,7 +521,7 @@ describe('Analysis Failure Handler', () => {
       expect(result.videosForManualReview).toHaveLength(1);
     });
 
-    it('should mark all videos as failed when provider fails and continueOnFailure is true', async () => {
+    it('should default continueOnFailure to true and mark all videos as failed when provider fails', async () => {
       const mockProvider: LLMProvider = {
         providerId: 'mock',
         providerName: 'Mock',
@@ -500,8 +531,8 @@ describe('Analysis Failure Handler', () => {
       const result = await analyzeVideosWithFailureHandling(
         sampleVideos,
         mockProvider,
-        testInvocation,
-        { maxRetries: 0, continueOnFailure: true },
+        mockInvocation,
+        { maxRetries: 0 },
       );
 
       expect(result.categories).toHaveLength(0);
@@ -514,21 +545,60 @@ describe('Analysis Failure Handler', () => {
       expect(result.videosForManualReview).toHaveLength(3);
     });
 
-    it('should throw error when provider fails and continueOnFailure is false', async () => {
+    it('should throw error when provider fails and continueOnFailure is false, including fallback when maxRetries < 0', async () => {
       const mockProvider: LLMProvider = {
         providerId: 'mock',
         providerName: 'Mock',
-        categorizeVideos: jest.fn().mockRejectedValue(new Error('API error')),
+        categorizeVideos: jest.fn().mockRejectedValue('non-error rejection'),
       };
 
       await expect(
         analyzeVideosWithFailureHandling(
           sampleVideos,
           mockProvider,
-          testInvocation,
+          mockInvocation,
           { maxRetries: 0, continueOnFailure: false },
         ),
-      ).rejects.toThrow('API error');
+      ).rejects.toThrow('non-error rejection');
+
+      await expect(
+        analyzeVideosWithFailureHandling(
+          sampleVideos,
+          mockProvider,
+          mockInvocation,
+          { maxRetries: -1, continueOnFailure: false },
+        ),
+      ).rejects.toThrow('Analysis failed after all retries');
+    });
+
+    it('should delay between retry attempts only while attempts <= maxRetries', async () => {
+      const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+      try {
+        const mockCategorize = jest
+          .fn()
+          .mockRejectedValue(new Error('Persistent failure'));
+        const mockProvider: LLMProvider = {
+          providerId: 'mock',
+          providerName: 'Mock',
+          categorizeVideos: mockCategorize,
+        };
+
+        const result = await analyzeVideosWithFailureHandling(
+          sampleVideos,
+          mockProvider,
+          mockInvocation,
+          { maxRetries: 1, retryDelayMs: 7, continueOnFailure: true },
+        );
+
+        expect(mockCategorize).toHaveBeenCalledTimes(2);
+        const delayCalls = setTimeoutSpy.mock.calls.filter(
+          (call) => call[1] === 7,
+        );
+        expect(delayCalls).toHaveLength(1);
+        expect(result.failureCount).toBe(3);
+      } finally {
+        setTimeoutSpy.mockRestore();
+      }
     });
 
     it('should retry on failure before giving up', async () => {
@@ -558,7 +628,7 @@ describe('Analysis Failure Handler', () => {
       const result = await analyzeVideosWithFailureHandling(
         sampleVideos,
         mockProvider,
-        testInvocation,
+        mockInvocation,
         { maxRetries: 2, retryDelayMs: 10 },
       );
 

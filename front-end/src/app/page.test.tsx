@@ -1,12 +1,14 @@
 /**
  * Landing page tests
- * Requirements: 1.1
+ * Requirements: 1.1, 9.4
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { YouTubeSession as Session } from '@/lib/next-auth';
 import Home from './page';
+import { LandingClient } from './LandingClient';
 
 // Mock next/navigation
 vi.mock('next/navigation', () => ({
@@ -29,11 +31,15 @@ vi.mock('@/components/auth/ConnectButton', () => ({
 }));
 
 describe('Landing Page', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    const { useSearchParams } = await import('next/navigation');
+    (useSearchParams as ReturnType<typeof vi.fn>).mockReturnValue(
+      new URLSearchParams(),
+    );
   });
 
-  it('should render the landing page with app title', async () => {
+  it('should render the landing page with app title and no session alert by default', async () => {
     const { auth } = await import('@/lib/next-auth');
     (auth as ReturnType<typeof vi.fn>).mockResolvedValue(null);
 
@@ -41,6 +47,9 @@ describe('Landing Page', () => {
     render(page);
 
     expect(screen.getByText('YouTube Playlist Organizer')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Dismiss' }),
+    ).not.toBeInTheDocument();
   });
 
   it('should render the tagline', async () => {
@@ -136,5 +145,73 @@ describe('Landing Page', () => {
     expect(
       screen.getByText(/Secure OAuth authentication/i),
     ).toBeInTheDocument();
+  });
+
+  it('displays warning alert when session_expired=true and dismisses it on click', async () => {
+    const user = userEvent.setup();
+    const { useSearchParams } = await import('next/navigation');
+    const params = new URLSearchParams('session_expired=true');
+    const getSpy = vi.spyOn(params, 'get');
+    (useSearchParams as ReturnType<typeof vi.fn>).mockReturnValue(params);
+
+    render(<LandingClient />);
+
+    expect(getSpy).toHaveBeenCalledWith('session_expired');
+    const msg = screen.getByText(
+      'Your session has expired due to inactivity. Please sign in again to continue.',
+    );
+    expect(msg).toBeInTheDocument();
+    const alertBox = msg.closest('div.mb-6');
+    expect(alertBox).toHaveClass(
+      'bg-amber-50',
+      'border-amber-200',
+      'text-amber-900',
+      'flex',
+      'items-start',
+      'gap-3',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(
+      screen.queryByText(
+        'Your session has expired due to inactivity. Please sign in again to continue.',
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it('displays info alert when redirected=true and updates when searchParams change', async () => {
+    const { useSearchParams } = await import('next/navigation');
+    const initialParams = new URLSearchParams(
+      'session_expired=false&redirected=false',
+    );
+    const initialGetSpy = vi.spyOn(initialParams, 'get');
+    (useSearchParams as ReturnType<typeof vi.fn>).mockReturnValue(
+      initialParams,
+    );
+
+    const { rerender } = render(<LandingClient />);
+
+    expect(initialGetSpy).toHaveBeenCalledWith('session_expired');
+    expect(initialGetSpy).toHaveBeenCalledWith('redirected');
+    expect(
+      screen.queryByRole('button', { name: 'Dismiss' }),
+    ).not.toBeInTheDocument();
+
+    const nextParams = new URLSearchParams('redirected=true');
+    (useSearchParams as ReturnType<typeof vi.fn>).mockReturnValue(nextParams);
+
+    rerender(<LandingClient />);
+
+    const msg = screen.getByText('Please sign in to access that page.');
+    expect(msg).toBeInTheDocument();
+    const alertBox = msg.closest('div.mb-6');
+    expect(alertBox).toHaveClass(
+      'bg-blue-50',
+      'border-blue-200',
+      'text-blue-900',
+      'flex',
+      'items-start',
+      'gap-3',
+    );
   });
 });

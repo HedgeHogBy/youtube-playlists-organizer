@@ -43,6 +43,7 @@ At the root level, the `package.json` provides scripts that act on all workspace
 - `npm run dev` - Runs the development servers for all workspaces.
 - `npm run build` - Builds all workspaces for production.
 - `npm run test` - Runs tests in all workspaces.
+- `npm run test:mutate --workspace=front-end` - Runs Stryker mutation testing on front-end.
 - `npm run openspec` / `npm run opsx` - Runs OpenSpec CLI operations.
 
 ## OpenSpec & Specifications

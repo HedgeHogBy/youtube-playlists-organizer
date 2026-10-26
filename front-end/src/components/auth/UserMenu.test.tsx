@@ -26,16 +26,24 @@ const mockUser: User = {
   profilePicture: 'https://example.com/profile.jpg',
 };
 
+const initialStore = useAppStore.getState();
+const originalLogout = initialStore.logout;
+const originalReset = initialStore.reset;
+
 describe('UserMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockLocation.href = '';
+    // Restore store functions if previously overridden
+    useAppStore.setState({ logout: originalLogout, reset: originalReset });
     // Reset store state
     useAppStore.getState().reset();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    useAppStore.setState({ logout: originalLogout, reset: originalReset });
+    useAppStore.getState().reset();
   });
 
   describe('rendering', () => {
@@ -75,13 +83,13 @@ describe('UserMenu', () => {
       expect(button).toBeInTheDocument();
     });
 
-    it('applies custom className', () => {
+    it('applies custom className and relative base class', () => {
       useAppStore.getState().setUser(mockUser);
 
       render(<UserMenu className="custom-class" />);
 
       const container = screen.getByRole('button').parentElement;
-      expect(container).toHaveClass('custom-class');
+      expect(container).toHaveClass('relative', 'custom-class');
     });
 
     it('renders trigger button with aria-haspopup attribute', () => {
@@ -117,7 +125,7 @@ describe('UserMenu', () => {
   });
 
   describe('dropdown menu interactions', () => {
-    it('opens dropdown menu when trigger is clicked', async () => {
+    it('opens dropdown menu when trigger is clicked with expected menuitem classes and no error alert', async () => {
       useAppStore.getState().setUser(mockUser);
       const user = userEvent.setup();
 
@@ -133,9 +141,22 @@ describe('UserMenu', () => {
       });
 
       expect(screen.getByText('YouTube Channel')).toBeInTheDocument();
-      expect(
-        screen.getByRole('menuitem', { name: /disconnect account/i }),
-      ).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      const disconnectItem = screen.getByRole('menuitem', {
+        name: /disconnect account/i,
+      });
+      expect(disconnectItem).toBeInTheDocument();
+      expect(disconnectItem).toHaveClass(
+        'cursor-pointer',
+        'text-destructive',
+        'focus:text-destructive',
+        'focus:bg-destructive/10',
+      );
+      expect(disconnectItem).not.toHaveClass(
+        'opacity-50',
+        'cursor-not-allowed',
+      );
     });
 
     it('displays channel name in dropdown label', async () => {
@@ -209,8 +230,64 @@ describe('UserMenu', () => {
       });
     });
 
-    it('redirects to landing page after successful disconnect', async () => {
+    it('shows Disconnecting... spinner and disabled classes while disconnecting, then resets', async () => {
       useAppStore.getState().setUser(mockUser);
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      let resolveDisconnect: (val: unknown) => void;
+      mockFetch.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveDisconnect = resolve;
+        }),
+      );
+
+      render(<UserMenu />);
+      await user.click(screen.getByRole('button'));
+
+      const disconnectItem = await screen.findByRole('menuitem', {
+        name: /disconnect account/i,
+      });
+      // Prevent Radix DropdownMenuItem from auto-closing menu on itemSelect so we can inspect in-flight state
+      disconnectItem.addEventListener('menu.itemSelect', (e) =>
+        e.preventDefault(),
+      );
+      await user.click(disconnectItem);
+
+      await waitFor(() => {
+        expect(screen.getByText('Disconnecting...')).toBeInTheDocument();
+      });
+
+      const activeItem = screen.getByRole('menuitem');
+      expect(activeItem).toHaveClass('opacity-50', 'cursor-not-allowed');
+      const svg = activeItem.querySelector('svg');
+      expect(svg).toHaveClass('animate-spin', 'h-4', 'w-4');
+
+      // Resolve with error so user remains authenticated and menu stays mounted
+      await act(async () => {
+        resolveDisconnect!({
+          ok: false,
+          status: 500,
+          json: async () => ({ message: 'Temporary error' }),
+        });
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('Disconnect Account')).toBeInTheDocument();
+      });
+      expect(screen.getByRole('menuitem')).not.toHaveClass(
+        'opacity-50',
+        'cursor-not-allowed',
+      );
+    });
+
+    it('redirects to landing page, calls both logout and reset, and closes menu after successful disconnect', async () => {
+      useAppStore.getState().setUser(mockUser);
+      useAppStore.getState().setSelectedTier('quality');
+      const origLogout = useAppStore.getState().logout;
+      const origReset = useAppStore.getState().reset;
+      const logoutSpy = vi.fn(origLogout);
+      const resetSpy = vi.fn(origReset);
+      useAppStore.setState({ logout: logoutSpy, reset: resetSpy });
+
       const user = userEvent.setup();
       mockFetch.mockResolvedValueOnce({
         ok: true,
@@ -235,71 +312,66 @@ describe('UserMenu', () => {
       await waitFor(() => {
         expect(mockLocation.href).toBe('/');
       });
+
+      expect(logoutSpy).toHaveBeenCalledTimes(1);
+      expect(resetSpy).toHaveBeenCalledTimes(1);
+      expect(useAppStore.getState().user).toBeNull();
+      expect(useAppStore.getState().isAuthenticated).toBe(false);
+      expect(useAppStore.getState().selectedTier).toBe('fast');
     });
 
-    it('clears user state after successful disconnect', async () => {
+    it('explicitly closes dropdown (setIsOpen(false)) on successful disconnect even if store user remains', async () => {
       useAppStore.getState().setUser(mockUser);
+      // No-op logout/reset so component stays mounted and we can observe isOpen becoming false
+      useAppStore.setState({ logout: vi.fn(), reset: vi.fn() });
+
       const user = userEvent.setup();
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          success: true,
-          message: 'Account disconnected successfully',
-        }),
+        json: async () => ({ success: true }),
       });
 
       render(<UserMenu />);
-
       await user.click(screen.getByRole('button'));
 
-      await waitFor(() => {
-        expect(screen.getByRole('menu')).toBeInTheDocument();
+      const disconnectItem = await screen.findByRole('menuitem', {
+        name: /disconnect account/i,
       });
-
-      await user.click(
-        screen.getByRole('menuitem', { name: /disconnect account/i }),
+      disconnectItem.addEventListener('menu.itemSelect', (e) =>
+        e.preventDefault(),
       );
+      await user.click(disconnectItem);
 
       await waitFor(() => {
-        expect(useAppStore.getState().user).toBeNull();
-        expect(useAppStore.getState().isAuthenticated).toBe(false);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
       });
     });
 
-    it('calls onDisconnectStart callback when disconnect starts', async () => {
+    it('calls onDisconnectStart and onDisconnectSuccess callbacks and respects updated callbacks on rerender', async () => {
       useAppStore.getState().setUser(mockUser);
       const user = userEvent.setup();
-      const onDisconnectStart = vi.fn();
+      const onDisconnectStart1 = vi.fn();
+      const onDisconnectStart2 = vi.fn();
+      const onDisconnectSuccess1 = vi.fn();
+      const onDisconnectSuccess2 = vi.fn();
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ success: true }),
       });
 
-      render(<UserMenu onDisconnectStart={onDisconnectStart} />);
-
-      await user.click(screen.getByRole('button'));
-
-      await waitFor(() => {
-        expect(screen.getByRole('menu')).toBeInTheDocument();
-      });
-
-      await user.click(
-        screen.getByRole('menuitem', { name: /disconnect account/i }),
+      const { rerender } = render(
+        <UserMenu
+          onDisconnectStart={onDisconnectStart1}
+          onDisconnectSuccess={onDisconnectSuccess1}
+        />,
       );
 
-      expect(onDisconnectStart).toHaveBeenCalledTimes(1);
-    });
-
-    it('calls onDisconnectSuccess callback on successful disconnect', async () => {
-      useAppStore.getState().setUser(mockUser);
-      const user = userEvent.setup();
-      const onDisconnectSuccess = vi.fn();
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ success: true }),
-      });
-
-      render(<UserMenu onDisconnectSuccess={onDisconnectSuccess} />);
+      rerender(
+        <UserMenu
+          onDisconnectStart={onDisconnectStart2}
+          onDisconnectSuccess={onDisconnectSuccess2}
+        />,
+      );
 
       await user.click(screen.getByRole('button'));
 
@@ -312,11 +384,14 @@ describe('UserMenu', () => {
       );
 
       await waitFor(() => {
-        expect(onDisconnectSuccess).toHaveBeenCalledTimes(1);
+        expect(onDisconnectSuccess2).toHaveBeenCalledTimes(1);
       });
+      expect(onDisconnectStart2).toHaveBeenCalledTimes(1);
+      expect(onDisconnectStart1).not.toHaveBeenCalled();
+      expect(onDisconnectSuccess1).not.toHaveBeenCalled();
     });
 
-    it('calls onDisconnectError callback on API failure', async () => {
+    it('renders error alert in menu and calls onDisconnectError on API failure, then clears error on retry', async () => {
       useAppStore.getState().setUser(mockUser);
       const user = userEvent.setup();
       const onDisconnectError = vi.fn();
@@ -329,17 +404,72 @@ describe('UserMenu', () => {
       render(<UserMenu onDisconnectError={onDisconnectError} />);
 
       await user.click(screen.getByRole('button'));
-
-      await waitFor(() => {
-        expect(screen.getByRole('menu')).toBeInTheDocument();
+      const disconnectItem = await screen.findByRole('menuitem', {
+        name: /disconnect account/i,
       });
-
-      await user.click(
-        screen.getByRole('menuitem', { name: /disconnect account/i }),
+      disconnectItem.addEventListener('menu.itemSelect', (e) =>
+        e.preventDefault(),
       );
+      await user.click(disconnectItem);
 
       await waitFor(() => {
         expect(onDisconnectError).toHaveBeenCalledWith('Server error');
+        expect(screen.getByRole('alert')).toHaveTextContent('Server error');
+      });
+
+      // Retry with pending promise to verify setError(null) clears the alert immediately
+      let resolveSecond: (val: unknown) => void;
+      mockFetch.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        }),
+      );
+
+      const retryItem = screen.getByRole('menuitem', {
+        name: /disconnect account/i,
+      });
+      retryItem.addEventListener('menu.itemSelect', (e) => e.preventDefault());
+      await user.click(retryItem);
+
+      await waitFor(() => {
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      });
+
+      await act(async () => {
+        resolveSecond!({
+          ok: true,
+          json: async () => ({ success: true }),
+        });
+      });
+    });
+
+    it('uses fallback error message when API error response has no message field', async () => {
+      useAppStore.getState().setUser(mockUser);
+      const user = userEvent.setup();
+      const onDisconnectError = vi.fn();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({}),
+      });
+
+      render(<UserMenu onDisconnectError={onDisconnectError} />);
+      await user.click(screen.getByRole('button'));
+      const disconnectItem = await screen.findByRole('menuitem', {
+        name: /disconnect account/i,
+      });
+      disconnectItem.addEventListener('menu.itemSelect', (e) =>
+        e.preventDefault(),
+      );
+      await user.click(disconnectItem);
+
+      await waitFor(() => {
+        expect(onDisconnectError).toHaveBeenCalledWith(
+          'Failed to disconnect account',
+        );
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'Failed to disconnect account',
+        );
       });
     });
 
@@ -366,38 +496,33 @@ describe('UserMenu', () => {
       });
     });
 
-    it('does not redirect on disconnect failure', async () => {
+    it('uses fallback error message when fetch rejects with non-Error value', async () => {
       useAppStore.getState().setUser(mockUser);
       const user = userEvent.setup();
       const onDisconnectError = vi.fn();
-      mockFetch.mockResolvedValueOnce({
-        ok: false,
-        status: 500,
-        json: async () => ({ message: 'Failed to disconnect' }),
-      });
+      mockFetch.mockRejectedValueOnce('string error');
 
       render(<UserMenu onDisconnectError={onDisconnectError} />);
-
       await user.click(screen.getByRole('button'));
-
-      await waitFor(() => {
-        expect(screen.getByRole('menu')).toBeInTheDocument();
+      const disconnectItem = await screen.findByRole('menuitem', {
+        name: /disconnect account/i,
       });
-
-      await user.click(
-        screen.getByRole('menuitem', { name: /disconnect account/i }),
+      disconnectItem.addEventListener('menu.itemSelect', (e) =>
+        e.preventDefault(),
       );
+      await user.click(disconnectItem);
 
-      // Wait for error callback to be called
       await waitFor(() => {
-        expect(onDisconnectError).toHaveBeenCalled();
+        expect(onDisconnectError).toHaveBeenCalledWith(
+          'Unable to disconnect. Please try again.',
+        );
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'Unable to disconnect. Please try again.',
+        );
       });
-
-      // Should not redirect
-      expect(mockLocation.href).toBe('');
     });
 
-    it('does not clear user state on disconnect failure', async () => {
+    it('does not redirect or clear user state on disconnect failure', async () => {
       useAppStore.getState().setUser(mockUser);
       const user = userEvent.setup();
       const onDisconnectError = vi.fn();
@@ -419,12 +544,11 @@ describe('UserMenu', () => {
         screen.getByRole('menuitem', { name: /disconnect account/i }),
       );
 
-      // Wait for error callback to be called
       await waitFor(() => {
         expect(onDisconnectError).toHaveBeenCalled();
       });
 
-      // User should still be set
+      expect(mockLocation.href).toBe('');
       expect(useAppStore.getState().user).toEqual(mockUser);
     });
   });

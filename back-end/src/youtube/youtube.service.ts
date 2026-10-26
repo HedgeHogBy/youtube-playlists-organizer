@@ -59,9 +59,7 @@ export class YoutubeService {
     userId: string,
     playlistId: string,
     videoIds: string[],
-  ): Promise<
-    Array<{ videoId: string; playlistItemId?: string; error?: any }>
-  > {
+  ): Promise<Array<{ videoId: string; playlistItemId?: string; error?: any }>> {
     const token = await this.getAccessToken(userId);
     return youtubeApi.addVideosToPlaylist(token, playlistId, videoIds);
   }
@@ -69,9 +67,7 @@ export class YoutubeService {
   async removeVideosFromPlaylist(
     userId: string,
     playlistItemIds: string[],
-  ): Promise<
-    Array<{ playlistItemId: string; success: boolean; error?: any }>
-  > {
+  ): Promise<Array<{ playlistItemId: string; success: boolean; error?: any }>> {
     const token = await this.getAccessToken(userId);
     return youtubeApi.removeVideosFromPlaylist(token, playlistItemIds);
   }

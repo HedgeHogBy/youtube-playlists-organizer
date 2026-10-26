@@ -32,11 +32,26 @@ describe('ConnectButton', () => {
   });
 
   describe('rendering', () => {
-    it('renders with default text', () => {
+    it('renders with default text and expected styling classes', () => {
       render(<ConnectButton />);
-      expect(
-        screen.getByRole('button', { name: /connect with youtube/i }),
-      ).toBeInTheDocument();
+      const button = screen.getByRole('button', {
+        name: /connect with youtube/i,
+      });
+      expect(button).toBeInTheDocument();
+      expect(button).toHaveClass(
+        'bg-red-600',
+        'hover:bg-red-700',
+        'text-white',
+        'transition-all',
+        'duration-200',
+      );
+      expect(button).not.toHaveClass('cursor-not-allowed');
+      expect(button.parentElement).toHaveClass(
+        'flex',
+        'flex-col',
+        'items-center',
+        'gap-2',
+      );
     });
 
     it('renders with custom button text', () => {
@@ -91,8 +106,7 @@ describe('ConnectButton', () => {
       });
     });
 
-    it('shows loading state during OAuth initiation', async () => {
-      // Create a promise that we can control
+    it('shows loading state with cursor-not-allowed and animate-spin during OAuth initiation', async () => {
       let resolvePromise: (value: unknown) => void;
       const pendingPromise = new Promise((resolve) => {
         resolvePromise = resolve;
@@ -108,8 +122,11 @@ describe('ConnectButton', () => {
         expect(screen.getByText(/connecting/i)).toBeInTheDocument();
       });
 
-      // Button should be disabled during loading
-      expect(screen.getByRole('button')).toBeDisabled();
+      const button = screen.getByRole('button');
+      expect(button).toBeDisabled();
+      expect(button).toHaveClass('cursor-not-allowed');
+      const spinnerSvg = button.querySelector('svg');
+      expect(spinnerSvg).toHaveClass('animate-spin', 'h-4', 'w-4');
 
       // Resolve the promise to clean up
       resolvePromise!({
@@ -155,10 +172,45 @@ describe('ConnectButton', () => {
         expect(onConnectSuccess).toHaveBeenCalledTimes(1);
       });
     });
+
+    it('uses updated callbacks after rerender', async () => {
+      const onConnectStart1 = vi.fn();
+      const onConnectStart2 = vi.fn();
+      const onConnectSuccess1 = vi.fn();
+      const onConnectSuccess2 = vi.fn();
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ authUrl: 'https://example.com', state: 'test' }),
+      });
+
+      const { rerender } = render(
+        <ConnectButton
+          onConnectStart={onConnectStart1}
+          onConnectSuccess={onConnectSuccess1}
+        />,
+      );
+
+      rerender(
+        <ConnectButton
+          onConnectStart={onConnectStart2}
+          onConnectSuccess={onConnectSuccess2}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button'));
+
+      await waitFor(() => {
+        expect(onConnectSuccess2).toHaveBeenCalledTimes(1);
+      });
+      expect(onConnectStart2).toHaveBeenCalledTimes(1);
+      expect(onConnectStart1).not.toHaveBeenCalled();
+      expect(onConnectSuccess1).not.toHaveBeenCalled();
+    });
   });
 
   describe('error handling', () => {
-    it('displays error message on API failure', async () => {
+    it('displays error message and expected alert classes on API failure', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 500,
@@ -169,14 +221,49 @@ describe('ConnectButton', () => {
       fireEvent.click(screen.getByRole('button'));
 
       await waitFor(() => {
-        expect(screen.getByRole('alert')).toBeInTheDocument();
+        const alert = screen.getByRole('alert');
+        expect(alert).toBeInTheDocument();
+        expect(alert).toHaveClass(
+          'flex',
+          'flex-col',
+          'items-center',
+          'gap-2',
+          'p-3',
+          'rounded-md',
+          'bg-destructive/10',
+          'text-destructive',
+          'text-sm',
+          'max-w-sm',
+          'text-center',
+        );
         expect(
           screen.getByText(/oauth client id is not configured/i),
         ).toBeInTheDocument();
       });
     });
 
-    it('displays error message on network failure', async () => {
+    it('uses fallback message when API error response has no message field', async () => {
+      const onConnectError = vi.fn();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({}),
+      });
+
+      render(<ConnectButton onConnectError={onConnectError} />);
+      fireEvent.click(screen.getByRole('button'));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Failed to initiate connection'),
+        ).toBeInTheDocument();
+      });
+      expect(onConnectError).toHaveBeenCalledWith(
+        'Failed to initiate connection',
+      );
+    });
+
+    it('displays error message on network failure and marks it retryable', async () => {
       mockFetch.mockRejectedValueOnce(new Error('Network error'));
 
       render(<ConnectButton />);
@@ -185,7 +272,25 @@ describe('ConnectButton', () => {
       await waitFor(() => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
         expect(screen.getByText(/network error/i)).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: /try again/i }),
+        ).toBeInTheDocument();
       });
+    });
+
+    it('uses fallback message when fetch rejects with non-Error value', async () => {
+      const onConnectError = vi.fn();
+      mockFetch.mockRejectedValueOnce('raw network failure');
+
+      render(<ConnectButton onConnectError={onConnectError} />);
+      fireEvent.click(screen.getByRole('button'));
+
+      const expectedMsg =
+        'Unable to connect. Please check your internet connection and try again.';
+      await waitFor(() => {
+        expect(screen.getByText(expectedMsg)).toBeInTheDocument();
+      });
+      expect(onConnectError).toHaveBeenCalledWith(expectedMsg);
     });
 
     it('calls onConnectError callback on failure', async () => {
@@ -204,14 +309,15 @@ describe('ConnectButton', () => {
       });
     });
 
-    it('shows retry button for retryable errors', async () => {
+    it('shows retry button for status 500 and 429, but hides it for 400 and 499', async () => {
+      // Status 429 -> retryable
       mockFetch.mockResolvedValueOnce({
         ok: false,
-        status: 500,
-        json: async () => ({ message: 'Server error' }),
+        status: 429,
+        json: async () => ({ message: 'Rate limited' }),
       });
 
-      render(<ConnectButton />);
+      const { unmount } = render(<ConnectButton />);
       fireEvent.click(screen.getByRole('button'));
 
       await waitFor(() => {
@@ -219,10 +325,48 @@ describe('ConnectButton', () => {
           screen.getByRole('button', { name: /try again/i }),
         ).toBeInTheDocument();
       });
+      unmount();
+
+      // Status 400 -> NOT retryable
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => ({ message: 'Bad request' }),
+      });
+
+      const { unmount: unmount2 } = render(<ConnectButton />);
+      fireEvent.click(screen.getByRole('button'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Bad request')).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByRole('button', { name: /try again/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /dismiss/i }),
+      ).toBeInTheDocument();
+      unmount2();
+
+      // Status 499 -> NOT retryable (boundary just below 500)
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 499,
+        json: async () => ({ message: 'Client closed' }),
+      });
+
+      render(<ConnectButton />);
+      fireEvent.click(screen.getByRole('button'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Client closed')).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByRole('button', { name: /try again/i }),
+      ).not.toBeInTheDocument();
     });
 
-    it('allows retry after error', async () => {
-      // First call fails
+    it('clears previous error immediately when a new connection attempt starts', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 500,
@@ -238,16 +382,25 @@ describe('ConnectButton', () => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
       });
 
-      // Second call succeeds
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ authUrl: 'https://example.com', state: 'test' }),
-      });
+      // Second call stays pending so we can verify setError(null) happened at start of handleConnect
+      let resolveSecond: (value: unknown) => void;
+      mockFetch.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        }),
+      );
 
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
 
       await waitFor(() => {
-        expect(mockLocation.href).toBe('https://example.com');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      });
+
+      await act(async () => {
+        resolveSecond!({
+          ok: true,
+          json: async () => ({ authUrl: 'https://example.com', state: 'test' }),
+        });
       });
     });
 

@@ -1,8 +1,13 @@
 // SnapshotDownload component tests
 // Requirements: 11.2
 
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { SnapshotDownload, generateFilename } from './SnapshotDownload';
+import { render, screen, fireEvent, cleanup, renderHook, act } from '@testing-library/react';
+import {
+  SnapshotDownload,
+  generateFilename,
+  useSnapshotDownload,
+} from './SnapshotDownload';
+import { exportSnapshot } from '@/lib/backup';
 import type { PlaylistSnapshot } from '@/lib/types';
 
 // Mock URL.createObjectURL and URL.revokeObjectURL
@@ -32,9 +37,7 @@ afterEach(() => {
 });
 
 // Sample snapshot for testing
-const createMockSnapshot = (
-  overrides?: Partial<PlaylistSnapshot>,
-): PlaylistSnapshot => ({
+const createMockSnapshot = (overrides?: Partial<PlaylistSnapshot>): PlaylistSnapshot => ({
   playlistId: 'PLtest123',
   playlistTitle: 'My Test Playlist',
   createdAt: '2024-01-15T10:30:00.000Z',
@@ -60,30 +63,30 @@ const createMockSnapshot = (
 
 describe('SnapshotDownload', () => {
   describe('rendering', () => {
-    it('renders download button with default text', () => {
+    it('renders download button with default text and gap-2 class', () => {
       const snapshot = createMockSnapshot();
       render(<SnapshotDownload snapshot={snapshot} />);
 
-      expect(
-        screen.getByRole('button', { name: /download backup/i }),
-      ).toBeInTheDocument();
+      const button = screen.getByRole('button', { name: /download backup/i });
+      expect(button).toBeInTheDocument();
+      expect(button).toHaveTextContent('Download Backup');
+      expect(button).toHaveClass('gap-2');
     });
 
     it('renders with custom children text', () => {
       const snapshot = createMockSnapshot();
-      render(
-        <SnapshotDownload snapshot={snapshot}>Save Backup</SnapshotDownload>,
-      );
+      render(<SnapshotDownload snapshot={snapshot}>Save Backup</SnapshotDownload>);
 
-      // The button has aria-label set, so we need to find by text content
       const button = screen.getByRole('button');
       expect(button).toHaveTextContent('Save Backup');
     });
 
-    it('is disabled when snapshot is null', () => {
+    it('is disabled and has fallback aria-label when snapshot is null', () => {
       render(<SnapshotDownload snapshot={null} />);
 
-      expect(screen.getByRole('button')).toBeDisabled();
+      const button = screen.getByRole('button');
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('aria-label', 'Download backup');
     });
 
     it('is disabled when disabled prop is true', () => {
@@ -94,20 +97,18 @@ describe('SnapshotDownload', () => {
     });
 
     it('has correct aria-label with playlist title', () => {
-      const snapshot = createMockSnapshot({
-        playlistTitle: 'My Awesome Playlist',
-      });
+      const snapshot = createMockSnapshot({ playlistTitle: 'My Awesome Playlist' });
       render(<SnapshotDownload snapshot={snapshot} />);
 
       expect(screen.getByRole('button')).toHaveAttribute(
         'aria-label',
-        'Download backup for My Awesome Playlist',
+        'Download backup for My Awesome Playlist'
       );
     });
   });
 
   describe('download functionality', () => {
-    it('calls onDownloadStart and onDownloadComplete callbacks', () => {
+    it('calls onDownloadStart and onDownloadComplete callbacks and resets downloading state', () => {
       const snapshot = createMockSnapshot();
       const onDownloadStart = vi.fn();
       const onDownloadComplete = vi.fn();
@@ -117,24 +118,94 @@ describe('SnapshotDownload', () => {
           snapshot={snapshot}
           onDownloadStart={onDownloadStart}
           onDownloadComplete={onDownloadComplete}
-        />,
+        />
       );
 
-      fireEvent.click(screen.getByRole('button'));
+      const button = screen.getByRole('button');
+      fireEvent.click(button);
 
       expect(onDownloadStart).toHaveBeenCalledTimes(1);
       expect(onDownloadComplete).toHaveBeenCalledTimes(1);
+      expect(button).not.toBeDisabled();
+      expect(button).toHaveTextContent('Download Backup');
     });
 
-    it('creates blob URL for download', () => {
+    it('creates application/json blob with exported snapshot, clicks anchor, and removes anchor from DOM', async () => {
       const snapshot = createMockSnapshot();
 
       render(<SnapshotDownload snapshot={snapshot} />);
 
       fireEvent.click(screen.getByRole('button'));
 
-      expect(mockCreateObjectURL).toHaveBeenCalled();
-      expect(mockRevokeObjectURL).toHaveBeenCalled();
+      expect(mockCreateObjectURL).toHaveBeenCalledTimes(1);
+      const blobArg = (mockCreateObjectURL.mock.calls[0] as unknown as [Blob])[0];
+      expect(blobArg).toBeInstanceOf(Blob);
+      expect(blobArg.type).toBe('application/json');
+      expect(blobArg.size).toBe(exportSnapshot(snapshot).length);
+
+      expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
+      expect(document.body.querySelectorAll('a')).toHaveLength(0);
+      expect(mockRevokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+    });
+
+    it('calls onDownloadError when snapshot is null and click handler is invoked', () => {
+      const onDownloadError = vi.fn();
+      render(<SnapshotDownload snapshot={null} onDownloadError={onDownloadError} />);
+
+      const button = screen.getByRole('button') as HTMLButtonElement;
+      const reactPropsKey = Object.keys(button).find((key) => key.startsWith('__reactProps$'));
+      if (reactPropsKey) {
+        (button as unknown as Record<string, { onClick?: () => void }>)[reactPropsKey]?.onClick?.();
+      }
+
+      expect(onDownloadError).toHaveBeenCalledTimes(1);
+      expect(onDownloadError.mock.calls[0][0]).toEqual(
+        new Error('No snapshot available to download')
+      );
+    });
+
+    it('calls onDownloadError when downloadFile throws an Error or non-Error and resets downloading state', () => {
+      const snapshot = createMockSnapshot();
+      const onDownloadError = vi.fn();
+
+      mockCreateObjectURL.mockImplementationOnce(() => {
+        throw new Error('Disk full');
+      });
+
+      render(<SnapshotDownload snapshot={snapshot} onDownloadError={onDownloadError} />);
+      const button = screen.getByRole('button');
+      fireEvent.click(button);
+
+      expect(onDownloadError).toHaveBeenCalledWith(new Error('Disk full'));
+      expect(button).not.toBeDisabled();
+      expect(button).toHaveTextContent('Download Backup');
+
+      mockCreateObjectURL.mockImplementationOnce(() => {
+        throw 'unexpected string failure';
+      });
+      fireEvent.click(button);
+
+      expect(onDownloadError).toHaveBeenLastCalledWith(
+        new Error('Failed to download snapshot')
+      );
+    });
+
+    it('uses updated props after rerender', () => {
+      const snapshot = createMockSnapshot();
+      const onComplete1 = vi.fn();
+      const onComplete2 = vi.fn();
+
+      const { rerender } = render(
+        <SnapshotDownload snapshot={snapshot} onDownloadComplete={onComplete1} />
+      );
+
+      rerender(
+        <SnapshotDownload snapshot={snapshot} onDownloadComplete={onComplete2} />
+      );
+
+      fireEvent.click(screen.getByRole('button'));
+      expect(onComplete2).toHaveBeenCalledTimes(1);
+      expect(onComplete1).not.toHaveBeenCalled();
     });
   });
 
@@ -170,6 +241,70 @@ describe('SnapshotDownload', () => {
       const button = screen.getByRole('button');
       expect(button).toHaveClass('custom-class');
     });
+  });
+});
+
+describe('useSnapshotDownload', () => {
+  it('downloads snapshot successfully and manages state', () => {
+    const snapshot = createMockSnapshot();
+    const { result } = renderHook(() => useSnapshotDownload());
+
+    expect(result.current.isDownloading).toBe(false);
+    expect(result.current.error).toBeNull();
+
+    let success = false;
+    act(() => {
+      success = result.current.download(snapshot, 'custom-hook-name');
+    });
+
+    expect(success).toBe(true);
+    expect(result.current.isDownloading).toBe(false);
+    expect(result.current.error).toBeNull();
+    expect(mockCreateObjectURL).toHaveBeenCalledTimes(1);
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
+  });
+
+  it('captures Error and non-Error failures and supports clearError', () => {
+    const snapshot = createMockSnapshot();
+    const { result } = renderHook(() => useSnapshotDownload());
+
+    mockCreateObjectURL.mockImplementationOnce(() => {
+      throw new Error('Hook blob error');
+    });
+
+    let success = true;
+    act(() => {
+      success = result.current.download(snapshot);
+    });
+
+    expect(success).toBe(false);
+    expect(result.current.isDownloading).toBe(false);
+    expect(result.current.error).toEqual(new Error('Hook blob error'));
+
+    act(() => {
+      result.current.clearError();
+    });
+    expect(result.current.error).toBeNull();
+
+    // Non-Error throw
+    mockCreateObjectURL.mockImplementationOnce(() => {
+      throw 'non-error failure';
+    });
+
+    act(() => {
+      success = result.current.download(snapshot);
+    });
+
+    expect(success).toBe(false);
+    expect(result.current.isDownloading).toBe(false);
+    expect(result.current.error).toEqual(new Error('Failed to download snapshot'));
+
+    // Subsequent successful download clears previous error
+    act(() => {
+      success = result.current.download(snapshot);
+    });
+    expect(success).toBe(true);
+    expect(result.current.error).toBeNull();
   });
 });
 

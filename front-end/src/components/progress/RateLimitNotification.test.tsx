@@ -2,7 +2,7 @@
 // Requirements: 7.4, 8.4
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import { RateLimitNotification } from './RateLimitNotification';
 
 describe('RateLimitNotification', () => {
@@ -75,7 +75,62 @@ describe('RateLimitNotification', () => {
     expect(screen.getByText(/1 minute$/i)).toBeInTheDocument();
   });
 
-  it('calls onCountdownComplete callback when provided', () => {
+  it('updates remaining seconds when waitTimeSeconds prop changes', () => {
+    const { rerender } = render(<RateLimitNotification waitTimeSeconds={60} />);
+    expect(screen.getByText(/1 minute$/i)).toBeInTheDocument();
+
+    rerender(<RateLimitNotification waitTimeSeconds={30} />);
+    expect(screen.getByText(/30 seconds/i)).toBeInTheDocument();
+  });
+
+  it('ticks countdown with setInterval, computes progress percentage, and calls onCountdownComplete on zero', () => {
+    vi.useFakeTimers();
+    const onComplete = vi.fn();
+    render(
+      <RateLimitNotification
+        waitTimeSeconds={10}
+        onCountdownComplete={onComplete}
+      />,
+    );
+
+    expect(screen.getByText(/10 seconds/i)).toBeInTheDocument();
+    let indicator = screen.getByRole('progressbar').firstElementChild;
+    // At start: 0% complete -> translateX(-100%)
+    expect(indicator).toHaveStyle({ transform: 'translateX(-100%)' });
+
+    // Advance 5 seconds (50% progress)
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByText(/5 seconds/i)).toBeInTheDocument();
+    indicator = screen.getByRole('progressbar').firstElementChild;
+    expect(indicator).toHaveStyle({ transform: 'translateX(-50%)' });
+    expect(onComplete).not.toHaveBeenCalled();
+
+    // Advance remaining 5 seconds
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(onComplete).toHaveBeenCalled();
+    expect(screen.getByText('Retrying now...')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    vi.useRealTimers();
+  });
+
+  it('cleans up interval timer on unmount', () => {
+    vi.useFakeTimers();
+    const clearIntervalSpy = vi.spyOn(global, 'clearInterval');
+    const { unmount } = render(<RateLimitNotification waitTimeSeconds={10} />);
+
+    unmount();
+    expect(clearIntervalSpy).toHaveBeenCalled();
+
+    clearIntervalSpy.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('calls onCountdownComplete callback immediately when waitTimeSeconds is 0', () => {
     const onComplete = vi.fn();
     render(
       <RateLimitNotification

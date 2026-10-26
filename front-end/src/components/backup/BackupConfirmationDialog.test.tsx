@@ -4,22 +4,23 @@ import userEvent from '@testing-library/user-event';
 import { BackupConfirmationDialog } from './BackupConfirmationDialog';
 
 describe('BackupConfirmationDialog', () => {
-  it('renders with default props', () => {
+  it('renders with default props and exact default removal message', () => {
     render(
       <BackupConfirmationDialog
         open
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
-      />,
+      />
     );
 
     expect(screen.getByText('Confirm Backup Exists')).toBeInTheDocument();
-    expect(
-      screen.getByText(/This action cannot be undone/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/This action cannot be undone/)).toBeInTheDocument();
+    expect(screen.getByText(/You are about to remove/).textContent).toBe(
+      'You are about to remove videos from source playlist.'
+    );
   });
 
-  it('displays playlist name and video count', () => {
+  it('displays playlist name and plural video count with exact spacing', () => {
     render(
       <BackupConfirmationDialog
         open
@@ -27,25 +28,27 @@ describe('BackupConfirmationDialog', () => {
         onConfirm={vi.fn()}
         playlistName="Watch Later"
         videoCount={42}
-      />,
+      />
     );
 
-    expect(screen.getByText(/42 videos/)).toBeInTheDocument();
-    expect(screen.getByText(/Watch Later/)).toBeInTheDocument();
+    expect(screen.getByText(/You are about to remove/).textContent).toBe(
+      'You are about to remove 42 videos from Watch Later.'
+    );
   });
 
-  it('handles singular video count', () => {
+  it('handles singular video count with exact spacing', () => {
     render(
       <BackupConfirmationDialog
         open
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
         videoCount={1}
-      />,
+      />
     );
 
-    expect(screen.getByText(/1 video/)).toBeInTheDocument();
-    expect(screen.queryByText(/1 videos/)).not.toBeInTheDocument();
+    expect(screen.getByText(/You are about to remove/).textContent).toBe(
+      'You are about to remove 1 video from source playlist.'
+    );
   });
 
   it('calls onConfirm when confirm button is clicked', async () => {
@@ -57,12 +60,10 @@ describe('BackupConfirmationDialog', () => {
         open
         onOpenChange={vi.fn()}
         onConfirm={onConfirm}
-      />,
+      />
     );
 
-    const confirmButton = screen.getByRole('button', {
-      name: /Confirm & Remove Videos/,
-    });
+    const confirmButton = screen.getByRole('button', { name: /Confirm & Remove Videos/ });
     await user.click(confirmButton);
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -79,7 +80,7 @@ describe('BackupConfirmationDialog', () => {
         onOpenChange={onOpenChange}
         onConfirm={vi.fn()}
         onCancel={onCancel}
-      />,
+      />
     );
 
     const cancelButton = screen.getByRole('button', { name: /Cancel/ });
@@ -96,7 +97,7 @@ describe('BackupConfirmationDialog', () => {
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
         loading
-      />,
+      />
     );
 
     const confirmButton = screen.getByRole('button', { name: /Processing/ });
@@ -113,7 +114,7 @@ describe('BackupConfirmationDialog', () => {
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
         loading
-      />,
+      />
     );
 
     expect(screen.getByText('Processing...')).toBeInTheDocument();
@@ -125,13 +126,11 @@ describe('BackupConfirmationDialog', () => {
         open
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
-      />,
+      />
     );
 
     expect(screen.getByText(/I have downloaded a backup/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/I understand this removal is permanent/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/I understand this removal is permanent/)).toBeInTheDocument();
   });
 
   it('does not render when open is false', () => {
@@ -140,7 +139,7 @@ describe('BackupConfirmationDialog', () => {
         open={false}
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
-      />,
+      />
     );
 
     expect(screen.queryByText('Confirm Backup Exists')).not.toBeInTheDocument();
@@ -152,12 +151,10 @@ describe('BackupConfirmationDialog', () => {
         open
         onOpenChange={vi.fn()}
         onConfirm={vi.fn()}
-      />,
+      />
     );
 
-    const confirmButton = screen.getByRole('button', {
-      name: /Confirm & Remove Videos/,
-    });
+    const confirmButton = screen.getByRole('button', { name: /Confirm & Remove Videos/ });
     // Check if button has destructive styling (red background)
     expect(confirmButton.className).toContain('destructive');
   });

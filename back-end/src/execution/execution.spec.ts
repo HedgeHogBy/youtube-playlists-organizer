@@ -16,6 +16,7 @@ import {
   getCompletedOperationsCount,
   getExecutionProgress,
   isValidExecutionState,
+  resumeExecution,
 } from './execution.api';
 import type { CategorySuggestion, ExecutionState } from '../types';
 
@@ -38,12 +39,10 @@ const localStorageMock = (() => {
 
 // Setup global window and localStorage mock
 beforeEach(() => {
-  // Create a mock window object with localStorage
   const mockWindow = {
     localStorage: localStorageMock,
   };
 
-  // Set up global window
   (global as unknown as { window: typeof mockWindow }).window = mockWindow;
 
   localStorageMock.clear();
@@ -52,7 +51,6 @@ beforeEach(() => {
 
 afterEach(() => {
   localStorageMock.clear();
-  // Clean up global window
   delete (global as unknown as { window?: unknown }).window;
 });
 
@@ -93,6 +91,7 @@ describe('createExecutionState', () => {
     expect(state.pendingOperations[0].type).toBe('create_playlist');
     expect(state.pendingOperations[1].type).toBe('add_video');
     expect(state.pendingOperations[2].type).toBe('add_video');
+    expect(state.executionId).toMatch(/^exec-\d+-[0-9a-f-]+$/);
   });
 
   it('should skip create_playlist for categories with matching playlists', () => {
@@ -108,13 +107,12 @@ describe('createExecutionState', () => {
 
     const state = createExecutionState(categories);
 
-    // Should only have add_video operation (no create_playlist)
     expect(state.pendingOperations).toHaveLength(1);
     expect(state.pendingOperations[0].type).toBe('add_video');
     expect(state.pendingOperations[0].playlistId).toBe('existing-playlist');
   });
 
-  it('should include remove_video operations when source playlist items provided', () => {
+  it('should include remove_video operations when source playlist items provided, and skip when empty', () => {
     const categories: CategorySuggestion[] = [
       {
         id: 'cat-1',
@@ -127,13 +125,19 @@ describe('createExecutionState', () => {
 
     const state = createExecutionState(categories, sourcePlaylistItemIds);
 
-    // Should have create_playlist + add_video + 2 remove_video
     expect(state.pendingOperations).toHaveLength(4);
 
     const removeOps = state.pendingOperations.filter(
       (op) => op.type === 'remove_video',
     );
     expect(removeOps).toHaveLength(2);
+
+    const stateEmptyItems = createExecutionState(categories, []);
+    expect(
+      stateEmptyItems.pendingOperations.some(
+        (op) => op.type === 'remove_video',
+      ),
+    ).toBe(false);
   });
 });
 
@@ -203,7 +207,6 @@ describe('clearExecutionState', () => {
     saveExecutionState(state);
     clearExecutionState('different-id');
 
-    // Should not be cleared
     expect(getExecutionState()).toEqual(state);
 
     clearExecutionState('test-exec-1');
@@ -242,17 +245,15 @@ describe('markOperationCompleted', () => {
         { type: 'create_playlist', categoryId: 'cat-1' },
         { type: 'add_video', categoryId: 'cat-1', videoId: 'vid1' },
         { type: 'add_video', categoryId: 'cat-1', videoId: 'vid2' },
-        { type: 'add_video', categoryId: 'cat-2', videoId: 'vid3' }, // Different category
+        { type: 'add_video', categoryId: 'cat-2', videoId: 'vid3' },
       ],
       lastSuccessfulIndex: -1,
     };
 
     const newState = markOperationCompleted(state, 0, 'new-playlist-id');
 
-    // add_video operations for cat-1 should have playlistId set
     expect(newState.pendingOperations[0].playlistId).toBe('new-playlist-id');
     expect(newState.pendingOperations[1].playlistId).toBe('new-playlist-id');
-    // add_video for cat-2 should not be affected
     expect(newState.pendingOperations[2].playlistId).toBeUndefined();
   });
 
@@ -312,16 +313,11 @@ describe('updateExecutionStatus', () => {
   it('should preserve all other state properties when updating status', () => {
     const newState = updateExecutionStatus(baseState, 'completed');
 
-    // Check that status changed
     expect(newState.status).toBe('completed');
-
-    // Check that everything else stayed the exact same
     expect(newState.executionId).toBe(baseState.executionId);
     expect(newState.completedOperations).toEqual(baseState.completedOperations);
     expect(newState.pendingOperations).toEqual(baseState.pendingOperations);
     expect(newState.lastSuccessfulIndex).toBe(baseState.lastSuccessfulIndex);
-
-    // Ensure it's a new object, not a mutation
     expect(newState).not.toBe(baseState);
   });
 });
@@ -468,7 +464,7 @@ describe('getExecutionProgress', () => {
       lastSuccessfulIndex: 0,
     };
 
-    expect(getExecutionProgress(state)).toBe(25); // 1 of 4 = 25%
+    expect(getExecutionProgress(state)).toBe(25);
   });
 
   it('should return 100 for empty state', () => {
@@ -671,7 +667,11 @@ describe('createRetryExecutionState', () => {
         error: 'Failed',
         retryable: true,
       },
-      { operation: 'Add video vid1 to Music', error: 'Failed', retryable: true },
+      {
+        operation: 'Add video vid1 to Music',
+        error: 'Failed',
+        retryable: true,
+      },
       {
         operation: 'Remove video from source playlist',
         error: 'Failed',
@@ -685,13 +685,177 @@ describe('createRetryExecutionState', () => {
 
     const retryState = createRetryExecutionState(state, failedOps, categories);
 
-    expect(retryState.pendingOperations).toHaveLength(3);
-    expect(retryState.pendingOperations[0].type).toBe('create_playlist');
-    expect(retryState.pendingOperations[0].categoryId).toBe('cat-1');
-    expect(retryState.pendingOperations[1].type).toBe('add_video');
-    expect(retryState.pendingOperations[1].videoId).toBe('vid1');
-    expect(retryState.pendingOperations[1].categoryId).toBe('cat-1');
-    expect(retryState.pendingOperations[2].type).toBe('remove_video');
+    expect(retryState.pendingOperations).toEqual([
+      { type: 'create_playlist', categoryId: 'cat-1' },
+      {
+        type: 'add_video',
+        categoryId: 'cat-1',
+        playlistId: undefined,
+        videoId: 'vid1',
+      },
+      { type: 'remove_video', videoId: undefined },
+    ]);
+  });
+
+  it('should match category names case-insensitively and keep full names containing " to "', () => {
+    const state: ExecutionState = {
+      executionId: 'test-exec-retry-6',
+      status: 'completed',
+      completedOperations: [],
+      pendingOperations: [],
+      lastSuccessfulIndex: -1,
+    };
+
+    const categories: CategorySuggestion[] = [
+      { id: 'cat-a', name: 'Music', videoIds: ['v1'], confidence: 0.9 },
+      {
+        id: 'cat-b',
+        name: 'Back to Basics',
+        videoIds: ['v2'],
+        confidence: 0.9,
+      },
+    ];
+
+    const retryState = createRetryExecutionState(
+      state,
+      [
+        {
+          operation: 'Create/populate playlist: mUsIc',
+          error: 'x',
+          retryable: true,
+        },
+        {
+          operation: 'Create/populate playlist: Back to Basics',
+          error: 'x',
+          retryable: true,
+        },
+        {
+          operation: 'Add video v2 to Back to Basics',
+          error: 'x',
+          retryable: true,
+        },
+        {
+          operation: 'Remove videos from source playlist',
+          error: 'x',
+          retryable: true,
+        },
+      ],
+      categories,
+    );
+
+    expect(
+      retryState.pendingOperations.map((o) => [
+        o.type,
+        o.categoryId,
+        o.videoId,
+      ]),
+    ).toEqual([
+      ['create_playlist', 'cat-a', undefined],
+      ['create_playlist', 'cat-b', undefined],
+      ['add_video', 'cat-b', 'v2'],
+      ['remove_video', undefined, undefined],
+    ]);
+  });
+
+  it('should skip unrecognized operation strings', () => {
+    const state: ExecutionState = {
+      executionId: 'test-exec-retry-7',
+      status: 'completed',
+      completedOperations: [],
+      pendingOperations: [],
+      lastSuccessfulIndex: -1,
+    };
+
+    const retryState = createRetryExecutionState(state, [
+      { operation: 'something unknown', error: 'x', retryable: true },
+      { operation: 'Add video without target', error: 'x', retryable: true },
+    ]);
+
+    expect(retryState.pendingOperations).toEqual([]);
+  });
+
+  it('should resolve playlistId from a completed add_video of the same category', () => {
+    const state: ExecutionState = {
+      executionId: 'test-exec-retry-8',
+      status: 'completed',
+      completedOperations: [
+        {
+          type: 'add_video',
+          playlistId: 'pl-from-add',
+          videoId: 'other',
+          timestamp: new Date().toISOString(),
+        },
+        {
+          type: 'add_video',
+          playlistId: 'pl-wrong',
+          videoId: 'unrelated',
+          timestamp: new Date().toISOString(),
+        },
+        {
+          type: 'create_playlist',
+          playlistId: 'pl-from-create',
+          timestamp: new Date().toISOString(),
+        },
+      ],
+      pendingOperations: [],
+      lastSuccessfulIndex: 2,
+    };
+
+    const categories: CategorySuggestion[] = [
+      {
+        id: 'cat-1',
+        name: 'Music',
+        videoIds: ['vid1', 'other'],
+        confidence: 0.9,
+      },
+    ];
+
+    const retryState = createRetryExecutionState(
+      state,
+      [{ operation: 'add_video: vid1', error: 'x', retryable: true }],
+      categories,
+    );
+
+    expect(retryState.pendingOperations).toEqual([
+      {
+        type: 'add_video',
+        categoryId: 'cat-1',
+        playlistId: 'pl-from-add',
+        videoId: 'vid1',
+      },
+    ]);
+  });
+
+  it('should prefer category matchingPlaylistId over completed operations', () => {
+    const state: ExecutionState = {
+      executionId: 'test-exec-retry-9',
+      status: 'completed',
+      completedOperations: [
+        {
+          type: 'create_playlist',
+          playlistId: 'pl-created',
+          timestamp: new Date().toISOString(),
+        },
+      ],
+      pendingOperations: [],
+      lastSuccessfulIndex: 0,
+    };
+
+    const retryState = createRetryExecutionState(
+      state,
+      [{ operation: 'add_video: vid1', error: 'x', retryable: true }],
+      [
+        {
+          id: 'cat-1',
+          name: 'Music',
+          videoIds: ['vid1'],
+          confidence: 0.9,
+          matchingPlaylistId: 'pl-existing',
+        },
+      ],
+    );
+
+    expect(retryState.pendingOperations[0].playlistId).toBe('pl-existing');
   });
 
   it('should find matching operation directly if still in pendingOperations', () => {
@@ -722,6 +886,757 @@ describe('createRetryExecutionState', () => {
       categoryId: 'cat-1',
       playlistId: 'pl-1',
       videoId: 'vid1',
+    });
+  });
+
+  it('should handle fallback create_playlist category matching when categoryName is omitted and some categories already have completed playlists', () => {
+    const state: ExecutionState = {
+      executionId: 'test-exec-retry-10',
+      status: 'completed',
+      completedOperations: [
+        {
+          type: 'create_playlist',
+          playlistId: 'pl-cat1',
+          timestamp: '2024-01-01T00:00:00Z',
+        },
+      ],
+      pendingOperations: [],
+      lastSuccessfulIndex: 0,
+    };
+
+    const categories: CategorySuggestion[] = [
+      {
+        id: 'cat-1',
+        name: 'Music',
+        videoIds: ['v1'],
+        confidence: 0.9,
+        matchingPlaylistId: 'pl-cat1',
+      },
+      { id: 'cat-2', name: 'Gaming', videoIds: ['v2'], confidence: 0.8 },
+    ];
+
+    const retryState = createRetryExecutionState(
+      state,
+      [{ operation: 'create_playlist', error: 'err', retryable: true }],
+      categories,
+    );
+
+    expect(retryState.pendingOperations).toEqual([
+      { type: 'create_playlist', categoryId: 'cat-2' },
+    ]);
+  });
+
+  it('should not match completed add_video without playlistId or videoId when resolving playlistId in createRetryExecutionState', () => {
+    const state: ExecutionState = {
+      executionId: 'test-exec-retry-11',
+      status: 'completed',
+      completedOperations: [
+        {
+          type: 'add_video',
+          playlistId: '',
+          videoId: 'vid2',
+          timestamp: '2024-01-01T00:00:00Z',
+        },
+        {
+          type: 'add_video',
+          playlistId: 'pl-no-vid',
+          videoId: undefined,
+          timestamp: '2024-01-01T00:00:00Z',
+        },
+        {
+          type: 'create_playlist',
+          playlistId: 'pl-fallback-create',
+          timestamp: '2024-01-01T00:00:00Z',
+        },
+      ],
+      pendingOperations: [],
+      lastSuccessfulIndex: 2,
+    };
+
+    const categories: CategorySuggestion[] = [
+      {
+        id: 'cat-1',
+        name: 'Music',
+        videoIds: ['vid1', 'vid2'],
+        confidence: 0.9,
+      },
+    ];
+
+    const retryState = createRetryExecutionState(
+      state,
+      [{ operation: 'add_video: vid1', error: 'err', retryable: true }],
+      categories,
+    );
+
+    expect(retryState.pendingOperations[0].playlistId).toBe(
+      'pl-fallback-create',
+    );
+  });
+});
+
+describe('Defensive Validation, Storage Edge Cases, and resumeExecution', () => {
+  it('should reject malformed objects and fields in isValidExecutionState', () => {
+    expect(isValidExecutionState(undefined)).toBe(false);
+    expect(isValidExecutionState('string')).toBe(false);
+    expect(isValidExecutionState({ executionId: '' })).toBe(false);
+    expect(
+      isValidExecutionState({
+        executionId: 'e1',
+        status: 'in_progress',
+        completedOperations: 'not-array',
+        pendingOperations: [],
+        lastSuccessfulIndex: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({
+        executionId: 'e1',
+        status: 'in_progress',
+        completedOperations: [],
+        pendingOperations: 'not-array',
+        lastSuccessfulIndex: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({
+        executionId: 'e1',
+        status: 'in_progress',
+        completedOperations: [],
+        pendingOperations: [],
+        lastSuccessfulIndex: 'not-number',
+      }),
+    ).toBe(false);
+
+    const baseValid = {
+      executionId: 'e1',
+      status: 'in_progress' as const,
+      completedOperations: [],
+      pendingOperations: [],
+      lastSuccessfulIndex: 0,
+    };
+    expect(
+      isValidExecutionState({ ...baseValid, completedOperations: [null] }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({ ...baseValid, completedOperations: ['str'] }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({
+        ...baseValid,
+        completedOperations: [
+          { type: 'add_video', playlistId: 123, timestamp: 't' },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({
+        ...baseValid,
+        completedOperations: [
+          { type: 'add_video', playlistId: 'p', timestamp: 123 },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({
+        ...baseValid,
+        completedOperations: [
+          { type: 'add_video', playlistId: 'p', timestamp: 't', videoId: 123 },
+        ],
+      }),
+    ).toBe(false);
+
+    expect(
+      isValidExecutionState({ ...baseValid, pendingOperations: [null] }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({ ...baseValid, pendingOperations: ['str'] }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({
+        ...baseValid,
+        pendingOperations: [{ type: 'add_video', categoryId: 123 }],
+      }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({
+        ...baseValid,
+        pendingOperations: [{ type: 'add_video', playlistId: 123 }],
+      }),
+    ).toBe(false);
+    expect(
+      isValidExecutionState({
+        ...baseValid,
+        pendingOperations: [{ type: 'add_video', videoId: 123 }],
+      }),
+    ).toBe(false);
+  });
+
+  it('should handle negative index in markOperationCompleted and preserve existing playlistId on add_video', () => {
+    const state: ExecutionState = {
+      executionId: 'e1',
+      status: 'in_progress',
+      completedOperations: [],
+      pendingOperations: [
+        { type: 'create_playlist', categoryId: 'cat-1' },
+        {
+          type: 'add_video',
+          categoryId: 'cat-1',
+          playlistId: 'already-set',
+          videoId: 'v1',
+        },
+      ],
+      lastSuccessfulIndex: -1,
+    };
+
+    expect(markOperationCompleted(state, -1)).toBe(state);
+    expect(markOperationCompleted(state, 2)).toBe(state);
+
+    const updated = markOperationCompleted(state, 0, 'new-pl');
+    expect(updated.pendingOperations[0].playlistId).toBe('already-set');
+  });
+
+  it('should handle missing window/localStorage and JSON/storage errors gracefully', () => {
+    const state: ExecutionState = {
+      executionId: 'e1',
+      status: 'in_progress',
+      completedOperations: [],
+      pendingOperations: [],
+      lastSuccessfulIndex: -1,
+    };
+
+    delete (global as unknown as { window?: unknown }).window;
+    expect(() => saveExecutionState(state)).not.toThrow();
+    expect(getExecutionState()).toBeNull();
+    expect(() => clearExecutionState()).not.toThrow();
+
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    (global as unknown as { window: unknown }).window = {
+      localStorage: {
+        setItem: () => {
+          throw new Error('quota');
+        },
+        getItem: () => '{invalid json',
+        removeItem: () => {
+          throw new Error('remove err');
+        },
+      },
+    };
+
+    saveExecutionState(state);
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Failed to save execution state:',
+      expect.any(Error),
+    );
+
+    expect(getExecutionState()).toBeNull();
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Failed to retrieve execution state:',
+      expect.any(Error),
+    );
+
+    clearExecutionState();
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Failed to clear execution state:',
+      expect.any(Error),
+    );
+
+    errorSpy.mockRestore();
+  });
+
+  describe('resumeExecution', () => {
+    const mockFetch = jest.fn();
+    const originalFetch = global.fetch;
+
+    beforeEach(() => {
+      global.fetch = mockFetch;
+      mockFetch.mockReset();
+    });
+
+    afterEach(() => {
+      global.fetch = originalFetch;
+    });
+
+    it('should execute all pending operations, report progress, clear storage on full success, and return accurate summary', async () => {
+      const categories: CategorySuggestion[] = [
+        { id: 'cat-1', name: 'Music', videoIds: ['v1', 'v2'], confidence: 0.9 },
+        {
+          id: 'cat-2',
+          name: 'Existing Cat',
+          videoIds: ['v3'],
+          confidence: 0.8,
+          matchingPlaylistId: 'pl-existing',
+        },
+      ];
+
+      const initialState = createExecutionState(categories, ['item-rem-1']);
+      saveExecutionState(initialState);
+
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({
+            id: 'pl-created-1',
+            snippet: { title: 'Music' },
+          }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({ id: 'pi-1' }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({ id: 'pi-2' }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({ id: 'pi-3' }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 204,
+          headers: new Headers(),
+          json: async () => ({}),
+        });
+
+      const onProgress = jest.fn();
+      const res = await resumeExecution(initialState, 'token', categories, {
+        onProgress,
+      });
+
+      expect(res.success).toBe(true);
+      expect(res.state.status).toBe('completed');
+      expect(res.state.pendingOperations).toHaveLength(0);
+      expect(res.state.completedOperations).toHaveLength(5);
+      expect(res.result.removedFromSource).toBe(1);
+      expect(res.result.failedOperations).toHaveLength(0);
+      expect(res.result.createdPlaylists).toEqual([
+        {
+          categoryName: 'Music',
+          playlistId: 'pl-created-1',
+          playlistUrl: 'https://www.youtube.com/playlist?list=pl-created-1',
+          videosAdded: 2,
+        },
+      ]);
+      expect(onProgress).toHaveBeenCalledTimes(5);
+      expect(onProgress).toHaveBeenNthCalledWith(
+        1,
+        0,
+        5,
+        expect.objectContaining({ type: 'create_playlist' }),
+      );
+      expect(getExecutionState(initialState.executionId)).toBeNull();
+    });
+
+    it('should reconstruct playlistMap from previously completed create_playlist operations and handle partial failures without clearing storage', async () => {
+      const categories: CategorySuggestion[] = [
+        { id: 'cat-1', name: 'Music', videoIds: ['v1', 'v2'], confidence: 0.9 },
+        { id: 'cat-2', name: 'Tech', videoIds: ['v3'], confidence: 0.9 },
+      ];
+
+      const state: ExecutionState = {
+        executionId: 'exec-partial-1',
+        status: 'paused',
+        completedOperations: [
+          {
+            type: 'create_playlist',
+            playlistId: 'pl-music',
+            timestamp: '2024-01-01T00:00:00Z',
+          },
+          {
+            type: 'add_video',
+            playlistId: 'pl-music',
+            videoId: 'v1',
+            timestamp: '2024-01-01T00:00:00Z',
+          },
+          {
+            type: 'create_playlist',
+            playlistId: 'pl-tech',
+            timestamp: '2024-01-01T00:00:00Z',
+          },
+        ],
+        pendingOperations: [
+          {
+            type: 'add_video',
+            categoryId: 'cat-2',
+            playlistId: 'pl-tech',
+            videoId: 'v3',
+          },
+          { type: 'add_video', categoryId: 'cat-1', videoId: 'v2' },
+          { type: 'create_playlist', categoryId: 'non-existent-cat' },
+          {
+            type: 'add_video',
+            categoryId: 'non-existent-cat',
+            videoId: 'v-no-pl',
+          },
+          {
+            type: 'add_video',
+            categoryId: 'cat-1',
+            playlistId: 'pl-music',
+            videoId: '',
+          },
+          { type: 'remove_video', videoId: '' },
+        ],
+        lastSuccessfulIndex: 2,
+      };
+
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({ id: 'pi-3' }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 404,
+          headers: new Headers(),
+          json: async () => ({
+            error: { code: 404, message: 'Video not found' },
+          }),
+        });
+
+      const onOperationError = jest.fn();
+      const res = await resumeExecution(state, 'token', categories, {
+        onOperationError,
+      });
+
+      expect(res.success).toBe(false);
+      expect(res.state.status).toBe('completed');
+      expect(res.result.failedOperations).toHaveLength(5);
+      expect(res.result.failedOperations[0]).toEqual({
+        operation: 'add_video: v2',
+        error: expect.any(String),
+        retryable: false,
+      });
+      expect(res.result.failedOperations[1]).toEqual({
+        operation: 'create_playlist',
+        error: 'Failed to find category for playlist creation.',
+        retryable: false,
+      });
+      expect(res.result.failedOperations[2]).toEqual({
+        operation: 'add_video: v-no-pl',
+        error: 'Failed to find playlist for video addition.',
+        retryable: false,
+      });
+      expect(res.result.failedOperations[3]).toEqual({
+        operation: 'add_video',
+        error: 'Failed to add video - no video ID provided.',
+        retryable: false,
+      });
+      expect(res.result.failedOperations[4]).toEqual({
+        operation: 'remove_video',
+        error: 'Failed to remove video - no playlist item ID provided.',
+        retryable: false,
+      });
+      expect(onOperationError).toHaveBeenCalledTimes(5);
+      expect(res.result.createdPlaylists).toEqual([
+        {
+          categoryName: 'Music',
+          playlistId: 'pl-music',
+          playlistUrl: 'https://www.youtube.com/playlist?list=pl-music',
+          videosAdded: 1,
+        },
+        {
+          categoryName: 'Tech',
+          playlistId: 'pl-tech',
+          playlistUrl: 'https://www.youtube.com/playlist?list=pl-tech',
+          videosAdded: 1,
+        },
+      ]);
+      expect(getExecutionState('exec-partial-1')).not.toBeNull();
+    });
+
+    it('should pause and stop on first error when stopOnError is true, and use matchingPlaylistId if present on create_playlist', async () => {
+      const categories: CategorySuggestion[] = [
+        {
+          id: 'cat-match',
+          name: 'Matched',
+          videoIds: ['v1'],
+          confidence: 0.9,
+          matchingPlaylistId: 'pl-already-matched',
+        },
+      ];
+
+      const state: ExecutionState = {
+        executionId: 'exec-stop-1',
+        status: 'in_progress',
+        completedOperations: [],
+        pendingOperations: [
+          { type: 'create_playlist', categoryId: 'cat-match' },
+          { type: 'add_video', categoryId: 'cat-match', videoId: '' },
+          { type: 'remove_video', videoId: 'item-1' },
+        ],
+        lastSuccessfulIndex: -1,
+      };
+
+      const res = await resumeExecution(state, 'token', categories, {
+        stopOnError: true,
+      });
+
+      expect(res.success).toBe(false);
+      expect(res.state.status).toBe('paused');
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(res.state.completedOperations).toHaveLength(1);
+      expect(res.state.completedOperations[0].playlistId).toBe(
+        'pl-already-matched',
+      );
+      expect(res.state.pendingOperations).toHaveLength(2);
+      expect(getExecutionState('exec-stop-1')?.status).toBe('paused');
+    });
+
+    it('should cover storage key, markOperationCompleted edge cases, createRetryExecutionState multi-pending/regex anchors, and resumeExecution non-Error throws and token refresh', async () => {
+      const dummyState: ExecutionState = {
+        executionId: 'key-check',
+        status: 'paused',
+        completedOperations: [
+          {
+            type: 'remove_video',
+            playlistId: '',
+            videoId: 'v-done',
+            timestamp: '2024-01-01',
+          },
+        ],
+        pendingOperations: [
+          { type: 'remove_video', videoId: 'item-1' },
+          { type: 'add_video', categoryId: 'cat-1', videoId: 'v1' },
+        ],
+        lastSuccessfulIndex: 0,
+      };
+      saveExecutionState(dummyState);
+      expect(localStorageMock.setItem).toHaveBeenCalledWith(
+        'youtube-organizer-execution-state',
+        JSON.stringify(dummyState),
+      );
+
+      const afterRemove = markOperationCompleted(dummyState, 0);
+      expect(afterRemove.completedOperations[1].playlistId).toBe('');
+      expect(afterRemove.pendingOperations[0].playlistId).toBeUndefined();
+
+      const stateNoCatId: ExecutionState = {
+        executionId: 'no-cat',
+        status: 'in_progress',
+        completedOperations: [],
+        pendingOperations: [
+          { type: 'create_playlist' },
+          { type: 'add_video', videoId: 'v1' },
+          { type: 'remove_video', videoId: 'r1' },
+        ],
+        lastSuccessfulIndex: -1,
+      };
+      const afterCreateNoCat = markOperationCompleted(
+        stateNoCatId,
+        0,
+        'pl-123',
+      );
+      expect(afterCreateNoCat.pendingOperations[0].playlistId).toBeUndefined();
+      expect(afterCreateNoCat.pendingOperations[1].playlistId).toBeUndefined();
+
+      expect(
+        canResumeExecution({
+          ...dummyState,
+          status: 'failed',
+        }),
+      ).toBe(false);
+
+      const multiPendingState: ExecutionState = {
+        executionId: 'multi-pending',
+        status: 'paused',
+        completedOperations: [...dummyState.completedOperations],
+        pendingOperations: [
+          { type: 'remove_video', videoId: 'vid-target' },
+          {
+            type: 'add_video',
+            categoryId: 'cat-wrong',
+            playlistId: 'pl-wrong',
+            videoId: 'vid-other',
+          },
+          {
+            type: 'add_video',
+            categoryId: 'cat-right',
+            playlistId: 'pl-right',
+            videoId: 'vid-target',
+          },
+          { type: 'create_playlist', categoryId: 'cat-pending-create' },
+        ],
+        lastSuccessfulIndex: 0,
+      };
+
+      const retryMulti = createRetryExecutionState(multiPendingState, [
+        { operation: 'add_video: vid-target', error: 'err', retryable: true },
+        { operation: 'create_playlist', error: 'err', retryable: true },
+      ]);
+      expect(retryMulti.completedOperations).toEqual(
+        dummyState.completedOperations,
+      );
+      expect(retryMulti.pendingOperations).toEqual([
+        {
+          type: 'add_video',
+          categoryId: 'cat-right',
+          playlistId: 'pl-right',
+          videoId: 'vid-target',
+        },
+        { type: 'create_playlist', categoryId: 'cat-pending-create' },
+      ]);
+
+      const anchorState: ExecutionState = {
+        executionId: 'anchor-check',
+        status: 'completed',
+        completedOperations: [
+          {
+            type: 'add_video',
+            playlistId: 'pl-cat1',
+            videoId: 'v-done',
+            timestamp: '2024-01-01',
+          },
+          {
+            type: 'remove_video',
+            playlistId: 'pl-rem',
+            videoId: 'v1',
+            timestamp: '2024-01-01',
+          },
+        ],
+        pendingOperations: [],
+        lastSuccessfulIndex: 1,
+      };
+      const anchorCats: CategorySuggestion[] = [
+        {
+          id: 'cat-1',
+          name: 'Cat1',
+          videoIds: ['v1'],
+          confidence: 0.9,
+          matchingPlaylistId: 'pl-cat1',
+        },
+      ];
+      const retryAnchor = createRetryExecutionState(
+        anchorState,
+        [
+          {
+            operation: 'PREFIX Add video v1 to Cat1',
+            error: 'err',
+            retryable: true,
+          },
+          {
+            operation: 'Add video v1 to Cat1\nSUFFIX',
+            error: 'err',
+            retryable: true,
+          },
+          { operation: 'create_playlist', error: 'err', retryable: true },
+        ],
+        anchorCats,
+      );
+      expect(retryAnchor.pendingOperations).toEqual([
+        {
+          type: 'add_video',
+          categoryId: undefined,
+          playlistId: undefined,
+          videoId: undefined,
+        },
+        { type: 'create_playlist', categoryId: 'cat-1' },
+      ]);
+
+      const throwingOpError = {
+        type: 'create_playlist' as const,
+        get categoryId(): string {
+          throw new Error('plain error message');
+        },
+      };
+      const throwingOpString = {
+        type: 'create_playlist' as const,
+        get categoryId(): string {
+          throw 'plain string error';
+        },
+      };
+      const resumeState: ExecutionState = {
+        executionId: 'exec-edge',
+        status: 'paused',
+        completedOperations: [
+          { type: 'create_playlist', playlistId: '', timestamp: '2024-01-01' },
+          {
+            type: 'add_video',
+            playlistId: '',
+            videoId: 'v0',
+            timestamp: '2024-01-01',
+          },
+          {
+            type: 'create_playlist',
+            playlistId: 'pl-orphan',
+            timestamp: '2024-01-01',
+          },
+        ],
+        pendingOperations: [
+          { type: 'create_playlist', categoryId: 'cat-1' },
+          { type: 'add_video', categoryId: 'cat-1', videoId: 'v1' },
+          throwingOpError,
+          throwingOpString,
+        ],
+        lastSuccessfulIndex: 2,
+      };
+      const onTokenRefresh = jest.fn();
+
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({ id: 'pl-new', snippet: { title: 'Cat1' } }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({ id: 'pi-1' }),
+        });
+
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      const capturedErrors: unknown[] = [];
+      const edgeRes = await resumeExecution(
+        resumeState,
+        'token',
+        [{ id: 'cat-1', name: 'Cat1', videoIds: ['v1'], confidence: 0.9 }],
+        {
+          onTokenRefresh,
+          onOperationError: (_op, err) => capturedErrors.push(err),
+        },
+      );
+      consoleErrorSpy.mockRestore();
+
+      expect(edgeRes.success).toBe(false);
+      expect(edgeRes.result.failedOperations).toHaveLength(2);
+      expect(edgeRes.result.failedOperations[0]).toEqual({
+        operation: 'create_playlist',
+        error: 'An unexpected error occurred.',
+        retryable: true,
+      });
+      expect(capturedErrors[0]).toEqual({
+        code: 'NETWORK_ERROR',
+        message: 'plain error message',
+        userMessage: 'An unexpected error occurred.',
+        retryable: true,
+      });
+      expect(capturedErrors[1]).toEqual({
+        code: 'NETWORK_ERROR',
+        message: 'Unknown error',
+        userMessage: 'An unexpected error occurred.',
+        retryable: true,
+      });
+      expect(edgeRes.result.createdPlaylists).toEqual([
+        {
+          categoryName: 'Cat1',
+          playlistId: 'pl-new',
+          playlistUrl: 'https://www.youtube.com/playlist?list=pl-new',
+          videosAdded: 1,
+        },
+      ]);
     });
   });
 });

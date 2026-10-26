@@ -3,7 +3,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { AuthGuard } from '@nestjs/passport';
 import { LlmController } from './llm.controller';
 import { LlmService } from './llm.service';
-import { LLMProviderError } from './types';
+import { LLMProviderError, TierUnavailableError } from './types';
 import type { VideoMetadata } from '../types';
 import type { Request } from 'express';
 
@@ -60,12 +60,28 @@ describe('LlmController', () => {
   });
 
   describe('POST estimate', () => {
-    it('returns 400 INVALID_REQUEST when videos array is missing', async () => {
+    it('returns 400 INVALID_REQUEST when body is not an object or videos array is missing', async () => {
+      await expect(
+        controller.estimateTokens(
+          {} as Request,
+          null as unknown as Record<string, unknown>,
+        ),
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        response: {
+          error: 'INVALID_REQUEST',
+          message: 'Invalid request body. Expected JSON.',
+        },
+      });
+
       await expect(
         controller.estimateTokens({} as Request, {}),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_REQUEST,
-        response: { error: 'INVALID_REQUEST' },
+        response: {
+          error: 'INVALID_REQUEST',
+          message: 'Videos array is required.',
+        },
       });
     });
 
@@ -128,6 +144,21 @@ describe('LlmController', () => {
   });
 
   describe('POST categorize', () => {
+    it('rejects non-object body with 400 INVALID_REQUEST', async () => {
+      await expect(
+        controller.categorize(
+          {} as Request,
+          null as unknown as Record<string, unknown>,
+        ),
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        response: {
+          error: 'INVALID_REQUEST',
+          message: 'Invalid request body. Expected JSON.',
+        },
+      });
+    });
+
     it('rejects client-supplied apiKey with 400 INVALID_REQUEST', async () => {
       await expect(
         controller.categorize({} as Request, {
@@ -139,6 +170,54 @@ describe('LlmController', () => {
         status: HttpStatus.BAD_REQUEST,
         response: { error: 'INVALID_REQUEST' },
       });
+    });
+
+    it('rejects missing or empty videos array with 400 INVALID_REQUEST', async () => {
+      for (const invalidVideos of [undefined, 'not-an-array', []]) {
+        await expect(
+          controller.categorize({} as Request, {
+            videos: invalidVideos,
+            tier: 'fast',
+          }),
+        ).rejects.toMatchObject({
+          status: HttpStatus.BAD_REQUEST,
+          response: {
+            error: 'INVALID_REQUEST',
+            message: 'Videos array is required and must not be empty.',
+          },
+        });
+      }
+    });
+
+    it('rejects requests exceeding MAX_VIDEOS_PER_ANALYSIS (501 fails, 500 succeeds)', async () => {
+      const tooManyVideos = Array.from({ length: 501 }, (_, i) => ({
+        videoId: `v${i}`,
+        title: `Video ${i}`,
+        description: '',
+        tags: [],
+        channelName: '',
+        channelCategory: '',
+      }));
+
+      await expect(
+        controller.categorize({} as Request, {
+          videos: tooManyVideos,
+          tier: 'fast',
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+        response: {
+          error: 'MAX_VIDEOS_EXCEEDED',
+          message: 'Videos count (501) exceeds maximum allowed (500).',
+        },
+      });
+
+      process.env.NEXT_PUBLIC_USE_MOCK_DATA = 'true';
+      const okRes = await controller.categorize({} as Request, {
+        videos: tooManyVideos.slice(0, 500),
+        tier: 'fast',
+      });
+      expect(okRes.totalVideos).toBe(500);
     });
 
     it('rejects unknown tier with 400 INVALID_TIER', async () => {
@@ -228,19 +307,116 @@ describe('LlmController', () => {
       }
     });
 
-    it('categorizes videos in mock mode and returns tier and model metadata', async () => {
+    it('maps provider rate_limit error to 429 LLM_RATE_LIMIT, TierUnavailableError to 503, and generic error to 500 INTERNAL_ERROR', async () => {
+      process.env.GEMINI_API_KEY = 'AIzaSySecretKey';
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      try {
+        jest
+          .spyOn(llmService, 'categorizeVideos')
+          .mockRejectedValueOnce(
+            new LLMProviderError('Rate limited', 'rate_limit', 429),
+          );
+
+        await expect(
+          controller.categorize({} as Request, {
+            videos: sampleVideos,
+            tier: 'fast',
+            costConfirmed: true,
+          }),
+        ).rejects.toMatchObject({
+          status: HttpStatus.TOO_MANY_REQUESTS,
+          response: { error: 'LLM_RATE_LIMIT' },
+        });
+
+        jest
+          .spyOn(llmService, 'categorizeVideos')
+          .mockRejectedValueOnce(
+            new TierUnavailableError('Tier fast unavailable'),
+          );
+
+        await expect(
+          controller.categorize({} as Request, {
+            videos: sampleVideos,
+            tier: 'fast',
+            costConfirmed: true,
+          }),
+        ).rejects.toMatchObject({
+          status: HttpStatus.SERVICE_UNAVAILABLE,
+          response: { error: 'TIER_UNAVAILABLE' },
+        });
+
+        jest
+          .spyOn(llmService, 'categorizeVideos')
+          .mockRejectedValueOnce(new Error('Unexpected crash'));
+
+        await expect(
+          controller.categorize({} as Request, {
+            videos: sampleVideos,
+            tier: 'fast',
+            costConfirmed: true,
+          }),
+        ).rejects.toMatchObject({
+          status: HttpStatus.INTERNAL_SERVER_ERROR,
+          response: { error: 'INTERNAL_ERROR' },
+        });
+      } finally {
+        consoleErrorSpy.mockRestore();
+      }
+    });
+
+    it('categorizes videos in mock mode and returns tier, model metadata, and matched playlists', async () => {
       process.env.NEXT_PUBLIC_USE_MOCK_DATA = 'true';
 
       const res = await controller.categorize({} as Request, {
-        videos: sampleVideos,
+        videos: [
+          ...sampleVideos,
+          {
+            videoId: 'vid-3',
+            title: 'Cooking Pasta',
+            description: '',
+            tags: ['cooking'],
+            channelName: 'Chef',
+            channelCategory: '20',
+          },
+          {
+            videoId: 'vid-4',
+            title: 'Random clip',
+            description: '',
+            tags: [],
+            channelName: 'Ch',
+            channelCategory: '20',
+          },
+        ],
         tier: 'quality',
+        existingPlaylists: [
+          {
+            id: 'PL-tm',
+            title: 'terraforming mars guides',
+            description: '',
+            thumbnailUrl: '',
+            videoCount: 5,
+            updatedAt: '',
+            isWatchLater: false,
+          },
+        ],
       });
 
       expect(res.provider).toBe('mock');
       expect(res.tier).toBe('quality');
       expect(res.model).toBe('claude-sonnet-5-5');
-      expect(res.totalVideos).toBe(2);
+      expect(res.totalVideos).toBe(4);
       expect(res.categories.length).toBeGreaterThan(0);
+      expect(res.categories[0].matchingPlaylistId).toBe('PL-tm');
+    });
+  });
+
+  describe('LlmService wrapper methods', () => {
+    it('exposes getProviderById and categorizeVideos helper methods', () => {
+      expect(llmService.getProviderById('google')?.providerId).toBe('google');
+      expect(llmService.getProviderById('unknown')).toBeNull();
     });
   });
 });

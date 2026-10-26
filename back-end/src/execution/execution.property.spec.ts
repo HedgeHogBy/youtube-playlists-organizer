@@ -31,12 +31,7 @@ describe('Execution State Management - Property Tests', () => {
     fc.assert(
       fc.property(
         executionStateArbitrary,
-        fc.constantFrom(
-          'in_progress',
-          'paused',
-          'completed',
-          'failed',
-        ) as fc.Arbitrary<ExecutionState['status']>,
+        fc.constantFrom<ExecutionState['status']>('in_progress', 'paused', 'completed', 'failed'),
         (state: ExecutionState, newStatus: ExecutionState['status']) => {
           // Deep clone the state to check for mutations later
           const originalStateStr = JSON.stringify(state);

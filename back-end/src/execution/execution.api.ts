@@ -157,7 +157,7 @@ export function createRetryExecutionState(
         let categoryId: string | undefined;
         if (categoryName && categories) {
           categoryId = categories.find(
-            (c) => c.name.toLowerCase() === categoryName!.toLowerCase(),
+            (c) => c.name.toLowerCase() === categoryName.toLowerCase(),
           )?.id;
         }
 
@@ -185,7 +185,7 @@ export function createRetryExecutionState(
         let playlistId: string | undefined;
 
         if (categories && videoId) {
-          const category = categories.find((c) => c.videoIds.includes(videoId!));
+          const category = categories.find((c) => c.videoIds.includes(videoId));
           if (category) {
             categoryId = category.id;
             playlistId = category.matchingPlaylistId;

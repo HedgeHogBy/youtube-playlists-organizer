@@ -220,7 +220,11 @@ export async function analyzeVideosWithFailureHandling(
   // Try to categorize with retries
   while (attempts <= (mergedConfig.maxRetries ?? 2)) {
     try {
-      result = await provider.categorizeVideos(videos, invocation, mergedConfig);
+      result = await provider.categorizeVideos(
+        videos,
+        invocation,
+        mergedConfig,
+      );
 
       // Successfully got a result
       const videosForManualReview = convertToManualReview(

@@ -72,9 +72,9 @@ describe('ExecutionResumePrompt', () => {
     expect(screen.getByText('2 / 4')).toBeInTheDocument(); // Progress count
   });
 
-  it('shows paused status badge', () => {
+  it('shows paused status badge with yellow dot', () => {
     const onResume = vi.fn();
-    render(
+    const { container } = render(
       <ExecutionResumePrompt
         executionState={mockExecutionState}
         onResume={onResume}
@@ -82,16 +82,18 @@ describe('ExecutionResumePrompt', () => {
     );
 
     expect(screen.getByText('Paused')).toBeInTheDocument();
+    const dot = container.querySelector('[aria-hidden="true"]');
+    expect(dot).toHaveClass('bg-yellow-500');
   });
 
-  it('shows in_progress status badge when status is in_progress', () => {
+  it('shows in_progress status badge with pulsing blue dot when status is in_progress', () => {
     const onResume = vi.fn();
     const inProgressState: ExecutionState = {
       ...mockExecutionState,
       status: 'in_progress',
     };
 
-    render(
+    const { container } = render(
       <ExecutionResumePrompt
         executionState={inProgressState}
         onResume={onResume}
@@ -99,6 +101,8 @@ describe('ExecutionResumePrompt', () => {
     );
 
     expect(screen.getByText('In Progress')).toBeInTheDocument();
+    const dot = container.querySelector('[aria-hidden="true"]');
+    expect(dot).toHaveClass('bg-blue-500', 'animate-pulse');
   });
 
   it('displays last successful operation', () => {
@@ -205,6 +209,105 @@ describe('ExecutionResumePrompt', () => {
     expect(screen.getByText('Resuming...')).toBeInTheDocument();
   });
 
+  it('does not display last successful operation when completedOperations is empty', () => {
+    const stateWithoutCompleted: ExecutionState = {
+      ...mockExecutionState,
+      completedOperations: [],
+      lastSuccessfulIndex: -1,
+    };
+
+    render(
+      <ExecutionResumePrompt
+        executionState={stateWithoutCompleted}
+        onResume={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByText('Last Successful Operation'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not display next operation when pendingOperations is empty', () => {
+    const stateWithoutPending: ExecutionState = {
+      ...mockExecutionState,
+      pendingOperations: [],
+    };
+
+    render(
+      <ExecutionResumePrompt
+        executionState={stateWithoutPending}
+        onResume={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('Next Operation')).not.toBeInTheDocument();
+  });
+
+  it('formats create_playlist, remove_video, and custom operation types correctly', () => {
+    const stateWithSpecialOps: ExecutionState = {
+      ...mockExecutionState,
+      completedOperations: [
+        {
+          type: 'create_playlist',
+          playlistId: 'PL123',
+          timestamp: '2024-01-01T12:00:00Z',
+        },
+      ],
+      pendingOperations: [
+        {
+          type: 'remove_video',
+          playlistId: 'PL123',
+          videoId: 'vid1',
+        },
+      ],
+    };
+
+    const { rerender } = render(
+      <ExecutionResumePrompt
+        executionState={stateWithSpecialOps}
+        onResume={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Create Playlist')).toBeInTheDocument();
+    expect(screen.getByText('Remove Video from Playlist')).toBeInTheDocument();
+
+    rerender(
+      <ExecutionResumePrompt
+        executionState={{
+          ...stateWithSpecialOps,
+          pendingOperations: [
+            {
+              type: 'custom_third_party_op' as any,
+              playlistId: 'PL123',
+            },
+          ],
+        }}
+        onResume={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('custom_third_party_op')).toBeInTheDocument();
+  });
+
+  it('applies custom className and base styling classes to card', () => {
+    const { container } = render(
+      <ExecutionResumePrompt
+        executionState={mockExecutionState}
+        onResume={vi.fn()}
+        className="my-custom-prompt-class"
+      />,
+    );
+
+    expect(container.firstElementChild).toHaveClass(
+      'border-yellow-500/50',
+      'bg-yellow-50/50',
+      'dark:bg-yellow-950/20',
+      'my-custom-prompt-class',
+    );
+  });
+
   it('does not render Start Over button when onStartOver is not provided', () => {
     const onResume = vi.fn();
 
@@ -243,9 +346,9 @@ describe('ExecutionResumeBanner', () => {
     lastSuccessfulIndex: 0,
   };
 
-  it('renders compact banner with progress information', () => {
+  it('renders compact banner with progress information, paused badge, and hides percentage text', () => {
     const onResume = vi.fn();
-    render(
+    const { container } = render(
       <ExecutionResumeBanner
         executionState={mockExecutionState}
         onResume={onResume}
@@ -256,6 +359,22 @@ describe('ExecutionResumeBanner', () => {
     expect(
       screen.getByText(/1 of 2 operations completed/i),
     ).toBeInTheDocument();
+    expect(screen.getByText('Paused')).toBeInTheDocument();
+    expect(container.querySelector('[aria-hidden="true"]')).toHaveClass(
+      'bg-yellow-500',
+    );
+    expect(screen.queryByText('50%')).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass(
+      'flex',
+      'items-center',
+      'gap-4',
+      'rounded-lg',
+      'border',
+      'border-yellow-500/50',
+      'bg-yellow-50',
+      'p-4',
+      'dark:bg-yellow-950/20',
+    );
   });
 
   it('calls onResume when Resume button is clicked', async () => {
@@ -327,5 +446,22 @@ describe('ExecutionResumeBanner', () => {
 
     expect(resumeButton).toBeDisabled();
     expect(dismissButton).toBeDisabled();
+  });
+
+  it('renders in_progress status badge and applies custom className to banner', () => {
+    const { container } = render(
+      <ExecutionResumeBanner
+        executionState={{ ...mockExecutionState, status: 'in_progress' }}
+        onResume={vi.fn()}
+        className="my-banner-custom-class"
+      />,
+    );
+
+    expect(screen.getByText('In Progress')).toBeInTheDocument();
+    expect(container.querySelector('[aria-hidden="true"]')).toHaveClass(
+      'bg-blue-500',
+      'animate-pulse',
+    );
+    expect(container.firstElementChild).toHaveClass('my-banner-custom-class');
   });
 });

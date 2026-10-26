@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { VideoPreview } from './VideoPreview';
 import type { Video } from '@/lib/types';
+import { useResizeObserver } from '@/lib/hooks/useResizeObserver';
 
 // Mock next/image
 vi.mock('next/image', () => ({
@@ -17,6 +18,11 @@ vi.mock('next/image', () => ({
       <img src={src} alt={alt || ''} {...props} />
     );
   },
+}));
+
+// Mock useResizeObserver hook
+vi.mock('@/lib/hooks/useResizeObserver', () => ({
+  useResizeObserver: vi.fn(() => [{ current: null }, null]),
 }));
 
 const createMockVideo = (overrides: Partial<Video> = {}): Video => ({
@@ -123,26 +129,70 @@ describe('VideoPreview', () => {
       render(<VideoPreview videos={videos} />);
       expect(screen.getByText('2:05:03')).toBeInTheDocument();
     });
+
+    it('formats multi-digit hours correctly', () => {
+      const videos = [createMockVideo({ duration: 'PT12H34M56S' })];
+      render(<VideoPreview videos={videos} />);
+      expect(screen.getByText('12:34:56')).toBeInTheDocument();
+    });
   });
 
   describe('empty state', () => {
-    it('displays empty state when no videos', () => {
-      render(<VideoPreview videos={[]} />);
+    it('displays empty state when no videos with expected classes', () => {
+      const { container } = render(
+        <VideoPreview videos={[]} className="custom-empty" />,
+      );
       expect(screen.getByText('No videos found')).toBeInTheDocument();
       expect(
         screen.getByText("This playlist doesn't have any videos yet."),
       ).toBeInTheDocument();
+      const root = container.firstElementChild as HTMLElement;
+      expect(root).toHaveClass(
+        'flex',
+        'flex-col',
+        'items-center',
+        'justify-center',
+        'rounded-lg',
+        'border',
+        'border-dashed',
+        'p-12',
+        'text-center',
+        'custom-empty',
+      );
     });
   });
 
   describe('loading state', () => {
-    it('displays skeleton items when loading', () => {
-      const { container } = render(
-        <VideoPreview videos={[]} isLoading skeletonCount={6} />,
-      );
-      // Should have skeleton items
-      const skeletons = container.querySelectorAll('.animate-pulse');
-      expect(skeletons.length).toBeGreaterThan(0);
+    it('displays skeleton items when loading without duplicate key warnings and applies grid classes', () => {
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      try {
+        const { container } = render(
+          <VideoPreview
+            videos={[]}
+            isLoading
+            skeletonCount={6}
+            className="custom-loading"
+          />,
+        );
+        const skeletons = container.querySelectorAll('.animate-pulse');
+        expect(skeletons.length).toBeGreaterThan(0);
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
+
+        const statusEl = screen.getByRole('status');
+        expect(statusEl).toHaveClass(
+          'grid',
+          'gap-4',
+          'grid-cols-1',
+          'sm:grid-cols-2',
+          'lg:grid-cols-3',
+          'xl:grid-cols-4',
+          'custom-loading',
+        );
+      } finally {
+        consoleErrorSpy.mockRestore();
+      }
     });
 
     it('has loading aria-label when loading', () => {
@@ -164,22 +214,52 @@ describe('VideoPreview', () => {
       expect(onVideoClick).toHaveBeenCalledWith(video);
     });
 
-    it('calls onVideoClick when Enter key is pressed', () => {
+    it('calls onVideoClick and prevents default when Enter key is pressed', () => {
       const video = createMockVideo();
       const onVideoClick = vi.fn();
       render(<VideoPreview videos={[video]} onVideoClick={onVideoClick} />);
 
-      fireEvent.keyDown(screen.getByRole('button'), { key: 'Enter' });
+      const button = screen.getByRole('button');
+      const enterEvent = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      });
+      button.dispatchEvent(enterEvent);
       expect(onVideoClick).toHaveBeenCalledWith(video);
+      expect(enterEvent.defaultPrevented).toBe(true);
     });
 
-    it('calls onVideoClick when Space key is pressed', () => {
+    it('calls onVideoClick and prevents default when Space key is pressed', () => {
       const video = createMockVideo();
       const onVideoClick = vi.fn();
       render(<VideoPreview videos={[video]} onVideoClick={onVideoClick} />);
 
-      fireEvent.keyDown(screen.getByRole('button'), { key: ' ' });
+      const button = screen.getByRole('button');
+      const spaceEvent = new KeyboardEvent('keydown', {
+        key: ' ',
+        bubbles: true,
+        cancelable: true,
+      });
+      button.dispatchEvent(spaceEvent);
       expect(onVideoClick).toHaveBeenCalledWith(video);
+      expect(spaceEvent.defaultPrevented).toBe(true);
+    });
+
+    it('ignores non-Enter/Space keys on keydown', () => {
+      const video = createMockVideo();
+      const onVideoClick = vi.fn();
+      render(<VideoPreview videos={[video]} onVideoClick={onVideoClick} />);
+
+      const button = screen.getByRole('button');
+      const tabEvent = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true,
+      });
+      button.dispatchEvent(tabEvent);
+      expect(onVideoClick).not.toHaveBeenCalled();
+      expect(tabEvent.defaultPrevented).toBe(false);
     });
 
     it('does not throw when onVideoClick is not provided', () => {
@@ -192,11 +272,44 @@ describe('VideoPreview', () => {
     });
   });
 
-  describe('accessibility', () => {
-    it('video cards have button role', () => {
+  describe('accessibility and styling', () => {
+    it('video cards have button role and expected styling classes', () => {
       const videos = [createMockVideo()];
-      render(<VideoPreview videos={videos} />);
-      expect(screen.getByRole('button')).toBeInTheDocument();
+      render(<VideoPreview videos={videos} className="custom-grid" />);
+      const button = screen.getByRole('button');
+      expect(button).toBeInTheDocument();
+      expect(button).toHaveClass(
+        'group',
+        'flex',
+        'flex-col',
+        'overflow-hidden',
+        'rounded-lg',
+        'border',
+        'bg-card',
+        'text-card-foreground',
+        'shadow-sm',
+        'transition-all',
+        'duration-200',
+        'hover:shadow-md',
+        'hover:border-primary/50',
+        'cursor-pointer',
+        'focus:outline-none',
+        'focus-visible:ring-2',
+        'focus-visible:ring-ring',
+        'focus-visible:ring-offset-2',
+        'h-full',
+      );
+
+      const list = screen.getByRole('list');
+      expect(list).toHaveClass(
+        'grid',
+        'gap-4',
+        'grid-cols-1',
+        'sm:grid-cols-2',
+        'lg:grid-cols-3',
+        'xl:grid-cols-4',
+        'custom-grid',
+      );
     });
 
     it('video cards are focusable', () => {
@@ -231,21 +344,20 @@ describe('VideoPreview', () => {
   });
 
   describe('virtual scrolling (Requirement 2.10)', () => {
-    it('uses regular grid for small lists', () => {
-      const videos = Array.from({ length: 50 }, (_, i) =>
+    it('uses regular grid for lists up to and including 100 videos', () => {
+      const videos = Array.from({ length: 100 }, (_, i) =>
         createMockVideo({ id: `video-${i}`, title: `Video ${i}` }),
       );
       const { container } = render(<VideoPreview videos={videos} />);
-      // Should have a regular grid (role="list")
+      // At exactly 100 videos (not > 100), should still use regular grid (role="list")
       expect(screen.getByRole('list')).toBeInTheDocument();
-      // Should not have virtual scrolling container
       expect(
         container.querySelector('[style*="transform"]'),
       ).not.toBeInTheDocument();
     });
 
     it('uses virtual scrolling for large lists (>100 videos)', () => {
-      const videos = Array.from({ length: 150 }, (_, i) =>
+      const videos = Array.from({ length: 101 }, (_, i) =>
         createMockVideo({ id: `video-${i}`, title: `Video ${i}` }),
       );
       const { container } = render(
@@ -255,6 +367,41 @@ describe('VideoPreview', () => {
       expect(
         container.querySelector('[style*="transform"]'),
       ).toBeInTheDocument();
+    });
+
+    it('adjusts columns dynamically based on observed container width and exact gap math', () => {
+      const videos = Array.from({ length: 150 }, (_, i) =>
+        createMockVideo({ id: `video-${i}`, title: `Video ${i}` }),
+      );
+
+      // 500px width: Math.floor((500 + 16) / (240 + 16)) = Math.floor(516 / 256) = 2 columns
+      // (If width - gap was used: Math.floor(484 / 256) = 1 column)
+      // With containerHeight=600, rowHeight=260, overscan=2 -> 5 rows rendered -> 5 * 2 = 10 buttons
+      vi.mocked(useResizeObserver).mockReturnValueOnce([
+        { current: null },
+        500,
+      ]);
+      const { rerender } = render(
+        <VideoPreview videos={videos} containerHeight={600} />,
+      );
+      expect(screen.queryAllByRole('button').length).toBe(10);
+
+      // 660px width: Math.floor((660 + 16) / (240 + 16)) = Math.floor(676 / 256) = 2 columns
+      // (If minCardWidth - gap was used: Math.floor(676 / 224) = 3 columns -> 15 buttons)
+      vi.mocked(useResizeObserver).mockReturnValueOnce([
+        { current: null },
+        660,
+      ]);
+      rerender(<VideoPreview videos={videos} containerHeight={600} />);
+      expect(screen.queryAllByRole('button').length).toBe(10);
+
+      // 1000px width: Math.floor((1000 + 16) / (240 + 16)) = 3 columns -> 15 buttons
+      vi.mocked(useResizeObserver).mockReturnValueOnce([
+        { current: null },
+        1000,
+      ]);
+      rerender(<VideoPreview videos={videos} containerHeight={600} />);
+      expect(screen.queryAllByRole('button').length).toBe(15);
     });
   });
 });

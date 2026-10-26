@@ -87,11 +87,16 @@ export function validateTierCatalog(): { valid: boolean; errors: string[] } {
         errors.push(`Tier ${id}: unknown model ${c.provider}/${c.model}`);
         continue;
       }
-      if (typeof m.inputCostPer1M !== 'number' || typeof m.outputCostPer1M !== 'number') {
+      if (
+        typeof m.inputCostPer1M !== 'number' ||
+        typeof m.outputCostPer1M !== 'number'
+      ) {
         errors.push(`Tier ${id}: model ${c.provider}/${c.model} lacks pricing`);
       }
       if (!m.apiModelId) {
-        errors.push(`Tier ${id}: model ${c.provider}/${c.model} lacks apiModelId`);
+        errors.push(
+          `Tier ${id}: model ${c.provider}/${c.model} lacks apiModelId`,
+        );
       }
       if (!getProviderStrategy(c.provider)) {
         errors.push(`Tier ${id}: no strategy for provider ${c.provider}`);

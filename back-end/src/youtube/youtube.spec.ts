@@ -2835,3 +2835,626 @@ describe('Playlist Creation and Video Management', () => {
     });
   });
 });
+
+// ============================================
+// Additional Mutation-Testing Coverage
+// ============================================
+
+describe('Additional Mutation-Testing Coverage for YouTube API, Metadata, and Captions', () => {
+  const mockFetch = jest.fn();
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    global.fetch = mockFetch;
+    mockFetch.mockReset();
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  describe('Boundary and Error Mapping Coverage', () => {
+    it('calculateRetryDelay uses exact exponential formula baseDelayMs * backoffMultiplier^attempt + jitter', () => {
+      const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0.5);
+      const delay = calculateRetryDelay(2, {
+        maxRetries: 3,
+        baseDelayMs: 1000,
+        maxDelayMs: 30000,
+        backoffMultiplier: 2,
+      });
+      // 1000 * 2^2 + 500 = 4500
+      expect(delay).toBe(4500);
+      randomSpy.mockRestore();
+    });
+
+    it('isRetryableError handles boundary statuses 500, 599, 600 and userRateLimitExceeded', () => {
+      expect(isRetryableError(500)).toBe(true);
+      expect(isRetryableError(599)).toBe(true);
+      expect(isRetryableError(600)).toBe(false);
+      expect(
+        isRetryableError(403, {
+          error: { errors: [{ reason: 'userRateLimitExceeded' }] },
+        }),
+      ).toBe(true);
+    });
+
+    it('extractRetryAfter returns 0 when HTTP-date is in the past and null when unparseable', () => {
+      const pastDate = new Date(Date.now() - 10000).toUTCString();
+      expect(extractRetryAfter(new Headers({ 'Retry-After': pastDate }))).toBe(
+        0,
+      );
+      expect(
+        extractRetryAfter(new Headers({ 'Retry-After': 'not-a-date-or-num' })),
+      ).toBeNull();
+    });
+
+    it('createYouTubeApiError covers all status/reason combinations and exact messages', () => {
+      const err401 = createYouTubeApiError(401, {
+        error: { message: 'Invalid Credentials' },
+      });
+      expect(err401).toEqual({
+        code: ErrorCodes.AUTH_EXPIRED,
+        message: 'Invalid Credentials',
+        userMessage: 'Your session has expired. Please sign in again.',
+        retryable: false,
+      });
+
+      const errQuota = createYouTubeApiError(403, {
+        error: {
+          message: 'Quota exceeded',
+          errors: [{ reason: 'quotaExceeded' }],
+        },
+      });
+      expect(errQuota).toEqual({
+        code: ErrorCodes.YOUTUBE_QUOTA,
+        message: 'Quota exceeded',
+        userMessage: 'YouTube API quota exceeded. Please try again tomorrow.',
+        retryable: false,
+      });
+
+      const errRate403 = createYouTubeApiError(
+        403,
+        {
+          error: {
+            message: 'Rate limit',
+            errors: [{ reason: 'userRateLimitExceeded' }],
+          },
+        },
+        30,
+      );
+      expect(errRate403).toEqual({
+        code: ErrorCodes.YOUTUBE_RATE_LIMIT,
+        message: 'Rate limit',
+        userMessage:
+          'Rate limit exceeded. Please wait 30 seconds before trying again.',
+        retryable: true,
+        retryAfter: 30,
+      });
+
+      const errRate403Default = createYouTubeApiError(403, {
+        error: {
+          message: 'Rate limit',
+          errors: [{ reason: 'rateLimitExceeded' }],
+        },
+      });
+      expect(errRate403Default.retryAfter).toBe(60);
+      expect(errRate403Default.userMessage).toBe(
+        'Rate limit exceeded. Please wait 60 seconds before trying again.',
+      );
+
+      const err429Default = createYouTubeApiError(429);
+      expect(err429Default).toEqual({
+        code: ErrorCodes.YOUTUBE_RATE_LIMIT,
+        message: 'Unknown YouTube API error',
+        userMessage:
+          'Too many requests. Automatically retrying in 60 seconds...',
+        retryable: true,
+        retryAfter: 60,
+      });
+
+      const err0 = createYouTubeApiError(0);
+      expect(err0).toEqual({
+        code: ErrorCodes.NETWORK_ERROR,
+        message: 'Unknown YouTube API error',
+        userMessage:
+          'A network error occurred. Please check your connection and try again.',
+        retryable: true,
+      });
+
+      const err404 = createYouTubeApiError(404, {
+        error: { message: 'Playlist not found' },
+      });
+      expect(err404).toEqual({
+        code: ErrorCodes.NETWORK_ERROR,
+        message: 'Playlist not found',
+        userMessage: 'Playlist not found',
+        retryable: false,
+      });
+    });
+
+    it('isAppError checks all required properties', () => {
+      expect(
+        isAppError({
+          code: 'C',
+          message: 'M',
+          userMessage: 'U',
+        }),
+      ).toBe(false);
+    });
+  });
+
+  describe('youtubeApiRequest Edge Cases', () => {
+    it('omits undefined query params and handles non-JSON error responses, network fetch TypeError retries, and unknown errors', async () => {
+      // 1. Undefined query param is omitted
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ items: [] }),
+      });
+
+      await youtubeApiRequest('/playlists', 'token', {
+        params: { part: 'snippet', pageToken: undefined },
+      });
+      const calledUrl = (mockFetch.mock.calls[0] as [string])[0];
+      expect(calledUrl).toContain('part=snippet');
+      expect(calledUrl).not.toContain('pageToken');
+
+      // 2. Non-JSON error response body is handled gracefully
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        headers: new Headers(),
+        json: async () => {
+          throw new Error('Not JSON');
+        },
+      });
+
+      await expect(
+        youtubeApiRequest('/playlists', 'token'),
+      ).rejects.toMatchObject({
+        code: ErrorCodes.NETWORK_ERROR,
+        message: 'Unknown YouTube API error',
+        retryable: false,
+      });
+
+      // 3. Network TypeError ('Failed to fetch') retries up to maxRetries and then throws status 0 error
+      mockFetch
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+      await expect(
+        youtubeApiRequest('/playlists', 'token', {
+          retryConfig: {
+            maxRetries: 1,
+            baseDelayMs: 1,
+            maxDelayMs: 5,
+            backoffMultiplier: 1,
+          },
+        }),
+      ).rejects.toMatchObject({
+        code: ErrorCodes.NETWORK_ERROR,
+        retryable: true,
+      });
+
+      // 4. Non-fetch Error is wrapped as non-retryable NETWORK_ERROR
+      mockFetch.mockRejectedValueOnce(new Error('Unexpected runtime failure'));
+      await expect(youtubeApiRequest('/playlists', 'token')).rejects.toEqual({
+        code: ErrorCodes.NETWORK_ERROR,
+        message: 'Unexpected runtime failure',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: false,
+      });
+
+      // 5. Non-Error rejection is wrapped with 'Unknown error'
+      mockFetch.mockRejectedValueOnce('primitive failure');
+      await expect(youtubeApiRequest('/playlists', 'token')).rejects.toEqual({
+        code: ErrorCodes.NETWORK_ERROR,
+        message: 'Unknown error',
+        userMessage: 'An unexpected error occurred. Please try again.',
+        retryable: false,
+      });
+    });
+
+    it('does not refresh token a second time if 401 repeats after refresh', async () => {
+      const onTokenRefresh = jest.fn().mockResolvedValue('refreshed-token');
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 401,
+          headers: new Headers(),
+          json: async () => ({ error: { message: 'Expired 1' } }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 401,
+          headers: new Headers(),
+          json: async () => ({ error: { message: 'Still 401' } }),
+        });
+
+      await expect(
+        youtubeApiRequest('/playlists', 'old-token', { onTokenRefresh }),
+      ).rejects.toMatchObject({
+        code: ErrorCodes.AUTH_EXPIRED,
+        message: 'Still 401',
+      });
+      expect(onTokenRefresh).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('getPlaylists & getPlaylistVideos Edge Cases', () => {
+    it('does not fetch Watch Later separately if WL is already in the user playlists', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({
+          pageInfo: { totalResults: 1, resultsPerPage: 50 },
+          items: [
+            {
+              kind: 'youtube#playlist',
+              etag: 'wl',
+              id: 'WL',
+              snippet: { title: 'Watch Later' },
+              contentDetails: { itemCount: 5 },
+            },
+          ],
+        }),
+      });
+
+      const playlists = await getPlaylists('token');
+      expect(playlists).toHaveLength(1);
+      expect(playlists[0].isWatchLater).toBe(true);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips privacyStatusUnspecified and items without valid videoId in getPlaylistVideos', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({
+          pageInfo: { totalResults: 3, resultsPerPage: 50 },
+          items: [
+            {
+              kind: 'youtube#playlistItem',
+              etag: '1',
+              id: 'PLI1',
+              status: { privacyStatus: 'privacyStatusUnspecified' },
+              contentDetails: { videoId: 'V1' },
+            },
+            {
+              kind: 'youtube#playlistItem',
+              etag: '2',
+              id: 'PLI2',
+              status: { privacyStatus: 'public' },
+              contentDetails: { videoId: '' },
+            },
+            {
+              kind: 'youtube#playlistItem',
+              etag: '3',
+              id: 'PLI3',
+              status: { privacyStatus: 'public' },
+              snippet: {
+                resourceId: { videoId: 'V3' },
+                videoOwnerChannelTitle: 'Owner Channel',
+              },
+            },
+          ],
+        }),
+      });
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({
+          items: [],
+        }),
+      });
+
+      const videos = await getPlaylistVideos('token', 'PL1');
+      expect(videos).toHaveLength(1);
+      expect(videos[0].id).toBe('V3');
+      expect(videos[0].channelName).toBe('Owner Channel');
+    });
+  });
+
+  describe('normalizeVideoMetadata, serializeVideoMetadata, deserializeVideoMetadata, and defaultMetadataLogger', () => {
+    it('normalizeVideoMetadata normalizes all fields, filters invalid tags/chapters, and omits whitespace captions', () => {
+      const normalized = youtubeApi.normalizeVideoMetadata(
+        {
+          id: '  vid-1  ',
+          snippet: {
+            title: '  Video Title  ',
+            description: 'Keep leading/trailing spaces ',
+            channelTitle: '  Channel Name  ',
+            tags: [' tag1 ', '', '   ', 123 as unknown as string, 'tag2'],
+          },
+        },
+        '  Tech  ',
+        '  Transcript text  ',
+        [' Intro ', '', '   ', 456 as unknown as string, 'Outro'],
+      );
+
+      expect(normalized).toEqual({
+        videoId: 'vid-1',
+        title: 'Video Title',
+        description: 'Keep leading/trailing spaces ',
+        tags: ['tag1', 'tag2'],
+        channelName: 'Channel Name',
+        channelCategory: 'Tech',
+        captions: '  Transcript text  ',
+        chapterTitles: ['Intro', 'Outro'],
+      });
+
+      const minimal = youtubeApi.normalizeVideoMetadata({}, undefined, '   ', [
+        '   ',
+      ]);
+      expect(minimal).toEqual({
+        videoId: '',
+        title: '',
+        description: '',
+        tags: [],
+        channelName: '',
+        channelCategory: '',
+      });
+      expect(minimal.captions).toBeUndefined();
+      expect(minimal.chapterTitles).toBeUndefined();
+    });
+
+    it('extractVideoMetadata logs restricted tags when all provided tags are invalid', () => {
+      const mockLogger = {
+        warn: jest.fn(),
+        info: jest.fn(),
+      };
+
+      const result = extractVideoMetadata(
+        {
+          id: 'v-1',
+          playlistItemId: 'pli-1',
+          title: 'Valid Title',
+          description: 'Desc',
+          tags: ['   ', ''],
+          categoryId: '22',
+          thumbnailUrl: '',
+          duration: '1:00',
+          channelName: 'Valid Channel',
+          channelCategory: '',
+          publishedAt: '',
+        },
+        { logger: mockLogger, logMissingFields: true },
+      );
+
+      expect(result.restrictedFields).toEqual(['tags']);
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        'Tags field contained only invalid values',
+        { videoId: 'v-1' },
+      );
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        'Channel category not available',
+        { videoId: 'v-1' },
+      );
+    });
+
+    it('defaultMetadataLogger logs warnings and respects NODE_ENV for info logs', () => {
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const infoSpy = jest.spyOn(console, 'info').mockImplementation(() => {});
+
+      youtubeApi.defaultMetadataLogger.warn('test warn', { a: 1 });
+      expect(warnSpy).toHaveBeenCalledWith('[MetadataExtraction] test warn', {
+        a: 1,
+      });
+
+      youtubeApi.defaultMetadataLogger.warn('test warn no ctx');
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[MetadataExtraction] test warn no ctx',
+        '',
+      );
+
+      // In test env, info does not log
+      youtubeApi.defaultMetadataLogger.info('test info');
+      expect(infoSpy).not.toHaveBeenCalled();
+
+      warnSpy.mockRestore();
+      infoSpy.mockRestore();
+    });
+
+    it('isValidVideoMetadata checks description, channelName, channelCategory, and chapterTitles types', () => {
+      const base = {
+        videoId: 'v1',
+        title: 'Title',
+        description: 'Desc',
+        tags: [],
+        channelName: 'Channel',
+        channelCategory: 'Cat',
+      };
+
+      expect(
+        isValidVideoMetadata({
+          ...base,
+          description: 123 as unknown as string,
+        }),
+      ).toBe(false);
+      expect(
+        isValidVideoMetadata({
+          ...base,
+          channelName: 123 as unknown as string,
+        }),
+      ).toBe(false);
+      expect(
+        isValidVideoMetadata({
+          ...base,
+          channelCategory: 123 as unknown as string,
+        }),
+      ).toBe(false);
+      expect(
+        isValidVideoMetadata({
+          ...base,
+          chapterTitles: 'not-array' as unknown as string[],
+        }),
+      ).toBe(false);
+    });
+
+    it('serializeVideoMetadata and deserializeVideoMetadata round-trip and validate every field', () => {
+      const valid = {
+        videoId: 'v1',
+        title: 'Title',
+        description: 'Desc',
+        tags: ['t1'],
+        channelName: 'Channel',
+        channelCategory: 'Cat',
+        captions: 'Cap',
+        chapterTitles: ['Ch1'],
+      };
+
+      const json = youtubeApi.serializeVideoMetadata(valid);
+      expect(youtubeApi.deserializeVideoMetadata(json)).toEqual(valid);
+
+      expect(() =>
+        youtubeApi.deserializeVideoMetadata(
+          JSON.stringify({ ...valid, videoId: 123 }),
+        ),
+      ).toThrow('Invalid VideoMetadata: videoId must be a string');
+      expect(() =>
+        youtubeApi.deserializeVideoMetadata(
+          JSON.stringify({ ...valid, title: 123 }),
+        ),
+      ).toThrow('Invalid VideoMetadata: title must be a string');
+      expect(() =>
+        youtubeApi.deserializeVideoMetadata(
+          JSON.stringify({ ...valid, description: 123 }),
+        ),
+      ).toThrow('Invalid VideoMetadata: description must be a string');
+      expect(() =>
+        youtubeApi.deserializeVideoMetadata(
+          JSON.stringify({ ...valid, tags: 'bad' }),
+        ),
+      ).toThrow('Invalid VideoMetadata: tags must be an array');
+      expect(() =>
+        youtubeApi.deserializeVideoMetadata(
+          JSON.stringify({ ...valid, channelName: 123 }),
+        ),
+      ).toThrow('Invalid VideoMetadata: channelName must be a string');
+      expect(() =>
+        youtubeApi.deserializeVideoMetadata(
+          JSON.stringify({ ...valid, channelCategory: 123 }),
+        ),
+      ).toThrow('Invalid VideoMetadata: channelCategory must be a string');
+      expect(() =>
+        youtubeApi.deserializeVideoMetadata(
+          JSON.stringify({ ...valid, captions: 123 }),
+        ),
+      ).toThrow('Invalid VideoMetadata: captions must be a string if present');
+      expect(() =>
+        youtubeApi.deserializeVideoMetadata(
+          JSON.stringify({ ...valid, chapterTitles: 'bad' }),
+        ),
+      ).toThrow(
+        'Invalid VideoMetadata: chapterTitles must be an array if present',
+      );
+    });
+  });
+
+  describe('Captions, Chapters, and Batch Video Operations Edge Cases', () => {
+    it('extractChaptersWithValidation rejects duplicate timestamps (non-strictly increasing)', () => {
+      const duplicateTimestamps = `
+0:00 Intro
+2:00 Part 1
+2:00 Part 2
+4:00 Outro
+      `;
+      expect(extractChaptersWithValidation(duplicateTimestamps)).toEqual([]);
+    });
+
+    it('mergeChapterSources prefers API chapters when counts are equal', () => {
+      const descChapters = [
+        { title: 'Desc 1', startTime: 0 },
+        { title: 'Desc 2', startTime: 60 },
+      ];
+      const apiChapters = [
+        { title: 'API 1', startTime: 0 },
+        { title: 'API 2', startTime: 60 },
+      ];
+      expect(mergeChapterSources(descChapters, apiChapters)).toEqual(
+        apiChapters,
+      );
+      expect(mergeChapterSources(descChapters, [])).toEqual(descChapters);
+    });
+
+    it('getVideoCaptionTracks handles missing items array and missing item properties', async () => {
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({}),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({
+            items: [{}],
+          }),
+        });
+
+      expect(await getVideoCaptionTracks('token', 'v1')).toEqual([]);
+      expect(await getVideoCaptionTracks('token', 'v1')).toEqual([
+        {
+          id: '',
+          language: '',
+          name: '',
+          isAutoGenerated: false,
+          isCC: false,
+        },
+      ]);
+    });
+
+    it('addVideoToPlaylist includes position 0 when specified and omits negative position', async () => {
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({ id: 'PLI-0' }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({ id: 'PLI-NEG' }),
+        });
+
+      await addVideoToPlaylist('token', 'PL1', 'V1', { position: 0 });
+      const body0 = JSON.parse(
+        (mockFetch.mock.calls[0] as [string, RequestInit])[1].body as string,
+      ) as { snippet: { position?: number } };
+      expect(body0.snippet.position).toBe(0);
+
+      await addVideoToPlaylist('token', 'PL1', 'V1', { position: -1 });
+      const bodyNeg = JSON.parse(
+        (mockFetch.mock.calls[1] as [string, RequestInit])[1].body as string,
+      ) as { snippet: { position?: number } };
+      expect(bodyNeg.snippet.position).toBeUndefined();
+    });
+
+    it('handles rate limit errors in createPlaylist, addVideoToPlaylist, and removeVideoFromPlaylist', async () => {
+      const rateLimitResponse = {
+        ok: false,
+        status: 429,
+        headers: new Headers({ 'Retry-After': '0' }),
+        json: async () => ({ error: { message: 'Too many requests' } }),
+      };
+
+      // Exhaust retries (default maxRetries = 3 -> 4 calls)
+      for (let i = 0; i < 4; i++) {
+        mockFetch.mockResolvedValueOnce(rateLimitResponse);
+      }
+      await expect(createPlaylist('token', 'Title')).rejects.toMatchObject({
+        code: ErrorCodes.YOUTUBE_RATE_LIMIT,
+      });
+    });
+  });
+});

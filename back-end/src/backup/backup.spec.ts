@@ -18,7 +18,12 @@ import {
   verifySnapshotContentHash,
   compareSnapshots,
 } from './backup.api';
-import type { Video, Playlist, PlaylistSnapshot } from '../types';
+import type {
+  Video,
+  Playlist,
+  PlaylistSnapshot,
+  CategorySuggestion,
+} from '../types';
 
 // ============================================
 // Test Fixtures
@@ -395,7 +400,6 @@ describe('verifySnapshotContentHash', () => {
     const videos = [createTestVideo('vid1')];
     const snapshot = createPlaylistSnapshot(playlist, videos);
 
-    // Tamper with the hash
     const tampered: PlaylistSnapshot = {
       ...snapshot,
       contentHash: 'b'.repeat(64),
@@ -469,5 +473,195 @@ describe('compareSnapshots', () => {
     expect(diff.added).toEqual([]);
     expect(diff.removed).toEqual([]);
     expect(diff.reordered).toBe(false);
+  });
+
+  it('should validate every field and nested metadata constraint in validateSnapshot, importSnapshot, and safeImportSnapshot', () => {
+    const playlist = createTestPlaylist('PL_DEEP');
+    const video = createTestVideo('vid_deep');
+    const categories: CategorySuggestion[] = [
+      { id: 'c1', name: 'Cat1', videoIds: ['vid_deep'], confidence: 0.9 },
+    ];
+    const original = createPlaylistSnapshot(playlist, [video], categories);
+    const json = exportSnapshot(original);
+
+    const imported = importSnapshot(json);
+    expect(imported).toEqual(original);
+    expect(imported.createdAt).toBe(original.createdAt);
+    expect(imported.videos).toHaveLength(1);
+    expect(imported.videos[0].videoId).toBe('vid_deep');
+    expect(imported.videos[0].playlistItemId).toBe('PLI_vid_deep');
+    expect(imported.videos[0].position).toBe(0);
+    expect(imported.videos[0].metadata.channelName).toBe('Test Channel');
+    expect(imported.categories).toEqual(categories);
+
+    const safeRes = safeImportSnapshot(json);
+    expect(safeRes.validation.valid).toBe(true);
+    expect(safeRes.validation.errors).toEqual([]);
+    expect(safeRes.snapshot).toEqual(original);
+
+    // Non-hex 64-char contentHash
+    const nonHexHash = {
+      ...original,
+      contentHash: 'z'.repeat(64),
+    };
+    const resNonHex = validateSnapshot(nonHexHash);
+    expect(resNonHex.valid).toBe(false);
+    expect(resNonHex.errors).toContain(
+      'contentHash must contain only hexadecimal characters',
+    );
+
+    // Non-string playlistTitle, non-string createdAt, non-array videos
+    const badTopLevel = validateSnapshot({
+      playlistId: '',
+      playlistTitle: 123,
+      createdAt: 456,
+      contentHash: 789,
+      videos: 'not-an-array',
+    });
+    expect(badTopLevel.valid).toBe(false);
+    expect(badTopLevel.errors).toEqual([
+      'playlistId must be a non-empty string',
+      'playlistTitle must be a string',
+      'createdAt must be a string',
+      'contentHash must be a 64-character hex string',
+      'videos must be an array',
+    ]);
+
+    // Video entry not an object, negative/float position, and invalid metadata fields
+    const badVideoEntries = validateSnapshot({
+      ...original,
+      videos: [
+        null,
+        {
+          videoId: '',
+          playlistItemId: '',
+          title: 123,
+          position: 1.5,
+          metadata: {
+            videoId: 1,
+            title: 2,
+            description: 3,
+            tags: 'not-array',
+            channelName: 4,
+            channelCategory: 5,
+            captions: 6,
+            chapterTitles: 'not-array',
+          },
+        },
+        {
+          ...original.videos[0],
+          position: -1,
+          metadata: null,
+        },
+      ],
+    });
+
+    expect(badVideoEntries.valid).toBe(false);
+    expect(badVideoEntries.errors).toEqual([
+      'videos[0] must be an object',
+      'videos[1].videoId must be a non-empty string',
+      'videos[1].playlistItemId must be a non-empty string',
+      'videos[1].title must be a string',
+      'videos[1].position must be a non-negative integer',
+      'videos[1].metadata.videoId must be a string',
+      'videos[1].metadata.title must be a string',
+      'videos[1].metadata.description must be a string',
+      'videos[1].metadata.tags must be an array',
+      'videos[1].metadata.channelName must be a string',
+      'videos[1].metadata.channelCategory must be a string',
+      'videos[1].metadata.captions must be a string if present',
+      'videos[1].metadata.chapterTitles must be an array if present',
+      'videos[2].position must be a non-negative integer',
+      'videos[2].metadata must be an object',
+    ]);
+  });
+
+  it('should cover comma separator in generateContentHash, empty id filtering in generateContentHashFromVideos, logMissingFields: false in createSnapshotVideoEntry, and compareSnapshots edge cases', () => {
+    // 1. Comma separator in generateContentHash: ['ab', 'c'] vs ['a', 'bc']
+    expect(generateContentHash(['ab', 'c'])).not.toBe(
+      generateContentHash(['a', 'bc']),
+    );
+
+    // 2. generateContentHashFromVideos filters out empty/falsy video IDs
+    const videosWithEmpty = [
+      createTestVideo('vid1'),
+      createTestVideo(''),
+      createTestVideo('vid2'),
+    ];
+    expect(generateContentHashFromVideos(videosWithEmpty)).toBe(
+      generateContentHash(['vid1', 'vid2']),
+    );
+
+    // 3. createSnapshotVideoEntry passes { logMissingFields: false } so console.warn is not called
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const videoMissingFields: Video = {
+      ...createTestVideo('v-warn'),
+      description: '',
+      tags: [],
+      channelName: '',
+      channelCategory: '',
+    };
+    createSnapshotVideoEntry(videoMissingFields, 0);
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+
+    // 4. importSnapshot exact error message with '; ' separator and safeImportSnapshot error message
+    expect(() =>
+      importSnapshot(
+        JSON.stringify({
+          playlistId: '',
+          playlistTitle: 123,
+          createdAt: 'bad',
+          contentHash: 'short',
+          videos: [],
+        }),
+      ),
+    ).toThrow(
+      'Invalid snapshot: playlistId must be a non-empty string; playlistTitle must be a string; createdAt must be a valid ISO date string; contentHash must be a 64-character hex string',
+    );
+
+    const safeBadJson = safeImportSnapshot('{bad json');
+    expect(safeBadJson.validation.errors[0]).toMatch(
+      /^Invalid JSON format: .+/,
+    );
+
+    // 5. compareSnapshots when both snapshots have common videos in same order PLUS an added/removed video at index 0
+    const oldSnap: PlaylistSnapshot = {
+      playlistId: 'PL1',
+      playlistTitle: 'T',
+      createdAt: '2024-01-01T00:00:00.000Z',
+      contentHash: 'a'.repeat(64),
+      videos: [
+        {
+          ...createSnapshotVideoEntry(createTestVideo('removed-vid'), 0),
+          position: 0,
+        },
+        {
+          ...createSnapshotVideoEntry(createTestVideo('common-1'), 1),
+          position: 1,
+        },
+      ],
+    };
+    const newSnap: PlaylistSnapshot = {
+      playlistId: 'PL1',
+      playlistTitle: 'T',
+      createdAt: '2024-01-01T00:00:00.000Z',
+      contentHash: 'a'.repeat(64),
+      videos: [
+        {
+          ...createSnapshotVideoEntry(createTestVideo('common-1'), 1),
+          position: 1,
+        },
+        {
+          ...createSnapshotVideoEntry(createTestVideo('added-vid'), 2),
+          position: 2,
+        },
+      ],
+    };
+    const comparison = compareSnapshots(oldSnap, newSnap);
+    expect(comparison.added).toEqual(['added-vid']);
+    expect(comparison.removed).toEqual(['removed-vid']);
+    expect(comparison.reordered).toBe(false);
+    expect(comparison.unchanged).toBe(false);
   });
 });
