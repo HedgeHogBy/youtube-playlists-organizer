@@ -6,7 +6,7 @@ Next.js App Router pages and layouts.
 
 ```
 app/
-├── analyze/                # Analysis page (API key input, LLM categorization)
+├── analyze/                # Analysis page (tier selection, LLM categorization)
 ├── api/                    # API route handlers (see api/README.md)
 ├── dashboard/              # Dashboard page (playlist selection)
 ├── execute/                # Execute page (playlist creation and video organization)
@@ -49,10 +49,10 @@ Videos page where users:
 
 ### `analyze/`
 Analysis page where users:
-- Provide their LLM API key
+- Select a categorization tier (`fast` or `quality`) and authorize estimated cost
 - Run AI-powered video categorization
 - View analysis progress
-- Handle cached analysis results
+- Resume persisted sorting preview sessions or cached analysis results
 
 ### `review/`
 Review page where users:

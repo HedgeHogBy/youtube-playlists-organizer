@@ -6,8 +6,13 @@ import type {
   LLMProvider,
   LLMCategorizationConfig,
   CategorizationResult,
+  LLMInvocation,
 } from '../types';
-import { DEFAULT_LLM_CONFIG } from '../types';
+import {
+  DEFAULT_LLM_CONFIG,
+  LLMProviderError,
+  providerErrorKindFromStatus,
+} from '../types';
 import { buildCategorizationMessages } from '../prompt';
 import { parseLLMResponse, LLMResponseParseError } from '../response-parser';
 
@@ -30,22 +35,17 @@ interface OpenAIResponse {
 
 /**
  * OpenAI LLM Provider implementation
- * Supports both sk- and sk-proj- API key formats
+ * Uses server-managed OPENAI_API_KEY and tier-resolved model identifier
  */
 export class OpenAIProvider implements LLMProvider {
   readonly providerId = 'openai';
   readonly providerName = 'OpenAI';
 
   private readonly baseUrl = 'https://api.openai.com/v1';
-  private readonly defaultModel = 'gpt-4o-mini';
-
-  supportsApiKey(apiKey: string): boolean {
-    return /^sk-(?:proj-)?[a-zA-Z0-9]{32,}$/.test(apiKey.trim());
-  }
 
   async categorizeVideos(
     videos: VideoMetadata[],
-    apiKey: string,
+    invocation: LLMInvocation,
     config?: LLMCategorizationConfig,
   ): Promise<CategorizationResult> {
     if (videos.length === 0) {
@@ -56,6 +56,7 @@ export class OpenAIProvider implements LLMProvider {
       };
     }
 
+    const { apiKey, model } = invocation;
     const mergedConfig = { ...DEFAULT_LLM_CONFIG, ...config };
     const messages = buildCategorizationMessages(videos);
 
@@ -67,7 +68,7 @@ export class OpenAIProvider implements LLMProvider {
           Authorization: `Bearer ${apiKey.trim()}`,
         },
         body: JSON.stringify({
-          model: this.defaultModel,
+          model,
           messages,
           temperature: mergedConfig.temperature,
           max_tokens: mergedConfig.maxTokens,
@@ -80,7 +81,11 @@ export class OpenAIProvider implements LLMProvider {
         const errorMessage =
           (errorBody as { error?: { message?: string } })?.error?.message ||
           `OpenAI API error: ${response.status}`;
-        throw new Error(errorMessage);
+        throw new LLMProviderError(
+          errorMessage,
+          providerErrorKindFromStatus(response.status),
+          response.status,
+        );
       }
 
       const data = (await response.json()) as OpenAIResponse;
@@ -98,6 +103,13 @@ export class OpenAIProvider implements LLMProvider {
     } catch (error) {
       if (error instanceof LLMResponseParseError) {
         throw error;
+      }
+      if (error instanceof LLMProviderError) {
+        throw new LLMProviderError(
+          `OpenAI categorization failed: ${error.message}`,
+          error.kind,
+          error.status,
+        );
       }
       throw new Error(
         `OpenAI categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`,

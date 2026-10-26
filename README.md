@@ -28,7 +28,7 @@ This project is structured as an NPM workspace containing:
    ```
 
 3. **Set up Environment Variables**  
-   Create `.env` files in both the `front-end` and `back-end` directories according to their respective requirements (e.g., Prisma connection string, Google OAuth credentials).
+   Create `.env` files in both the `front-end` and `back-end` directories according to their respective requirements (e.g., Prisma connection string, Google OAuth credentials, and server-managed LLM provider API keys such as `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`).
 
 4. **Run the application**  
    From the root of the repository, you can run both apps concurrently:
@@ -56,18 +56,21 @@ This repository uses [OpenSpec](https://github.com/fission-ai/openspec) for spec
 - [Authentication & OAuth](openspec/specs/auth/spec.md) ([OAuth Setup Guide](openspec/specs/auth/oauth-setup-guide.md))
 - [Playlists & Video Retrieval](openspec/specs/playlists/spec.md)
 - [Cost Estimation](openspec/specs/cost-estimation/spec.md)
-- [LLM Providers & BYOK](openspec/specs/llm-providers/spec.md)
+- [LLM Providers & Managed Tiers](openspec/specs/llm-providers/spec.md)
 - [AI Video Categorization](openspec/specs/categorization/spec.md)
 - [Category Review & Editing](openspec/specs/category-review/spec.md)
 - [Execution & Playlist Operations](openspec/specs/execution/spec.md)
 - [Rate Limiting & Countdown](openspec/specs/rate-limiting/spec.md)
 - [Error Handling & AppError](openspec/specs/error-handling/spec.md)
 - [Backup, Recovery & Caching](openspec/specs/backup-and-cache/spec.md)
+- [Sorting Preview Persistence](openspec/specs/sorting-preview-persistence/spec.md)
 - [UI Design System](openspec/specs/ui-design-system/spec.md)
 
 ### Change History (`openspec/changes/archive/`)
 - [`2026-08-backend-nestjs-migration`](./openspec/changes/archive/2026-08-backend-nestjs-migration/) - Monorepo split & NestJS/Prisma migration.
 - [`2026-08-rate-limit-handling`](./openspec/changes/archive/2026-08-rate-limit-handling/) - YouTube API rate limit countdown and auto-retry.
+- [`2026-09-05-persist-sorting-preview-session`](./openspec/changes/archive/2026-09-05-persist-sorting-preview-session/) - Client-side sorting preview persistence, dashboard resumption banner, and double-charge protection.
+- [`2026-10-14-managed-llm-tiers`](./openspec/changes/archive/2026-10-14-managed-llm-tiers/) - Server-managed LLM credentials and tiered categorization (`fast` and `quality` tiers).
 
 ## Documentation
 

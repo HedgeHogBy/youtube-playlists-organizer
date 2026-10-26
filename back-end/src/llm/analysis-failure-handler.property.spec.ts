@@ -7,7 +7,7 @@ import {
   analyzeVideosWithFailureHandling,
   mergeCategorizationResults,
 } from './analysis-failure-handler';
-import type { CategorizationResult, LLMProvider } from '../types';
+import type { CategorizationResult, LLMProvider } from './types';
 import { videoMetadataArbitrary } from '../test/arbitraries';
 
 describe('Analysis Failure Handler - Property Tests', () => {
@@ -65,7 +65,6 @@ describe('Analysis Failure Handler - Property Tests', () => {
             const mockProvider: LLMProvider = {
               providerId: 'mock',
               providerName: 'Mock',
-              supportsApiKey: () => true,
               categorizeVideos: jest.fn().mockResolvedValue(mockResult),
             };
 
@@ -73,7 +72,7 @@ describe('Analysis Failure Handler - Property Tests', () => {
             const result = await analyzeVideosWithFailureHandling(
               videos,
               mockProvider,
-              'test-key',
+              { apiKey: 'test-key', model: 'test-model' },
               { continueOnFailure: true },
             );
 
@@ -133,7 +132,6 @@ describe('Analysis Failure Handler - Property Tests', () => {
             const mockProvider: LLMProvider = {
               providerId: 'mock',
               providerName: 'Mock',
-              supportsApiKey: () => true,
               categorizeVideos: jest
                 .fn()
                 .mockRejectedValue(new Error('Complete failure')),
@@ -143,7 +141,7 @@ describe('Analysis Failure Handler - Property Tests', () => {
             const result = await analyzeVideosWithFailureHandling(
               videos,
               mockProvider,
-              'test-key',
+              { apiKey: 'test-key', model: 'test-model' },
               { maxRetries: 0, continueOnFailure: true },
             );
 
@@ -197,14 +195,13 @@ describe('Analysis Failure Handler - Property Tests', () => {
             const mockProvider: LLMProvider = {
               providerId: 'mock',
               providerName: 'Mock',
-              supportsApiKey: () => true,
               categorizeVideos: jest.fn().mockResolvedValue(mockResult),
             };
 
             const result = await analyzeVideosWithFailureHandling(
               videos,
               mockProvider,
-              'test-key',
+              { apiKey: 'test-key', model: 'test-model' },
             );
 
             // Property: Manual review entries preserve original video metadata

@@ -23,14 +23,12 @@ This application utilizes a decoupled client-server architecture inside an NPM W
 - YouTube Data API v3 for playlist operations.
 
 ### LLM APIs for Video Categorization
-Supported providers for AI-powered categorization (BYOK model):
+Supported providers for AI-powered categorization using server-managed tiers (`fast` and `quality` defined in `back-end/src/llm-config.json`):
 
-| Provider | Model | Input Cost | Output Cost | Notes |
-|----------|-------|------------|-------------|-------|
-| OpenAI | gpt-4o-mini | $0.15/1M | $0.60/1M | Default, reliable |
-| Google | gemini-1.5-flash | $0.075/1M | $0.30/1M | Very cheap, fast |
-| Anthropic | claude-3-haiku | $0.25/1M | $1.25/1M | Good quality |
-| Groq | llama-3.1-8b | Free tier | Free tier | Rate limited |
+| Tier | Primary Provider & Model | Fallback Candidates | Notes |
+|------|--------------------------|---------------------|-------|
+| `fast` | Google (`gemini-3.8-flash`) | Anthropic (`claude-haiku-5-5`), OpenAI (`gpt-6-luna`) | Fast, low cost |
+| `quality` | Anthropic (`claude-sonnet-5-5`) | OpenAI (`gpt-6.1-sol`), Google (`gemini-4-argon`) | High accuracy, deeper reasoning |
 
 ## Code Conventions
 

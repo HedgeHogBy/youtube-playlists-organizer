@@ -113,16 +113,16 @@ describe('Landing Page', () => {
     expect(screen.getByText('Organize')).toBeInTheDocument();
   });
 
-  it('should render BYOK notice', async () => {
+  it('should render Tiered AI Categorization notice', async () => {
     const { auth } = await import('@/lib/next-auth');
     (auth as ReturnType<typeof vi.fn>).mockResolvedValue(null);
 
     const page = await Home();
     render(page);
 
-    expect(screen.getByText('Bring Your Own API Key')).toBeInTheDocument();
+    expect(screen.getByText('Tiered AI Categorization')).toBeInTheDocument();
     expect(
-      screen.getByText(/You'll need your own LLM API key/i),
+      screen.getByText(/Choose between Fast and High Quality AI models/i),
     ).toBeInTheDocument();
   });
 

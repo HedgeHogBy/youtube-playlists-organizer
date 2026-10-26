@@ -6,12 +6,41 @@ export {
   categorizeVideos,
   getProviderById,
   getAllProviders,
-  detectProviderForApiKey,
   validateCategorizationResult,
   matchCategoriesToPlaylists,
   findMatchingPlaylist,
   MAX_CATEGORIES_PER_BATCH,
+  TierUnavailableError,
+  LLMProviderError,
 } from './service';
+
+// Tier catalog & resolver exports
+export {
+  TIER_IDS,
+  resolveTier,
+  getTierAvailability,
+  isTierId,
+  getTierCatalog,
+  getDefaultTier,
+  validateTierCatalog,
+  getProviderStrategy,
+} from './tiers';
+
+export type {
+  TierId,
+  ResolvedTier,
+  TierAvailability,
+} from './tiers';
+
+// Server configuration exports
+export {
+  PROVIDER_ENV_VARS,
+  getProviderCredential,
+  getConfiguredProviders,
+  getConfiguredCredentialValues,
+  isMockMode,
+  getMaxVideosPerAnalysis,
+} from './server-config';
 
 // Type exports
 export type {
@@ -20,6 +49,8 @@ export type {
   CategorizationResult,
   RawCategory,
   CategorizeVideosOptions,
+  CategorizeVideosWithTierResult,
+  LLMInvocation,
 } from './service';
 
 // Provider exports (for direct access if needed)

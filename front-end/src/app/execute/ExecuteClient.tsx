@@ -29,6 +29,10 @@ import {
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import type { ExecutionResult } from '@/lib/types';
+import {
+  completePreviewSession,
+  updatePreviewSessionStatus,
+} from '@/lib/preview-session';
 
 interface PlaylistConflict {
   categoryId: string;
@@ -46,6 +50,7 @@ export function ExecuteClient() {
   const executionState = useAppStore((state) => state.executionState);
   const executionProgress = useAppStore((state) => state.executionProgress);
   const currentSnapshot = useAppStore((state) => state.currentSnapshot);
+  const selectedPlaylistId = useAppStore((state) => state.selectedPlaylistId);
   const backupConfirmed = useAppStore((state) => state.backupConfirmed);
 
   // Store actions
@@ -56,6 +61,9 @@ export function ExecuteClient() {
     (state) => state.setExecutionProgress,
   );
   const confirmBackup = useAppStore((state) => state.confirmBackup);
+  const clearActivePreviewSession = useAppStore(
+    (state) => state.clearActivePreviewSession,
+  );
 
   // Local state
   const [isExecuting, setIsExecuting] = useState(false);
@@ -155,6 +163,14 @@ export function ExecuteClient() {
     setError(null);
     setStartTime(Date.now());
     setExecutionStatus('running');
+
+    const playlistIdToTrack =
+      currentSnapshot?.playlistId || selectedPlaylistId;
+    if (playlistIdToTrack) {
+      updatePreviewSessionStatus(playlistIdToTrack, 'in_execution').catch((e) =>
+        console.error('Failed to mark preview session in_execution:', e),
+      );
+    }
 
     try {
       // Apply conflict resolutions to categories
@@ -336,6 +352,16 @@ export function ExecuteClient() {
         }
       }
 
+      // Mark completed and clean up preview session
+      const playlistIdToClean =
+        currentSnapshot?.playlistId || selectedPlaylistId;
+      if (playlistIdToClean) {
+        await completePreviewSession(playlistIdToClean).catch((e) =>
+          console.error('Failed to complete preview session:', e),
+        );
+      }
+      clearActivePreviewSession?.();
+
       setExecutionProgress(totalOps, totalOps, 'Execution complete');
       setExecutionResult(result);
       setExecutionStatus('completed');
@@ -356,9 +382,11 @@ export function ExecuteClient() {
     removeFromSource,
     backupConfirmed,
     currentSnapshot,
+    selectedPlaylistId,
     setExecutionStatus,
     setExecutionResult,
     setExecutionProgress,
+    clearActivePreviewSession,
   ]);
 
   // Resume execution
@@ -369,6 +397,14 @@ export function ExecuteClient() {
     setError(null);
     setStartTime(Date.now());
     setExecutionStatus('running');
+
+    const playlistIdToTrack =
+      currentSnapshot?.playlistId || selectedPlaylistId;
+    if (playlistIdToTrack) {
+      updatePreviewSessionStatus(playlistIdToTrack, 'in_execution').catch((e) =>
+        console.error('Failed to mark preview session in_execution:', e),
+      );
+    }
 
     try {
       const response = await fetch('/api/execution/resume', {
@@ -387,6 +423,17 @@ export function ExecuteClient() {
 
       const data = await response.json();
 
+      if (data.success) {
+        const playlistIdToClean =
+          currentSnapshot?.playlistId || selectedPlaylistId;
+        if (playlistIdToClean) {
+          await completePreviewSession(playlistIdToClean).catch((e) =>
+            console.error('Failed to complete preview session:', e),
+          );
+        }
+        clearActivePreviewSession?.();
+      }
+
       setExecutionResult(data.result);
       setExecutionState(data.state);
       setExecutionStatus(data.success ? 'completed' : 'error');
@@ -402,9 +449,12 @@ export function ExecuteClient() {
   }, [
     executionState,
     categories,
+    currentSnapshot,
+    selectedPlaylistId,
     setExecutionStatus,
     setExecutionResult,
     setExecutionState,
+    clearActivePreviewSession,
   ]);
 
   // Start execution flow

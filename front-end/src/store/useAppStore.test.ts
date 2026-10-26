@@ -16,6 +16,9 @@ import {
   useVideosInCategory,
   useHasResumableExecution,
   useHasCachedAnalysis,
+  useSelectedTier,
+  useTierEstimates,
+  useActivePreviewSession,
 } from './useAppStore';
 import type {
   User,
@@ -25,6 +28,8 @@ import type {
   AnalysisCache,
   ExecutionResult,
   PlaylistSnapshot,
+  SortingPreviewSession,
+  TierEstimatesResponse,
 } from '@/lib/types';
 
 describe('useAppStore (Actions & State)', () => {
@@ -188,9 +193,35 @@ describe('useAppStore (Actions & State)', () => {
       confidence: 0.9,
     };
 
-    it('should set api key', () => {
-      useAppStore.getState().setApiKey('my-key');
-      expect(useAppStore.getState().apiKey).toBe('my-key');
+    it('should set selected tier', () => {
+      expect(useAppStore.getState().selectedTier).toBe('fast');
+      useAppStore.getState().setSelectedTier('quality');
+      expect(useAppStore.getState().selectedTier).toBe('quality');
+    });
+
+    it('should set tier estimates', () => {
+      const estimates: TierEstimatesResponse = {
+        tiers: [
+          {
+            tier: 'fast',
+            label: 'Fast',
+            description: 'Quick categorization',
+            model: 'gpt-4o-mini',
+            provider: 'openai',
+            available: true,
+            estimate: {
+              totalTokens: 150,
+              estimatedCostUsd: 0.001,
+              videosCount: 1,
+              avgTokensPerVideo: 150,
+            },
+          },
+        ],
+        defaultTier: 'fast',
+        thresholdUsd: 0.5,
+      };
+      useAppStore.getState().setTierEstimates(estimates);
+      expect(useAppStore.getState().tierEstimates).toEqual(estimates);
     });
 
     it('should set token estimate', () => {
@@ -309,7 +340,7 @@ describe('useAppStore (Actions & State)', () => {
     });
 
     it('should clear analysis', () => {
-      useAppStore.getState().setApiKey('key');
+      useAppStore.getState().setSelectedTier('quality');
       useAppStore
         .getState()
         .setTokenEstimate({
@@ -325,8 +356,9 @@ describe('useAppStore (Actions & State)', () => {
       useAppStore.getState().clearAnalysis();
 
       const state = useAppStore.getState();
-      expect(state.apiKey).toBe('');
+      expect(state.selectedTier).toBe('quality');
       expect(state.tokenEstimate).toBeNull();
+      expect(state.tierEstimates).toBeNull();
       expect(state.categories).toEqual([]);
       expect(state.analysisLoading).toBe(false);
       expect(state.analysisProgress).toEqual({ current: 0, total: 0 });
@@ -496,6 +528,56 @@ describe('useAppStore (Actions & State)', () => {
       useAppStore.getState().resetBackupConfirmation();
       expect(useAppStore.getState().backupConfirmed).toBe(false);
     });
+
+    it('should manage preview session (load, resume, clear)', () => {
+      const mockSession: SortingPreviewSession = {
+        playlistId: 'pl-99',
+        playlistTitle: 'Saved Preview Playlist',
+        contentHash: 'hash-99',
+        videosCount: 1,
+        videos: [
+          {
+            id: 'v1',
+            playlistItemId: 'pi-1',
+            title: 'Vid 1',
+            description: '',
+            tags: [],
+            categoryId: '',
+            thumbnailUrl: '',
+            duration: 'PT1M',
+            channelName: 'Chan',
+            channelCategory: '',
+            publishedAt: '',
+          },
+        ],
+        categories: [
+          {
+            id: 'c1',
+            name: 'Cat 1',
+            videoIds: ['v1'],
+            confidence: 0.9,
+          },
+        ],
+        createdAt: '2026-09-05T10:00:00.000Z',
+        updatedAt: '2026-09-05T10:00:00.000Z',
+        status: 'pending_review',
+        llmBilled: true,
+      };
+
+      useAppStore.getState().resumePreviewSession(mockSession);
+
+      let state = useAppStore.getState();
+      expect(state.selectedPlaylistId).toBe('pl-99');
+      expect(state.videos).toEqual(mockSession.videos);
+      expect(state.categories).toEqual(mockSession.categories);
+      expect(state.activePreviewSession).toEqual(mockSession);
+      expect(state.playlists.find((p) => p.id === 'pl-99')?.title).toBe(
+        'Saved Preview Playlist',
+      );
+
+      useAppStore.getState().clearActivePreviewSession();
+      expect(useAppStore.getState().activePreviewSession).toBeNull();
+    });
   });
 
   describe('Global Actions', () => {
@@ -522,7 +604,7 @@ describe('useAppStore (Actions & State)', () => {
           } as unknown as Playlist,
         ]);
       useAppStore.getState().setExecutionStatus('running');
-      useAppStore.getState().setApiKey('key');
+      useAppStore.getState().setSelectedTier('quality');
       useAppStore
         .getState()
         .setCachedAnalysis('p1', {
@@ -541,7 +623,7 @@ describe('useAppStore (Actions & State)', () => {
       expect(state.isAuthenticated).toBe(false);
       expect(state.playlists).toEqual([]);
       expect(state.executionStatus).toBe('idle');
-      expect(state.apiKey).toBe('');
+      expect(state.selectedTier).toBe('fast');
       expect(state.analysisCache.size).toBe(0);
       expect(state.backupConfirmed).toBe(false);
     });
@@ -622,6 +704,11 @@ describe('useAppStore (Actions & State)', () => {
       expect(renderHook(() => useCurrentSnapshot()).result.current).toEqual(
         mockSnapshot,
       );
+      expect(renderHook(() => useSelectedTier()).result.current).toBe('fast');
+      expect(renderHook(() => useTierEstimates()).result.current).toBeNull();
+      expect(
+        renderHook(() => useActivePreviewSession()).result.current,
+      ).toBeNull();
     });
 
     it('should return derived state values', () => {

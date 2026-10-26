@@ -1,6 +1,6 @@
 import { googleProvider } from './google';
 import { parseLLMResponse, LLMResponseParseError } from '../response-parser';
-import { DEFAULT_LLM_CONFIG } from '../types';
+import { DEFAULT_LLM_CONFIG, LLMProviderError } from '../types';
 import type { VideoMetadata } from '../../types';
 
 // Mock response-parser
@@ -16,7 +16,10 @@ jest.mock('../response-parser', () => ({
 
 describe('GoogleProvider', () => {
   const validApiKey = 'AIza' + 'a'.repeat(35);
-  const invalidApiKey = 'invalid-key';
+  const invocation = {
+    apiKey: validApiKey,
+    model: 'gemini-3.8-flash',
+  };
 
   const mockVideos: VideoMetadata[] = [
     {
@@ -59,29 +62,9 @@ describe('GoogleProvider', () => {
     });
   });
 
-  describe('supportsApiKey', () => {
-    it('returns true for valid keys', () => {
-      expect(googleProvider.supportsApiKey(validApiKey)).toBe(true);
-      expect(
-        googleProvider.supportsApiKey(' AIza' + 'a'.repeat(35) + ' '),
-      ).toBe(true);
-    });
-
-    it('returns false for invalid keys', () => {
-      expect(googleProvider.supportsApiKey(invalidApiKey)).toBe(false);
-      expect(googleProvider.supportsApiKey('')).toBe(false);
-      expect(googleProvider.supportsApiKey('AIza' + 'a'.repeat(34))).toBe(
-        false,
-      ); // Too short
-      expect(googleProvider.supportsApiKey('AIza' + 'a'.repeat(36))).toBe(
-        false,
-      ); // Too long
-    });
-  });
-
   describe('categorizeVideos', () => {
     it('returns empty result when videos array is empty', async () => {
-      const result = await googleProvider.categorizeVideos([], validApiKey);
+      const result = await googleProvider.categorizeVideos([], invocation);
       expect(result).toEqual({
         categories: [],
         failedVideoIds: [],
@@ -90,7 +73,7 @@ describe('GoogleProvider', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('successfully categorizes videos', async () => {
+    it('successfully categorizes videos using resolved model and x-goog-api-key header', async () => {
       const mockGeminiResponse = {
         candidates: [
           {
@@ -128,7 +111,7 @@ describe('GoogleProvider', () => {
 
       const result = await googleProvider.categorizeVideos(
         mockVideos,
-        validApiKey,
+        invocation,
       );
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -137,10 +120,13 @@ describe('GoogleProvider', () => {
       const options = fetchCallArgs[1];
 
       expect(url).toBe(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${validApiKey}`,
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
       );
       expect(options.method).toBe('POST');
-      expect(options.headers).toEqual({ 'Content-Type': 'application/json' });
+      expect(options.headers).toEqual({
+        'Content-Type': 'application/json',
+        'x-goog-api-key': validApiKey,
+      });
 
       const body = JSON.parse(options.body);
       expect(body.systemInstruction).toBeDefined();
@@ -190,7 +176,7 @@ describe('GoogleProvider', () => {
       const customConfig = { temperature: 0.8, maxTokens: 1000 };
       await googleProvider.categorizeVideos(
         mockVideos,
-        validApiKey,
+        invocation,
         customConfig,
       );
 
@@ -202,16 +188,16 @@ describe('GoogleProvider', () => {
       expect(body.generationConfig.maxOutputTokens).toBe(1000);
     });
 
-    it('throws error when API response is not ok', async () => {
+    it('throws LLMProviderError when API response is not ok', async () => {
       fetchMock.mockResolvedValueOnce({
         ok: false,
-        status: 400,
+        status: 401,
         json: async () => ({ error: { message: 'Invalid API Key' } }),
       });
 
       await expect(
-        googleProvider.categorizeVideos(mockVideos, validApiKey),
-      ).rejects.toThrow('Google categorization failed: Invalid API Key');
+        googleProvider.categorizeVideos(mockVideos, invocation),
+      ).rejects.toThrow(LLMProviderError);
     });
 
     it('throws default error when API response is not ok and parsing error JSON fails', async () => {
@@ -222,7 +208,7 @@ describe('GoogleProvider', () => {
       });
 
       await expect(
-        googleProvider.categorizeVideos(mockVideos, validApiKey),
+        googleProvider.categorizeVideos(mockVideos, invocation),
       ).rejects.toThrow('Google categorization failed: Google API error: 500');
     });
 
@@ -233,7 +219,7 @@ describe('GoogleProvider', () => {
       });
 
       await expect(
-        googleProvider.categorizeVideos(mockVideos, validApiKey),
+        googleProvider.categorizeVideos(mockVideos, invocation),
       ).rejects.toThrow(
         'Google categorization failed: Google returned empty response',
       );
@@ -248,7 +234,7 @@ describe('GoogleProvider', () => {
       });
 
       await expect(
-        googleProvider.categorizeVideos(mockVideos, validApiKey),
+        googleProvider.categorizeVideos(mockVideos, invocation),
       ).rejects.toThrow(
         'Google categorization failed: Google returned empty content',
       );
@@ -271,7 +257,7 @@ describe('GoogleProvider', () => {
       });
 
       await expect(
-        googleProvider.categorizeVideos(mockVideos, validApiKey),
+        googleProvider.categorizeVideos(mockVideos, invocation),
       ).rejects.toThrow(LLMResponseParseError);
     });
   });

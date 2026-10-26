@@ -7,12 +7,20 @@ import type {
   LLMCategorizationConfig,
   CategorizationResult,
 } from './types';
-import { MAX_CATEGORIES_PER_BATCH } from './types';
+import {
+  MAX_CATEGORIES_PER_BATCH,
+  TierUnavailableError,
+  LLMProviderError,
+} from './types';
 import {
   openaiProvider,
   googleProvider,
   anthropicProvider,
 } from './providers';
+import { resolveTier, type TierId } from './tiers';
+
+export { TierUnavailableError, LLMProviderError } from './types';
+export type { TierId } from './tiers';
 
 /**
  * Registry of all available LLM providers
@@ -39,31 +47,22 @@ export function getAllProviders(): LLMProvider[] {
 }
 
 /**
- * Detects the appropriate provider for an API key
- * Returns null if no provider matches the key format
- */
-export function detectProviderForApiKey(apiKey: string): LLMProvider | null {
-  for (const provider of providerRegistry) {
-    if (provider.supportsApiKey(apiKey)) {
-      return provider;
-    }
-  }
-  return null;
-}
-
-/**
  * Options for the categorization service
  */
 export interface CategorizeVideosOptions {
-  /** API key for the LLM provider */
-  apiKey: string;
-  /** Optional provider ID (auto-detected from API key if not provided) */
-  providerId?: string;
+  /** Categorization quality/speed tier to execute */
+  tier: TierId;
   /** Optional configuration overrides */
   config?: LLMCategorizationConfig;
   /** Existing playlists for matching category names */
   existingPlaylists?: Playlist[];
 }
+
+export type CategorizeVideosWithTierResult = CategorizationResult & {
+  tier: TierId;
+  model: string;
+  provider: string;
+};
 
 /**
  * Main categorization service function
@@ -73,37 +72,20 @@ export interface CategorizeVideosOptions {
  * Requirements: 5.7 - Limit suggestions to maximum of 10 categories per batch
  *
  * @param videos - Array of video metadata to categorize
- * @param options - Categorization options including API key
- * @returns Categorization result with categories and any failures
+ * @param options - Categorization options including tier
+ * @returns Categorization result with categories, tier, model, provider, and any failures
  */
 export async function categorizeVideos(
   videos: VideoMetadata[],
   options: CategorizeVideosOptions,
-): Promise<CategorizationResult> {
-  const { apiKey, providerId, config, existingPlaylists } = options;
+): Promise<CategorizeVideosWithTierResult> {
+  const { tier, config, existingPlaylists } = options;
 
-  // Get provider
-  let provider: LLMProvider | null = null;
-
-  if (providerId) {
-    provider = getProviderById(providerId);
-    if (!provider) {
-      throw new Error(`Unknown provider: ${providerId}`);
-    }
-  } else {
-    provider = detectProviderForApiKey(apiKey);
-    if (!provider) {
-      throw new Error(
-        'Could not detect LLM provider from API key. ' +
-          'Supported formats: OpenAI (sk-...), Google (AIza...), Anthropic (sk-ant-...)',
-      );
-    }
-  }
-
-  // Validate API key format
-  if (!provider.supportsApiKey(apiKey)) {
-    throw new Error(
-      `API key format does not match ${provider.providerName} expected format`,
+  // Resolve tier to concrete model, strategy, and credential
+  const resolved = resolveTier(tier);
+  if (!resolved) {
+    throw new TierUnavailableError(
+      `Categorization tier "${tier}" is not available in the current deployment.`,
     );
   }
 
@@ -113,6 +95,9 @@ export async function categorizeVideos(
       categories: [],
       failedVideoIds: [],
       failedVideos: [],
+      tier,
+      model: resolved.model,
+      provider: resolved.providerId,
     };
   }
 
@@ -125,8 +110,15 @@ export async function categorizeVideos(
     ),
   };
 
-  // Call provider
-  const result = await provider.categorizeVideos(videos, apiKey, mergedConfig);
+  // Call provider with resolved credential and vendor API model ID
+  const result = await resolved.provider.categorizeVideos(
+    videos,
+    {
+      apiKey: resolved.credential,
+      model: resolved.apiModelId,
+    },
+    mergedConfig,
+  );
 
   // Post-process: match categories to existing playlists
   if (existingPlaylists && existingPlaylists.length > 0) {
@@ -141,7 +133,12 @@ export async function categorizeVideos(
     result.categories = result.categories.slice(0, MAX_CATEGORIES_PER_BATCH);
   }
 
-  return result;
+  return {
+    ...result,
+    tier,
+    model: resolved.model,
+    provider: resolved.providerId,
+  };
 }
 
 /**
@@ -251,4 +248,5 @@ export type {
   LLMCategorizationConfig,
   CategorizationResult,
   RawCategory,
+  LLMInvocation,
 } from './types';

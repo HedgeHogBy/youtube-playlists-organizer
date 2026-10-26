@@ -17,7 +17,7 @@ import type {
   BatchAnalysisResult,
 } from './analysis-failure-handler';
 import type { VideoMetadata, FailedVideo } from '../types';
-import type { CategorizationResult, LLMProvider } from '../types';
+import type { CategorizationResult, LLMProvider } from './types';
 
 // Test fixtures
 const sampleVideo: VideoMetadata = {
@@ -426,18 +426,19 @@ describe('Analysis Failure Handler', () => {
   });
 
   describe('analyzeVideosWithFailureHandling', () => {
+    const testInvocation = { apiKey: 'test-key', model: 'test-model' };
+
     it('should return empty result for empty videos array', async () => {
       const mockProvider: LLMProvider = {
         providerId: 'mock',
         providerName: 'Mock',
-        supportsApiKey: () => true,
         categorizeVideos: jest.fn(),
       };
 
       const result = await analyzeVideosWithFailureHandling(
         [],
         mockProvider,
-        'test-key',
+        testInvocation,
       );
 
       expect(result.categories).toHaveLength(0);
@@ -471,14 +472,13 @@ describe('Analysis Failure Handler', () => {
       const mockProvider: LLMProvider = {
         providerId: 'mock',
         providerName: 'Mock',
-        supportsApiKey: () => true,
         categorizeVideos: jest.fn().mockResolvedValue(mockResult),
       };
 
       const result = await analyzeVideosWithFailureHandling(
         sampleVideos,
         mockProvider,
-        'test-key',
+        testInvocation,
       );
 
       expect(result.categories).toHaveLength(1);
@@ -494,14 +494,13 @@ describe('Analysis Failure Handler', () => {
       const mockProvider: LLMProvider = {
         providerId: 'mock',
         providerName: 'Mock',
-        supportsApiKey: () => true,
         categorizeVideos: jest.fn().mockRejectedValue(new Error('API timeout')),
       };
 
       const result = await analyzeVideosWithFailureHandling(
         sampleVideos,
         mockProvider,
-        'test-key',
+        testInvocation,
         { maxRetries: 0, continueOnFailure: true },
       );
 
@@ -519,7 +518,6 @@ describe('Analysis Failure Handler', () => {
       const mockProvider: LLMProvider = {
         providerId: 'mock',
         providerName: 'Mock',
-        supportsApiKey: () => true,
         categorizeVideos: jest.fn().mockRejectedValue(new Error('API error')),
       };
 
@@ -527,7 +525,7 @@ describe('Analysis Failure Handler', () => {
         analyzeVideosWithFailureHandling(
           sampleVideos,
           mockProvider,
-          'test-key',
+          testInvocation,
           { maxRetries: 0, continueOnFailure: false },
         ),
       ).rejects.toThrow('API error');
@@ -554,14 +552,13 @@ describe('Analysis Failure Handler', () => {
       const mockProvider: LLMProvider = {
         providerId: 'mock',
         providerName: 'Mock',
-        supportsApiKey: () => true,
         categorizeVideos: mockCategorize,
       };
 
       const result = await analyzeVideosWithFailureHandling(
         sampleVideos,
         mockProvider,
-        'test-key',
+        testInvocation,
         { maxRetries: 2, retryDelayMs: 10 },
       );
 

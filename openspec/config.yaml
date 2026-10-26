@@ -12,14 +12,14 @@ context: |
     - `back-end/`: NestJS REST API, TypeScript, Prisma ORM, MySQL 8.0 (Docker Compose), Passport.js.
   - External APIs:
     - YouTube Data API v3 for OAuth and playlist/video operations.
-    - Multi-provider LLMs (BYOK model: OpenAI gpt-4o-mini, Google gemini-1.5-flash, Anthropic claude-3-haiku, Groq llama-3.1-8b).
+    - Multi-provider LLMs via server-managed categorization tiers (`fast`: Gemini 3.8 Flash, Claude Haiku 5.5, GPT-6 Luna; `quality`: Claude Sonnet 5.5, GPT-6.1 Sol, Gemini 4 Argon).
 
   Conventions & Design Principles:
   - Strict TypeScript across frontend and backend with path aliases (`@/*`).
   - Decoupled client-server architecture: frontend communicates with backend via REST endpoints with standard AppError formats.
   - Design DNA: Clean blue/violet theme (`#3B82F6` primary, `#8B5CF6` AI accent) distinctly avoiding YouTube red as primary brand color.
   - Accessibility: WCAG AA compliant contrast (4.5:1), keyboard navigable, semantic HTML, ARIA attributes.
-  - Data Safety: Playlist snapshots created before destructive/modifying operations; resumable execution state.
+  - Data Safety: Playlist snapshots created before destructive/modifying operations; sorting preview sessions persisted on the client for interrupted-session resumption and double-charge protection; resumable execution state.
 
 rules:
   proposal:

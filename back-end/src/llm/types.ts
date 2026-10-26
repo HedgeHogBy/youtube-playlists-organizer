@@ -39,6 +39,52 @@ export interface CategorizationResult {
 }
 
 /**
+ * Per-call invocation details supplied by the tier resolver.
+ * Providers never read credentials from the environment themselves.
+ */
+export interface LLMInvocation {
+  /** Server-managed credential for the provider (never serialized) */
+  apiKey: string;
+  /** Vendor API model identifier resolved from the tier catalog */
+  model: string;
+}
+
+/**
+ * Error raised by providers when the vendor call fails.
+ * `kind` lets the API layer map failures to user-safe error codes.
+ */
+export type LLMProviderErrorKind = 'auth' | 'rate_limit' | 'unavailable' | 'unknown';
+
+export class LLMProviderError extends Error {
+  constructor(
+    message: string,
+    public readonly kind: LLMProviderErrorKind,
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'LLMProviderError';
+  }
+}
+
+/**
+ * Error thrown when a requested categorization tier has no configured provider credentials.
+ */
+export class TierUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TierUnavailableError';
+  }
+}
+
+/** Maps an HTTP status from a vendor to an error kind */
+export function providerErrorKindFromStatus(status: number): LLMProviderErrorKind {
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 429) return 'rate_limit';
+  if (status >= 500) return 'unavailable';
+  return 'unknown';
+}
+
+/**
  * LLM Provider interface - Strategy pattern
  * All LLM providers must implement this interface
  */
@@ -52,22 +98,15 @@ export interface LLMProvider {
   /**
    * Categorize videos using the LLM
    * @param videos - Array of video metadata to categorize
-   * @param apiKey - API key for the provider
+   * @param invocation - Credential and vendor model id resolved from the tier
    * @param config - Optional configuration
    * @returns Categorization result with categories and any failures
    */
   categorizeVideos(
     videos: VideoMetadata[],
-    apiKey: string,
+    invocation: LLMInvocation,
     config?: LLMCategorizationConfig,
   ): Promise<CategorizationResult>;
-
-  /**
-   * Check if this provider supports the given API key format
-   * @param apiKey - API key to check
-   * @returns true if the key format matches this provider
-   */
-  supportsApiKey(apiKey: string): boolean;
 }
 
 /**

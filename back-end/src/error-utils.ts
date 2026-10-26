@@ -199,8 +199,11 @@ export function getStatusCodeForError(error: AppError): number {
       return 401;
     case 'YOUTUBE_QUOTA':
     case 'YOUTUBE_RATE_LIMIT':
+    case 'LLM_RATE_LIMIT':
       return 429;
     case 'NETWORK_ERROR':
+    case 'TIER_UNAVAILABLE':
+    case 'LLM_UNAVAILABLE':
       return 503;
     case 'NOT_FOUND':
     case 'RESOURCE_NOT_FOUND':

@@ -6,8 +6,13 @@ import type {
   LLMProvider,
   LLMCategorizationConfig,
   CategorizationResult,
+  LLMInvocation,
 } from '../types';
-import { DEFAULT_LLM_CONFIG } from '../types';
+import {
+  DEFAULT_LLM_CONFIG,
+  LLMProviderError,
+  providerErrorKindFromStatus,
+} from '../types';
 import { buildCategorizationMessages } from '../prompt';
 import { parseLLMResponse, LLMResponseParseError } from '../response-parser';
 
@@ -34,16 +39,11 @@ export class AnthropicProvider implements LLMProvider {
   readonly providerName = 'Anthropic';
 
   private readonly baseUrl = 'https://api.anthropic.com/v1';
-  private readonly defaultModel = 'claude-3-5-haiku-20241022';
   private readonly apiVersion = '2023-06-01';
-
-  supportsApiKey(apiKey: string): boolean {
-    return /^sk-ant-[a-zA-Z0-9-]{32,}$/.test(apiKey.trim());
-  }
 
   async categorizeVideos(
     videos: VideoMetadata[],
-    apiKey: string,
+    invocation: LLMInvocation,
     config?: LLMCategorizationConfig,
   ): Promise<CategorizationResult> {
     if (videos.length === 0) {
@@ -54,6 +54,7 @@ export class AnthropicProvider implements LLMProvider {
       };
     }
 
+    const { apiKey, model } = invocation;
     const mergedConfig = { ...DEFAULT_LLM_CONFIG, ...config };
     const messages = buildCategorizationMessages(videos);
 
@@ -73,7 +74,7 @@ export class AnthropicProvider implements LLMProvider {
           'anthropic-version': this.apiVersion,
         },
         body: JSON.stringify({
-          model: this.defaultModel,
+          model,
           system: systemMessage,
           messages: userMessages,
           temperature: mergedConfig.temperature,
@@ -86,7 +87,11 @@ export class AnthropicProvider implements LLMProvider {
         const errorMessage =
           (errorBody as { error?: { message?: string } })?.error?.message ||
           `Anthropic API error: ${response.status}`;
-        throw new Error(errorMessage);
+        throw new LLMProviderError(
+          errorMessage,
+          providerErrorKindFromStatus(response.status),
+          response.status,
+        );
       }
 
       const data = (await response.json()) as AnthropicResponse;
@@ -104,6 +109,13 @@ export class AnthropicProvider implements LLMProvider {
     } catch (error) {
       if (error instanceof LLMResponseParseError) {
         throw error;
+      }
+      if (error instanceof LLMProviderError) {
+        throw new LLMProviderError(
+          `Anthropic categorization failed: ${error.message}`,
+          error.kind,
+          error.status,
+        );
       }
       throw new Error(
         `Anthropic categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`,

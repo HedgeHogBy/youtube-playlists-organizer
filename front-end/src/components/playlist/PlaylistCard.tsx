@@ -14,6 +14,8 @@ export interface PlaylistCardProps {
   playlist: Playlist;
   /** Whether this playlist is currently selected */
   isSelected?: boolean;
+  /** Whether an unexecuted preview session exists for this playlist */
+  isReviewReady?: boolean;
   /** Callback when the playlist is clicked */
   onSelect?: (playlist: Playlist) => void;
   /** Additional CSS classes */
@@ -58,6 +60,7 @@ function formatLastUpdated(dateString: string): string {
 export function PlaylistCard({
   playlist,
   isSelected = false,
+  isReviewReady = false,
   onSelect,
   className,
 }: PlaylistCardProps) {
@@ -128,6 +131,18 @@ export function PlaylistCard({
           >
             <ClockIcon className="mr-1 h-3 w-3" />
             Watch Later
+          </Badge>
+        ) : null}
+
+        {/* Review Ready badge (Requirement 4.3) */}
+        {isReviewReady ? (
+          <Badge
+            variant="default"
+            data-testid="review-ready-badge"
+            className={`absolute left-2 ${playlist.isWatchLater ? 'top-9' : 'top-2'} bg-blue-600 text-white hover:bg-blue-600 shadow-sm`}
+          >
+            <SparklesIcon className="mr-1 h-3 w-3" />
+            Review Ready
           </Badge>
         ) : null}
 
@@ -208,6 +223,23 @@ function CheckIcon({ className }: { className?: string }) {
       className={className}
     >
       <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+function SparklesIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
     </svg>
   );
 }

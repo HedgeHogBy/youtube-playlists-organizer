@@ -31,7 +31,9 @@ interface AppState {
   videosProgress: { current: number; total: number };
 
   // Analysis
-  apiKey: string;
+  selectedTier: TierId;
+  tierEstimates: TierEstimatesResponse | null;
+  activePreviewSession: PreviewSession | null;
   tokenEstimate: TokenEstimate | null;
   categories: CategorySuggestion[];
   analysisProgress: { current: number; total: number };
@@ -76,7 +78,12 @@ interface AppState {
 #### Analysis Actions
 | Action | Purpose |
 |--------|---------|
-| `setApiKey(apiKey)` | Set LLM API key |
+| `setSelectedTier(tier)` | Set selected LLM categorization tier (`fast` or `quality`) |
+| `setTierEstimates(estimates)` | Set per-tier token & cost estimates |
+| `setActivePreviewSession(session)` | Set currently active sorting preview session |
+| `loadPreviewSession(session)` | Load and hydrate a persisted sorting preview session |
+| `resumePreviewSession(session)` | Alias to resume a persisted sorting preview session |
+| `clearActivePreviewSession()` | Clear active preview session |
 | `setTokenEstimate(estimate)` | Set token/cost estimate |
 | `setCategories(categories)` | Set AI-suggested categories |
 | `updateCategory(id, updates)` | Update a single category |
@@ -126,6 +133,9 @@ useSelectedPlaylistId()      // Get selected playlist ID
 useVideos()                  // Get all videos
 useCategories()              // Get all categories
 useExecutionStatus()         // Get execution status
+useSelectedTier()            // Get selected LLM tier
+useTierEstimates()           // Get tier estimates
+useActivePreviewSession()    // Get active sorting preview session
 useCurrentSnapshot()         // Get current snapshot
 
 // Derived selectors

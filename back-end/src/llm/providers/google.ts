@@ -6,8 +6,13 @@ import type {
   LLMProvider,
   LLMCategorizationConfig,
   CategorizationResult,
+  LLMInvocation,
 } from '../types';
-import { DEFAULT_LLM_CONFIG } from '../types';
+import {
+  DEFAULT_LLM_CONFIG,
+  LLMProviderError,
+  providerErrorKindFromStatus,
+} from '../types';
 import {
   CATEGORIZATION_SYSTEM_PROMPT,
   buildCategorizationPrompt,
@@ -41,15 +46,10 @@ export class GoogleProvider implements LLMProvider {
   readonly providerName = 'Google';
 
   private readonly baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
-  private readonly defaultModel = 'gemini-2.5-flash';
-
-  supportsApiKey(apiKey: string): boolean {
-    return /^AIza[a-zA-Z0-9_-]{35}$/.test(apiKey.trim());
-  }
 
   async categorizeVideos(
     videos: VideoMetadata[],
-    apiKey: string,
+    invocation: LLMInvocation,
     config?: LLMCategorizationConfig,
   ): Promise<CategorizationResult> {
     if (videos.length === 0) {
@@ -60,16 +60,19 @@ export class GoogleProvider implements LLMProvider {
       };
     }
 
+    const { apiKey, model } = invocation;
     const mergedConfig = { ...DEFAULT_LLM_CONFIG, ...config };
     const userPrompt = buildCategorizationPrompt(videos);
 
     try {
       const response = await fetch(
-        `${this.baseUrl}/models/${this.defaultModel}:generateContent?key=${apiKey.trim()}`,
+        `${this.baseUrl}/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            // Header (not query string) so the credential never appears in URLs/logs
+            'x-goog-api-key': apiKey.trim(),
           },
           body: JSON.stringify({
             systemInstruction: {
@@ -94,7 +97,11 @@ export class GoogleProvider implements LLMProvider {
         const errorMessage =
           (errorBody as { error?: { message?: string } })?.error?.message ||
           `Google API error: ${response.status}`;
-        throw new Error(errorMessage);
+        throw new LLMProviderError(
+          errorMessage,
+          providerErrorKindFromStatus(response.status),
+          response.status,
+        );
       }
 
       const data = (await response.json()) as GeminiResponse;
@@ -112,6 +119,13 @@ export class GoogleProvider implements LLMProvider {
     } catch (error) {
       if (error instanceof LLMResponseParseError) {
         throw error;
+      }
+      if (error instanceof LLMProviderError) {
+        throw new LLMProviderError(
+          `Google categorization failed: ${error.message}`,
+          error.kind,
+          error.status,
+        );
       }
       throw new Error(
         `Google categorization failed: ${error instanceof Error ? error.message : 'Unknown error'}`,

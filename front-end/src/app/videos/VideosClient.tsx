@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { extractVideoMetadataSimple } from '@/lib/youtube';
 import { estimateTokens } from '@/lib/tokens';
 import { createPlaylistSnapshot } from '@/lib/backup';
-import type { Video } from '@/lib/types';
+import type { TierEstimate, TierEstimatesResponse, Video } from '@/lib/types';
 
 /**
  * VideosClient component
@@ -22,7 +22,7 @@ import type { Video } from '@/lib/types';
  * Handles:
  * - Fetching videos from selected playlist
  * - Displaying progress during video retrieval
- * - Showing cost estimate after metadata extraction
+ * - Showing per-tier cost estimates after metadata extraction
  * - Creating and offering snapshot download
  * - Handling empty playlist state
  */
@@ -36,14 +36,25 @@ export function VideosClient() {
   const playlists = useAppStore((state) => state.playlists);
   const videos = useAppStore((state) => state.videos);
   const videosProgress = useAppStore((state) => state.videosProgress);
+  const tierEstimates = useAppStore((state) => state.tierEstimates);
+  const selectedTier = useAppStore((state) => state.selectedTier);
   const tokenEstimate = useAppStore((state) => state.tokenEstimate);
   const currentSnapshot = useAppStore((state) => state.currentSnapshot);
 
   // Get actions from store
   const setVideos = useAppStore((state) => state.setVideos);
   const setVideosProgress = useAppStore((state) => state.setVideosProgress);
+  const setTierEstimates = useAppStore((state) => state.setTierEstimates);
   const setTokenEstimate = useAppStore((state) => state.setTokenEstimate);
   const setSnapshot = useAppStore((state) => state.setSnapshot);
+
+  const tierItems: TierEstimate[] = React.useMemo(() => {
+    if (!tierEstimates) return [];
+    if (Array.isArray(tierEstimates)) {
+      return tierEstimates as unknown as TierEstimate[];
+    }
+    return tierEstimates.tiers ?? [];
+  }, [tierEstimates]);
 
   // Get selected playlist
   const selectedPlaylist = React.useMemo(
@@ -60,7 +71,6 @@ export function VideosClient() {
 
   // Fetch videos when component mounts
   React.useEffect(() => {
-    // Only fetch if we have a playlist selected and no videos loaded yet
     if (selectedPlaylistId && videos.length === 0 && !isLoading) {
       fetchVideos();
     }
@@ -69,7 +79,7 @@ export function VideosClient() {
 
   // Calculate cost estimate when videos are loaded
   React.useEffect(() => {
-    if (videos.length > 0 && !tokenEstimate) {
+    if (videos.length > 0 && tierItems.length === 0 && !tokenEstimate) {
       calculateCostEstimate();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,17 +137,39 @@ export function VideosClient() {
   };
 
   /**
-   * Calculates cost estimate for analyzing videos
+   * Calculates cost estimate across tiers by calling /api/analyze/estimate
    * Requirements: 4.1 - Display cost estimate after metadata extraction
    */
-  const calculateCostEstimate = () => {
+  const calculateCostEstimate = async () => {
     try {
-      // Extract metadata from videos
       const videoMetadata = extractVideoMetadataSimple(videos);
 
-      // Estimate tokens and cost
-      const estimate = estimateTokens(videoMetadata);
-      setTokenEstimate(estimate);
+      // Set client fallback immediately so tokenEstimate is always populated
+      const fallbackEstimate = estimateTokens(videoMetadata);
+      setTokenEstimate(fallbackEstimate);
+
+      const response = await fetch('/api/analyze/estimate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ videos: videoMetadata }),
+      });
+
+      if (!response.ok) {
+        return;
+      }
+
+      const data = (await response.json()) as TierEstimatesResponse;
+      if (data && Array.isArray(data.tiers)) {
+        setTierEstimates(data);
+        const resolvedEstimate =
+          data.tiers.find((t) => t.tier === selectedTier)?.estimate ||
+          data.tiers.find((t) => t.tier === data.defaultTier)?.estimate;
+        if (resolvedEstimate) {
+          setTokenEstimate(resolvedEstimate);
+        }
+      }
     } catch (err) {
       console.error('Failed to calculate cost estimate:', err);
     }
@@ -239,7 +271,6 @@ export function VideosClient() {
   }
 
   // Show empty state
-  // Requirements: 2.8 - Handle empty playlist state
   if (videos.length === 0 && !isLoading) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -289,7 +320,61 @@ export function VideosClient() {
       </div>
 
       {/* Cost Estimate Card */}
-      {!!tokenEstimate && (
+      {tierItems.length > 0 ? (
+        <Card className="mb-6 border-amber-200 bg-amber-50">
+          <CardHeader>
+            <CardTitle className="text-amber-900 flex items-center gap-2">
+              <SparklesIcon className="h-5 w-5" />
+              Categorization Cost Estimate
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {tierItems.map((item) => (
+                  <div
+                    key={item.tier}
+                    className="p-3.5 rounded-lg bg-white/90 border border-amber-200/80 flex flex-col justify-between"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-semibold text-amber-950 text-sm">
+                        {item.label} Tier
+                      </span>
+                      {!item.available && (
+                        <span className="text-xs bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded font-medium">
+                          Unavailable
+                        </span>
+                      )}
+                    </div>
+                    {item.estimate ? (
+                      <div className="mt-1">
+                        <span className="text-xl font-bold text-amber-900">
+                          ${item.estimate.estimatedCostUsd.toFixed(4)}
+                        </span>
+                        <span className="text-xs text-amber-700 ml-1.5">
+                          (~{item.estimate.totalTokens.toLocaleString()} tokens)
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-amber-600 mt-1">
+                        No credentials configured
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="text-sm text-amber-800">
+                <p className="text-xs text-amber-800 bg-amber-100/70 p-2.5 rounded border border-amber-200">
+                  <strong>Billing note:</strong> LLM charges are incurred
+                  exclusively during preview generation (the analysis phase).
+                  Subsequent execution on YouTube consumes your YouTube API
+                  quota and incurs <strong>zero LLM fees</strong>.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : !!tokenEstimate ? (
         <Card className="mb-6 border-amber-200 bg-amber-50">
           <CardHeader>
             <CardTitle className="text-amber-900 flex items-center gap-2">
@@ -310,14 +395,17 @@ export function VideosClient() {
                   {tokenEstimate.totalTokens.toLocaleString()} tokens (~
                   {tokenEstimate.avgTokensPerVideo} per video)
                 </p>
-                <p className="mt-1 text-amber-700">
-                  You&apos;ll need to provide your own API key in the next step.
+                <p className="mt-2 text-xs text-amber-800 bg-amber-100/70 p-2 rounded border border-amber-200">
+                  <strong>Billing note:</strong> LLM charges are incurred
+                  exclusively during preview generation (the analysis phase).
+                  Subsequent execution on YouTube consumes your YouTube API
+                  quota and incurs <strong>zero LLM fees</strong>.
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
       {/* Backup Section */}
       {!!currentSnapshot && (
@@ -336,11 +424,9 @@ export function VideosClient() {
             <SnapshotDownload
               snapshot={currentSnapshot}
               variant="default"
-              onDownloadComplete={() => {
-                // Could show a success toast here
-              }}
-              onDownloadError={(error) => {
-                console.error('Download error:', error);
+              onDownloadComplete={() => {}}
+              onDownloadError={(err) => {
+                console.error('Download error:', err);
               }}
             />
           </CardContent>
@@ -348,7 +434,6 @@ export function VideosClient() {
       )}
 
       {/* Video Preview Grid */}
-      {/* Requirements: 2.7 - Display video preview grid */}
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>Videos</CardTitle>

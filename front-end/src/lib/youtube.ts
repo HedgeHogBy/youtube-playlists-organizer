@@ -1,6 +1,9 @@
 import type { Video, VideoMetadata } from './types';
 
-export function extractVideoMetadataSimple(videos: Video[]): VideoMetadata[] {
+export function extractVideoMetadataSimple(
+  videos: Video[],
+  _options?: { logMissingFields?: boolean },
+): VideoMetadata[] {
   return videos.map((video) => ({
     videoId: video.id || '',
     title: video.title || '',

@@ -10,8 +10,18 @@ import { Button } from '@/components/ui/Button';
 import { CategoryList } from '@/components/category/CategoryList';
 import { CategoryEditor } from '@/components/category/CategoryEditor';
 import { VideoAssignment } from '@/components/category/VideoAssignment';
-import { Sparkles, ArrowRight, ArrowLeft } from 'lucide-react';
+import {
+  Sparkles,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2,
+  AlertTriangle,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  updatePreviewSessionCategories,
+  hasPreviewContentDrifted,
+} from '@/lib/preview-session';
 
 /**
  * ReviewClient provides the interface for reviewing and editing AI-generated categories.
@@ -22,16 +32,23 @@ import { cn } from '@/lib/utils';
  * - 6.3: Enable video reassignment via drag-and-drop
  * - 6.4: Allow removing videos from categorization
  * - 6.5: Provide "Execute Categorization" button
+ * - Sorting Preview Persistence: Auto-sync category edits to stored preview session
  */
 export function ReviewClient() {
   const router = useRouter();
   const [activeTab, setActiveTab] = React.useState<
     'overview' | 'edit' | 'assign'
   >('overview');
+  const [driftDismissed, setDriftDismissed] = React.useState(false);
 
   // Get state from store
   const categories = useAppStore((state) => state.categories);
   const videos = useAppStore((state) => state.videos);
+  const selectedPlaylistId = useAppStore((state) => state.selectedPlaylistId);
+  const currentSnapshot = useAppStore((state) => state.currentSnapshot);
+  const activePreviewSession = useAppStore(
+    (state) => state.activePreviewSession,
+  );
   const selectedPlaylist = useAppStore((state) =>
     state.playlists.find((p) => p.id === state.selectedPlaylistId),
   );
@@ -44,6 +61,9 @@ export function ReviewClient() {
   const removeVideoFromCategory = useAppStore(
     (state) => state.removeVideoFromCategory,
   );
+  const setActivePreviewSession = useAppStore(
+    (state) => state.setActivePreviewSession,
+  );
 
   // Redirect if no categories
   React.useEffect(() => {
@@ -51,6 +71,61 @@ export function ReviewClient() {
       router.push('/analyze');
     }
   }, [categories.length, router]);
+
+  // Auto-synchronize category modifications (renames, merges, splits, assignments)
+  React.useEffect(() => {
+    if (!selectedPlaylistId || categories.length === 0) return;
+
+    const timer = setTimeout(() => {
+      updatePreviewSessionCategories(selectedPlaylistId, categories)
+        .then((updatedSession) => {
+          const currentSession = useAppStore.getState().activePreviewSession;
+          if (
+            currentSession &&
+            currentSession.playlistId === selectedPlaylistId
+          ) {
+            setActivePreviewSession(
+              updatedSession ?? {
+                ...currentSession,
+                categories,
+                updatedAt: new Date().toISOString(),
+              },
+            );
+          }
+        })
+        .catch((err) => {
+          console.error(
+            'Failed to auto-save categories to preview session:',
+            err,
+          );
+        });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [categories, selectedPlaylistId, setActivePreviewSession]);
+
+  const isContentDrifted = React.useMemo(() => {
+    if (!activePreviewSession) return false;
+    if (
+      currentSnapshot &&
+      currentSnapshot.playlistId === activePreviewSession.playlistId &&
+      hasPreviewContentDrifted(
+        activePreviewSession,
+        currentSnapshot.contentHash,
+      )
+    ) {
+      return true;
+    }
+    if (
+      selectedPlaylist &&
+      selectedPlaylist.videoCount > 0 &&
+      activePreviewSession.videosCount > 0 &&
+      selectedPlaylist.videoCount !== activePreviewSession.videosCount
+    ) {
+      return true;
+    }
+    return false;
+  }, [activePreviewSession, currentSnapshot, selectedPlaylist]);
 
   // Calculate statistics
   const totalVideos = React.useMemo(() => {
@@ -112,6 +187,57 @@ export function ReviewClient() {
             icon={<AlertIcon className="h-5 w-5 text-amber-500" />}
             warning={uncategorizedVideos > 0}
           />
+        </div>
+
+        {/* Playlist Content Drift Warning (G2) */}
+        {isContentDrifted && !driftDismissed ? (
+          <div
+            className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            data-testid="content-drift-warning"
+          >
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <span className="font-semibold">
+                  Playlist Content Changed:
+                </span>{' '}
+                The videos in this YouTube playlist have changed since this
+                sorting preview was generated. You can continue organizing with
+                the existing preview or run a fresh analysis.
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDriftDismissed(true)}
+                className="border-amber-400 text-amber-900 hover:bg-amber-100"
+              >
+                Continue with Existing Preview
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => router.push('/analyze')}
+                className="bg-amber-600 hover:bg-amber-700 text-white"
+              >
+                Start New Analysis
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Billing Confirmation Indicator (Requirement 3.2) */}
+        <div className="mb-6 flex items-start sm:items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5 sm:mt-0" />
+          <div className="flex-1">
+            <span className="font-semibold">
+              AI Analysis Complete & Billed:
+            </span>{' '}
+            LLM tokens for this categorization preview have already been
+            consumed. Executing playlist creation on YouTube consumes YouTube
+            API quota with{' '}
+            <strong className="font-semibold">zero additional LLM fees</strong>.
+          </div>
         </div>
 
         {/* Tab Navigation */}

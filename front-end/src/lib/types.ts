@@ -139,7 +139,62 @@ export interface AnalysisCache {
   categories: CategorySuggestion[];
   cachedAt: string;
   expiresAt: string;
+  /** LLM tier used to produce this analysis (managed LLM tiers) */
+  tier?: TierId;
+  /** Concrete model used to produce this analysis */
+  model?: string;
 }
+
+// ============================================================================
+// Managed LLM tiers
+// ============================================================================
+
+export type TierId = 'fast' | 'quality';
+
+export interface TierEstimate {
+  tier: TierId;
+  label: string;
+  description: string;
+  available: boolean;
+  provider?: string;
+  model?: string;
+  modelName?: string;
+  estimate?: TokenEstimate;
+}
+
+export interface TierEstimatesResponse {
+  tiers: TierEstimate[];
+  defaultTier: TierId;
+  thresholdUsd: number;
+}
+
+// ============================================================================
+// Preview sessions (persisted in client browser storage / IndexedDB)
+// ============================================================================
+
+export type PreviewSessionStatus =
+  | 'pending_review'
+  | 'in_execution'
+  | 'completed'
+  | 'discarded';
+
+export interface PreviewSession {
+  playlistId: string;
+  playlistTitle: string;
+  contentHash: string;
+  categories: CategorySuggestion[];
+  videos?: Video[];
+  videosCount: number;
+  status: PreviewSessionStatus;
+  tokenEstimate?: TokenEstimate | null;
+  tier?: TierId | null;
+  model?: string | null;
+  llmBilled?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SortingPreviewSession = PreviewSession;
 
 export type ExecutionOperationType =
   | 'create_playlist'
@@ -184,6 +239,9 @@ export const ErrorCodes = {
   YOUTUBE_RATE_LIMIT: 'YOUTUBE_RATE_LIMIT',
   NETWORK_ERROR: 'NETWORK_ERROR',
   LLM_TIMEOUT: 'LLM_TIMEOUT',
+  TIER_UNAVAILABLE: 'TIER_UNAVAILABLE',
+  LLM_UNAVAILABLE: 'LLM_UNAVAILABLE',
+  LLM_RATE_LIMIT: 'LLM_RATE_LIMIT',
   INVALID_API_KEY: 'INVALID_API_KEY',
   INVALID_SNAPSHOT: 'INVALID_SNAPSHOT',
   CACHE_EXPIRED: 'CACHE_EXPIRED',

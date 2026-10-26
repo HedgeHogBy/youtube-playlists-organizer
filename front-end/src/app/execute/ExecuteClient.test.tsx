@@ -272,4 +272,60 @@ describe('ExecuteClient', () => {
     // This test verifies the error display structure exists
     expect(screen.getByText('Execute Categorization')).toBeInTheDocument();
   });
+
+  it('marks preview session in_execution on start and completes it on finish (G6, T4)', async () => {
+    const user = userEvent.setup();
+    const previewSessionModule = await import('@/lib/preview-session');
+    const statusSpy = vi
+      .spyOn(previewSessionModule, 'updatePreviewSessionStatus')
+      .mockResolvedValue(null);
+    const completeSpy = vi
+      .spyOn(previewSessionModule, 'completePreviewSession')
+      .mockResolvedValue(undefined);
+    const clearActiveSpy = vi.fn();
+
+    (useAppStore as any).mockImplementation((selector: any) =>
+      selector({
+        ...mockStoreState,
+        selectedPlaylistId: 'pl-exec-1',
+        clearActivePreviewSession: clearActiveSpy,
+      }),
+    );
+
+    (global.fetch as ReturnType<typeof vi.fn>).mockImplementation(
+      (url: string) => {
+        if (url === '/api/playlists') {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({
+              playlists: [],
+              playlist: { id: 'created-pl-1' },
+            }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            successCount: 2,
+            failureCount: 0,
+            results: [],
+          }),
+        });
+      },
+    );
+
+    render(<ExecuteClient />);
+
+    const startBtn = screen.getByRole('button', { name: /start execution/i });
+    await user.click(startBtn);
+
+    await waitFor(() => {
+      expect(statusSpy).toHaveBeenCalledWith('pl-exec-1', 'in_execution');
+      expect(completeSpy).toHaveBeenCalledWith('pl-exec-1');
+      expect(clearActiveSpy).toHaveBeenCalled();
+    });
+
+    statusSpy.mockRestore();
+    completeSpy.mockRestore();
+  });
 });

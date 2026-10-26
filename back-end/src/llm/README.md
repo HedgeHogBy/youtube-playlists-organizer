@@ -1,6 +1,6 @@
 # LLM Service
 
-AI-powered video categorization using multiple LLM providers.
+AI-powered video categorization using server-managed categorization tiers (`fast` and `quality`) across multiple LLM providers.
 
 ## Structure
 
@@ -8,31 +8,32 @@ AI-powered video categorization using multiple LLM providers.
 llm/
 ├── providers/                      # Provider implementations
 │   ├── index.ts                    # Provider exports
-│   ├── openai.ts                   # OpenAI (gpt-4o-mini)
-│   ├── google.ts                   # Google (gemini-1.5-flash)
-│   ├── anthropic.ts                # Anthropic (claude-3-haiku)
-│   └── groq.ts                     # Groq (llama-3.1-8b)
+│   ├── openai.ts                   # OpenAI (gpt-6-luna, gpt-6.1-sol)
+│   ├── google.ts                   # Google (gemini-3.8-flash, gemini-4-argon)
+│   └── anthropic.ts                # Anthropic (claude-haiku-5-5, claude-sonnet-5-5)
 │
 ├── analysis-failure-handler.ts     # Failure handling & manual review
 ├── index.ts                        # Module exports
+├── llm.controller.ts               # NestJS controller (/api/analyze/* & /api/llm/*)
+├── llm.service.ts                  # NestJS injectable service wrapper
 ├── prompt.ts                       # Prompt construction
 ├── response-parser.ts              # LLM response parsing
+├── server-config.ts                # Server-only credential configuration
 ├── service.ts                      # Main categorization service
+├── tiers.ts                        # Tier catalog & resolver
 └── types.ts                        # LLM-specific types
 ```
 
 ## Overview
 
-The LLM service implements a BYOK (Bring Your Own Key) model where users provide their own API keys. It supports multiple providers with automatic key format detection.
+The LLM service implements a server-managed tiered model (`fast` and `quality` tiers). Server operators configure provider credentials via environment variables (`OPENAI_API_KEY`, `GEMINI_API_KEY` / `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`), and clients select a categorization tier without supplying or handling raw API keys.
 
-## Supported Providers
+## Categorization Tiers & Supported Models (`back-end/src/llm-config.json`)
 
-| Provider | Model | Input Cost | Output Cost | Key Format |
-|----------|-------|------------|-------------|------------|
-| OpenAI | gpt-4o-mini | $0.15/1M | $0.60/1M | `sk-...` or `sk-proj-...` |
-| Google | gemini-1.5-flash | $0.075/1M | $0.30/1M | `AIza...` |
-| Anthropic | claude-3-haiku | $0.25/1M | $1.25/1M | `sk-ant-...` |
-| Groq | llama-3.1-8b | Free | Free | `gsk_...` |
+| Tier | Primary Model | Fallback Candidates | Description |
+|------|---------------|---------------------|-------------|
+| `fast` | `gemini-3.8-flash` (Google) | `claude-haiku-5-5` (Anthropic), `gpt-6-luna` (OpenAI) | Quick, lower-cost categorization using a high-throughput modern model |
+| `quality` | `claude-sonnet-5-5` (Anthropic) | `gpt-6.1-sol` (OpenAI), `gemini-4-argon` (Google) | Slower, richer-context categorization using a balanced flagship model |
 
 ## Main Exports
 
@@ -40,48 +41,31 @@ The LLM service implements a BYOK (Bring Your Own Key) model where users provide
 Main categorization service.
 
 ```typescript
-// Categorize videos with auto-detected provider
+// Categorize videos with server-managed tier
 const result = await categorizeVideos(videos, {
-  apiKey: 'sk-...',
+  tier: 'fast',
   existingPlaylists: userPlaylists,
 });
 
 // Get provider by ID
 const provider = getProviderById('openai');
 
-// Detect provider from API key
-const provider = detectProviderForApiKey('sk-...');
-
 // Match categories to existing playlists
 const matched = matchCategoriesToPlaylists(categories, playlists);
 ```
 
-### `prompt.ts`
-Prompt construction for video categorization.
+### `tiers.ts`
+Tier catalog and resolver.
 
 ```typescript
-// Build categorization messages for chat API
-const messages = buildCategorizationMessages(videos);
+// Resolve tier to first configured candidate (provider, model, apiModelId, credential)
+const resolved = resolveTier('fast');
 
-// Format single video for prompt
-const formatted = formatVideoForPrompt(video);
+// Discover tier availability for the UI (no credentials exposed)
+const availability = getTierAvailability();
 
-// System prompt constant
-CATEGORIZATION_SYSTEM_PROMPT
-```
-
-### `response-parser.ts`
-Parse and validate LLM responses.
-
-```typescript
-// Parse complete LLM response
-const result = parseLLMResponse(response, inputVideos);
-
-// Extract JSON from markdown code blocks
-const json = extractJsonFromResponse(response);
-
-// Parse raw categories
-const categories = parseRawCategories(response);
+// Validate catalog integrity
+const validation = validateTierCatalog();
 ```
 
 ### `analysis-failure-handler.ts`
@@ -92,18 +76,9 @@ Handle failures and mark videos for manual review.
 const result = await analyzeVideosWithFailureHandling(
   videos,
   provider,
-  apiKey,
+  { apiKey: resolved.credential, model: resolved.apiModelId },
   { maxRetries: 2, continueOnFailure: true }
 );
-
-// Create failed video record
-const failed = createFailedVideo(videoId, title, 'timeout');
-
-// Convert failures to manual review items
-const reviewItems = convertToManualReview(failedVideos, videoMap);
-
-// Check if failure is retryable
-const canRetry = isRetryableFailure('rate_limit'); // true
 ```
 
 ## Types
@@ -112,45 +87,30 @@ const canRetry = isRetryableFailure('rate_limit'); // true
 Interface for provider implementations (Strategy pattern).
 
 ```typescript
+interface LLMInvocation {
+  apiKey: string;
+  model: string;
+}
+
 interface LLMProvider {
   providerId: string;
   providerName: string;
-  categorizeVideos(videos, apiKey, config?): Promise<CategorizationResult>;
-  supportsApiKey(apiKey): boolean;
-}
-```
-
-### `CategorizationResult`
-Result of video categorization.
-
-```typescript
-interface CategorizationResult {
-  categories: CategorySuggestion[];
-  failedVideoIds: string[];
-  failedVideos: FailedVideo[];
-  rawResponse?: string;
-}
-```
-
-### `LLMCategorizationConfig`
-Configuration options.
-
-```typescript
-interface LLMCategorizationConfig {
-  maxCategories?: number;  // Default: 10
-  temperature?: number;    // Default: 0.3
-  maxTokens?: number;      // Default: 4096
+  categorizeVideos(
+    videos: VideoMetadata[],
+    invocation: LLMInvocation,
+    config?: LLMCategorizationConfig,
+  ): Promise<CategorizationResult>;
 }
 ```
 
 ## Categorization Flow
 
 ```
-Input Videos
+Input Videos + Tier ('fast' | 'quality')
      │
      ▼
 ┌─────────────────┐
-│ Detect Provider │ ← API Key
+│  Resolve Tier   │ ← Server Env Credentials (GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY)
 └────────┬────────┘
          │
          ▼
@@ -160,7 +120,7 @@ Input Videos
          │
          ▼
 ┌─────────────────┐
-│ Call LLM API    │ ← Provider-specific implementation
+│ Call LLM API    │ ← Provider strategy invoked with { apiKey, model: apiModelId }
 └────────┬────────┘
          │
          ▼
@@ -174,20 +134,5 @@ Input Videos
 └────────┬────────┘
          │
          ▼
-CategorizationResult
+CategorizeVideosWithTierResult
 ```
-
-## Constraints
-
-- Maximum 10 categories per batch (configurable)
-- Each video assigned to exactly one category
-- Failed videos marked for manual review
-- Retryable failures: timeout, rate limit, LLM errors
-- Non-retryable: parse errors, not categorized
-
-## Adding a New Provider
-
-1. Create `providers/newprovider.ts` implementing `LLMProvider`
-2. Export from `providers/index.ts`
-3. Add to `providerRegistry` in `service.ts`
-4. Add key pattern to `api-key-validation.ts`

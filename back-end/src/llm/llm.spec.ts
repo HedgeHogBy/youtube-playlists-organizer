@@ -17,7 +17,6 @@ import {
 import {
   getProviderById,
   getAllProviders,
-  detectProviderForApiKey,
   validateCategorizationResult,
   matchCategoriesToPlaylists,
   findMatchingPlaylist,
@@ -389,47 +388,6 @@ describe('Provider Registry', () => {
 
     it('should return null for unknown provider', () => {
       const provider = getProviderById('unknown');
-
-      expect(provider).toBeNull();
-    });
-  });
-
-  describe('detectProviderForApiKey', () => {
-    it('should detect OpenAI key', () => {
-      const provider = detectProviderForApiKey(
-        'sk-abcdefghijklmnopqrstuvwxyz123456789012345678',
-      );
-
-      expect(provider?.providerId).toBe('openai');
-    });
-
-    it('should detect OpenAI project key', () => {
-      const provider = detectProviderForApiKey(
-        'sk-proj-abcdefghijklmnopqrstuvwxyz1234567890123456',
-      );
-
-      expect(provider?.providerId).toBe('openai');
-    });
-
-    it('should detect Google key', () => {
-      // Google API keys are exactly 39 characters: AIza + 35 chars
-      const provider = detectProviderForApiKey(
-        'AIzaSyAbcdefghijklmnopqrstuvwxyz1234567',
-      );
-
-      expect(provider?.providerId).toBe('google');
-    });
-
-    it('should detect Anthropic key', () => {
-      const provider = detectProviderForApiKey(
-        'sk-ant-abcdefghijklmnopqrstuvwxyz12345678',
-      );
-
-      expect(provider?.providerId).toBe('anthropic');
-    });
-
-    it('should return null for invalid key', () => {
-      const provider = detectProviderForApiKey('invalid-key');
 
       expect(provider).toBeNull();
     });

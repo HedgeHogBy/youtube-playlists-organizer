@@ -246,4 +246,21 @@ describe('PlaylistCard', () => {
       expect(screen.getByText(/updated 3 days ago/i)).toBeInTheDocument();
     });
   });
+
+  describe('Review Ready badge (Requirement 4.3)', () => {
+    it('renders Review Ready badge when isReviewReady is true', () => {
+      const playlist = createMockPlaylist({ title: 'Tech Talks' });
+      render(<PlaylistCard playlist={playlist} isReviewReady={true} />);
+      expect(screen.getByTestId('review-ready-badge')).toBeInTheDocument();
+      expect(screen.getByText('Review Ready')).toBeInTheDocument();
+    });
+
+    it('does not render Review Ready badge by default', () => {
+      const playlist = createMockPlaylist({ title: 'Tech Talks' });
+      render(<PlaylistCard playlist={playlist} />);
+      expect(
+        screen.queryByTestId('review-ready-badge'),
+      ).not.toBeInTheDocument();
+    });
+  });
 });

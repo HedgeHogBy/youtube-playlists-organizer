@@ -1,35 +1,38 @@
 'use client';
 
 // AnalyzeClient component - Client-side logic for analyze page
-// Requirements: 4.2, 4.3, 4.4, 4.5, 5.6, 11.5, 11.9
+// Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 4.5, 5.6, 11.5, 11.9
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/progress/ProgressBar';
 import { CachedAnalysisPrompt } from '@/components/backup/CachedAnalysisPrompt';
-import {
-  validateApiKeyFormatAutoDetect,
-  testApiKeyConnectivityAutoDetect,
-  type LLMProvider,
-} from '@/lib/api-key-validation';
+import { TierSelector } from '@/components/analyze/TierSelector';
 import { extractVideoMetadataSimple } from '@/lib/youtube';
-import type { VideoMetadata, CategorySuggestion } from '@/lib/types';
+import type {
+  VideoMetadata,
+  CategorySuggestion,
+  PreviewSession,
+  TierEstimate,
+  TierEstimatesResponse,
+} from '@/lib/types';
+import { savePreviewSession, getPreviewSession } from '@/lib/preview-session';
 
 /**
  * AnalyzeClient component
  *
  * Handles:
- * - API key input with validation (Requirements 4.2, 4.3)
- * - Connectivity testing (Requirement 4.4)
- * - Cost confirmation when threshold exceeded (Requirement 4.5)
+ * - Managed tier selection (Fast vs High Quality)
+ * - Explicit cost authorization before analysis
+ * - Double-charge prevention with existing preview session detection
+ * - Re-analyzing with confirmation or resuming free of charge
  * - Analysis progress tracking
- * - Error handling (Requirement 5.6)
- * - Cached analysis restoration (Requirements 11.5, 11.9)
+ * - Error handling with tier-switch / retry guidance
+ * - Cached analysis restoration
+ * - Preview session persistence with tier and model metadata
  */
 export function AnalyzeClient() {
   const router = useRouter();
@@ -38,38 +41,46 @@ export function AnalyzeClient() {
   const selectedPlaylistId = useAppStore((state) => state.selectedPlaylistId);
   const playlists = useAppStore((state) => state.playlists);
   const videos = useAppStore((state) => state.videos);
+  const selectedTier = useAppStore((state) => state.selectedTier);
+  const tierEstimates = useAppStore((state) => state.tierEstimates);
   const tokenEstimate = useAppStore((state) => state.tokenEstimate);
   const currentSnapshot = useAppStore((state) => state.currentSnapshot);
-  const apiKey = useAppStore((state) => state.apiKey);
   const analysisProgress = useAppStore((state) => state.analysisProgress);
   const analysisLoading = useAppStore((state) => state.analysisLoading);
 
   // Actions from store
-  const setApiKey = useAppStore((state) => state.setApiKey);
+  const setSelectedTier = useAppStore((state) => state.setSelectedTier);
+  const setTierEstimates = useAppStore((state) => state.setTierEstimates);
   const setCategories = useAppStore((state) => state.setCategories);
   const setAnalysisProgress = useAppStore((state) => state.setAnalysisProgress);
   const setAnalysisLoading = useAppStore((state) => state.setAnalysisLoading);
   const storeCachedAnalysis = useAppStore((state) => state.setCachedAnalysis);
   const getCachedAnalysis = useAppStore((state) => state.getCachedAnalysis);
+  const setActivePreviewSession = useAppStore(
+    (state) => state.setActivePreviewSession,
+  );
+  const loadPreviewSession = useAppStore((state) => state.loadPreviewSession);
+
+  // Normalize tierEstimates whether stored as TierEstimatesResponse or TierEstimate[]
+  const tierItems: TierEstimate[] = React.useMemo(() => {
+    if (!tierEstimates) return [];
+    if (Array.isArray(tierEstimates)) {
+      return tierEstimates as unknown as TierEstimate[];
+    }
+    return tierEstimates.tiers ?? [];
+  }, [tierEstimates]);
 
   // Local state
-  const [localApiKey, setLocalApiKey] = React.useState(apiKey);
-  const [keyValidation, setKeyValidation] = React.useState<{
-    valid: boolean;
-    provider: LLMProvider | null;
-    error?: string;
-  } | null>(null);
-  const [isValidating, setIsValidating] = React.useState(false);
-  const [isTestingConnectivity, setIsTestingConnectivity] =
-    React.useState(false);
-  const [connectivityResult, setConnectivityResult] = React.useState<{
-    valid: boolean;
-    error?: string;
-  } | null>(null);
+  const [costAuthorized, setCostAuthorized] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [costConfirmationRequired, setCostConfirmationRequired] =
     React.useState(false);
   const [costConfirmed, setCostConfirmed] = React.useState(false);
+  const [existingPreviewSession, setExistingPreviewSession] =
+    React.useState<PreviewSession | null>(null);
+  const [showDoubleChargeDialog, setShowDoubleChargeDialog] =
+    React.useState(false);
+  const [reanalyzeConfirmed, setReanalyzeConfirmed] = React.useState(false);
   const [cachedAnalysis, setCachedAnalysis] = React.useState<{
     playlistId: string;
     contentHash: string;
@@ -79,7 +90,7 @@ export function AnalyzeClient() {
   } | null>(null);
 
   // Get selected playlist
-  const _selectedPlaylist = React.useMemo(
+  const selectedPlaylist = React.useMemo(
     () => playlists.find((p) => p.id === selectedPlaylistId) ?? null,
     [playlists, selectedPlaylistId],
   );
@@ -91,18 +102,46 @@ export function AnalyzeClient() {
     }
   }, [selectedPlaylistId, videos, router]);
 
-  // Check for cached analysis on mount
+  // Ensure tier estimates are fetched if missing
+  React.useEffect(() => {
+    if (videos.length > 0 && tierItems.length === 0) {
+      fetchEstimates();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videos]);
+
+  const fetchEstimates = async () => {
+    try {
+      const videoMetadata = extractVideoMetadataSimple(videos, {
+        logMissingFields: false,
+      });
+
+      const res = await fetch('/api/analyze/estimate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videos: videoMetadata }),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as TierEstimatesResponse;
+        if (data && Array.isArray(data.tiers)) {
+          setTierEstimates(data);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch tier estimates in AnalyzeClient:', err);
+    }
+  };
+
+  // Check for cached analysis and persisted preview session on mount
   React.useEffect(() => {
     if (selectedPlaylistId && currentSnapshot) {
       checkCachedAnalysis();
+      checkPreviewSession();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPlaylistId, currentSnapshot]);
 
-  /**
-   * Checks if cached analysis is available for the current playlist
-   * Requirements: 11.5, 11.9
-   */
   const checkCachedAnalysis = () => {
     if (!selectedPlaylistId || !currentSnapshot) return;
 
@@ -114,90 +153,92 @@ export function AnalyzeClient() {
     }
   };
 
-  /**
-   * Handles API key input change
-   */
-  const handleApiKeyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setLocalApiKey(value);
-    setKeyValidation(null);
-    setConnectivityResult(null);
-    setError(null);
-  };
-
-  /**
-   * Validates API key format
-   * Requirements: 4.3
-   */
-  const handleValidateKey = () => {
-    if (!localApiKey || localApiKey.trim().length === 0) {
-      setKeyValidation({
-        valid: false,
-        provider: null,
-        error: 'API key cannot be empty',
-      });
-      return;
-    }
-
-    setIsValidating(true);
-    setError(null);
+  const checkPreviewSession = async () => {
+    if (!selectedPlaylistId || !currentSnapshot) return;
 
     try {
-      const validation = validateApiKeyFormatAutoDetect(localApiKey.trim());
-      setKeyValidation(validation);
-
-      if (validation.valid) {
-        setApiKey(localApiKey.trim());
+      const session = await getPreviewSession(selectedPlaylistId);
+      if (
+        session &&
+        session.status === 'pending_review' &&
+        session.contentHash === currentSnapshot.contentHash
+      ) {
+        setExistingPreviewSession(session);
+      } else {
+        setExistingPreviewSession(null);
       }
     } catch (err) {
-      setKeyValidation({
-        valid: false,
-        provider: null,
-        error: err instanceof Error ? err.message : 'Validation failed',
-      });
-    } finally {
-      setIsValidating(false);
+      console.error('Failed to check existing preview session:', err);
     }
   };
 
-  /**
-   * Tests API key connectivity
-   * Requirements: 4.4
-   */
-  const handleTestConnectivity = async () => {
-    if (!localApiKey || !keyValidation?.valid) {
-      return;
-    }
-
-    setIsTestingConnectivity(true);
-    setError(null);
-
-    try {
-      const result = await testApiKeyConnectivityAutoDetect(localApiKey.trim());
-      setConnectivityResult(result);
-
-      if (!result.valid) {
-        setError(result.error || 'Connectivity test failed');
-      }
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : 'Connectivity test failed';
-      setConnectivityResult({
-        valid: false,
-        error: errorMessage,
+  const handleResumePreviewSession = () => {
+    if (existingPreviewSession) {
+      loadPreviewSession({
+        ...existingPreviewSession,
+        videos:
+          existingPreviewSession.videos &&
+          existingPreviewSession.videos.length > 0
+            ? existingPreviewSession.videos
+            : videos,
       });
-      setError(errorMessage);
-    } finally {
-      setIsTestingConnectivity(false);
+      router.push('/review');
     }
   };
+
+  // Current tier estimate & availability calculation
+  const currentTierEstimate = React.useMemo(() => {
+    return tierItems.find((t) => t.tier === selectedTier) ?? null;
+  }, [tierItems, selectedTier]);
+
+  const currentEstimatedCostUsd =
+    currentTierEstimate?.estimate?.estimatedCostUsd ?? 0;
+  const isSelectedTierAvailable = currentTierEstimate?.available ?? false;
 
   /**
    * Starts the analysis process
    */
-  const handleStartAnalysis = async () => {
-    if (!keyValidation?.valid || !connectivityResult?.valid) {
-      setError('Please validate your API key and test connectivity first');
+  const handleStartAnalysis = async (
+    options:
+      | boolean
+      | {
+          bypassDoubleChargeCheck?: boolean;
+          costConfirmedOverride?: boolean;
+        } = false,
+  ) => {
+    const bypassDoubleChargeCheck =
+      typeof options === 'boolean'
+        ? options
+        : Boolean(options.bypassDoubleChargeCheck);
+    const effectiveCostConfirmed =
+      typeof options === 'object' && options.costConfirmedOverride !== undefined
+        ? options.costConfirmedOverride
+        : costConfirmed;
+
+    if (!selectedTier) {
+      setError('Please select a categorization tier');
+      return;
+    }
+
+    if (tierItems.length > 0 && !isSelectedTierAvailable) {
+      setError(
+        `The '${selectedTier}' tier is currently unavailable in this deployment. Please select another tier.`,
+      );
+      return;
+    }
+
+    if (!costAuthorized) {
+      setError('Please authorize the estimated cost before starting analysis.');
+      return;
+    }
+
+    // Double-charge prevention: Prompt user if valid unexecuted preview session exists
+    if (
+      !bypassDoubleChargeCheck &&
+      !reanalyzeConfirmed &&
+      existingPreviewSession
+    ) {
+      setShowDoubleChargeDialog(true);
       return;
     }
 
@@ -206,10 +247,13 @@ export function AnalyzeClient() {
     setAnalysisProgress(0, videos.length);
 
     try {
-      // Extract metadata
-      const videoMetadata: VideoMetadata[] = extractVideoMetadataSimple(videos);
+      const videoMetadata: VideoMetadata[] = extractVideoMetadataSimple(
+        videos,
+        {
+          logMissingFields: false,
+        },
+      );
 
-      // Call categorize API
       const response = await fetch('/api/analyze/categorize', {
         method: 'POST',
         headers: {
@@ -217,9 +261,9 @@ export function AnalyzeClient() {
         },
         body: JSON.stringify({
           videos: videoMetadata,
-          apiKey: localApiKey.trim(),
+          tier: selectedTier,
           existingPlaylists: playlists,
-          costConfirmed: costConfirmed,
+          costConfirmed: effectiveCostConfirmed,
         }),
       });
 
@@ -234,14 +278,26 @@ export function AnalyzeClient() {
       }
 
       if (!response.ok) {
-        throw new Error(data.message || 'Analysis failed');
+        if (data.error === 'TIER_UNAVAILABLE') {
+          setError(
+            'The selected categorization tier is currently unavailable. Please select another tier.',
+          );
+        } else if (data.error === 'LLM_UNAVAILABLE') {
+          setError(
+            'The AI categorization service is temporarily unavailable. Please try again or switch to another tier.',
+          );
+        } else {
+          setError(data.message || 'Analysis failed');
+        }
+        setAnalysisLoading(false);
+        return;
       }
 
       // Success - store categories
       setCategories(data.categories);
       setAnalysisProgress(videos.length, videos.length);
 
-      // Cache the analysis (Requirements: 11.4)
+      // Cache the analysis with tier & model
       if (selectedPlaylistId && currentSnapshot) {
         const cache = {
           playlistId: selectedPlaylistId,
@@ -251,11 +307,30 @@ export function AnalyzeClient() {
           expiresAt: new Date(
             Date.now() + 30 * 24 * 60 * 60 * 1000,
           ).toISOString(),
+          tier: data.tier,
+          model: data.model,
         };
         storeCachedAnalysis(selectedPlaylistId, cache);
+
+        // Persist preview session immediately upon successful categorization
+        try {
+          const session = await savePreviewSession({
+            playlistId: selectedPlaylistId,
+            playlistTitle: selectedPlaylist?.title || 'Playlist',
+            videos,
+            contentHash: currentSnapshot.contentHash,
+            categories: data.categories,
+            tokenEstimate:
+              currentTierEstimate?.estimate || tokenEstimate || null,
+            tier: data.tier,
+            model: data.model,
+          });
+          setActivePreviewSession(session);
+        } catch (storageErr) {
+          console.error('Failed to persist preview session:', storageErr);
+        }
       }
 
-      // Navigate to review page
       router.push('/review');
     } catch (err) {
       const errorMessage =
@@ -266,22 +341,13 @@ export function AnalyzeClient() {
     }
   };
 
-  /**
-   * Handles cost confirmation
-   * Requirements: 4.5
-   */
   const handleConfirmCost = () => {
     setCostConfirmed(true);
     setCostConfirmationRequired(false);
     setError(null);
-    // Retry analysis with confirmation
-    handleStartAnalysis();
+    handleStartAnalysis({ costConfirmedOverride: true });
   };
 
-  /**
-   * Handles restoring cached analysis
-   * Requirements: 11.5
-   */
   const handleRestoreCachedAnalysis = () => {
     if (cachedAnalysis) {
       setCategories(cachedAnalysis.categories);
@@ -289,24 +355,20 @@ export function AnalyzeClient() {
     }
   };
 
-  /**
-   * Handles refreshing analysis (ignoring cache)
-   * Requirements: 11.9
-   */
   const handleRefreshAnalysis = () => {
     setCachedAnalysis(null);
   };
 
-  // Show loading state during analysis
   if (analysisLoading) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        <div className="mb-8">
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Analyzing Videos
+            Analyzing Playlist
           </h1>
           <p className="text-gray-600">
-            AI is categorizing your videos based on their content
+            Categorizing videos using the{' '}
+            {selectedTier === 'quality' ? 'High Quality' : 'Fast'} tier
           </p>
         </div>
 
@@ -319,11 +381,11 @@ export function AnalyzeClient() {
                   : 0
               }
               current={analysisProgress.current}
-              total={analysisProgress.total}
+              total={analysisProgress.total || 1}
               label="Analyzing videos..."
             />
-            <p className="text-sm text-gray-600 mt-4 text-center">
-              This may take a few moments. Please don&apos;t close this page.
+            <p className="text-sm text-gray-500 text-center mt-4">
+              This may take a moment. Please do not close this window.
             </p>
           </CardContent>
         </Card>
@@ -332,14 +394,15 @@ export function AnalyzeClient() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
+    <div className="container mx-auto px-4 py-8 max-w-4xl">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          AI Analysis Setup
+          AI Video Categorization
         </h1>
         <p className="text-gray-600">
-          Provide your LLM API key to analyze and categorize your videos
+          Select a categorization tier to organize {videos.length} videos from
+          your playlist
         </p>
       </div>
 
@@ -352,167 +415,150 @@ export function AnalyzeClient() {
         />
       )}
 
-      {/* Cost Estimate */}
-      {!!tokenEstimate && (
-        <Card className="mb-6 border-amber-200 bg-amber-50">
-          <CardHeader>
-            <CardTitle className="text-amber-900 flex items-center gap-2">
-              <SparklesIcon className="h-5 w-5" />
-              Estimated Cost
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-amber-900">
-                  ${tokenEstimate.estimatedCostUsd.toFixed(4)}
-                </span>
-                <span className="text-sm text-amber-700">estimated cost</span>
+      {/* Existing Preview Session Available Banner */}
+      {existingPreviewSession ? (
+        <Card className="mb-6 border-blue-200 bg-blue-50">
+          <CardContent className="p-4 sm:p-5">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <ClockIcon className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
+                <div>
+                  <h4 className="text-sm font-semibold text-blue-900">
+                    Saved Sorting Preview Found
+                  </h4>
+                  <p className="text-sm text-blue-800 mt-0.5">
+                    An unexecuted preview for this playlist (
+                    {existingPreviewSession.videosCount} videos) was previously
+                    created using the{' '}
+                    {existingPreviewSession.tier === 'quality'
+                      ? 'High Quality'
+                      : existingPreviewSession.tier === 'fast'
+                        ? 'Fast'
+                        : 'unknown'}{' '}
+                    tier. You can resume reviewing and organizing without
+                    re-analyzing.
+                  </p>
+                </div>
               </div>
-              <div className="text-sm text-amber-800">
-                <p>
-                  {tokenEstimate.totalTokens.toLocaleString()} tokens (~
-                  {tokenEstimate.avgTokensPerVideo} per video)
-                </p>
-                <p className="mt-1 text-amber-700">
-                  Based on {tokenEstimate.videosCount} videos
-                </p>
-              </div>
+              <Button
+                onClick={handleResumePreviewSession}
+                className="bg-blue-600 hover:bg-blue-700 text-white shrink-0 w-full sm:w-auto"
+              >
+                Resume Preview
+              </Button>
             </div>
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
-      {/* API Key Input */}
+      {/* Double Charge Prevention Confirmation */}
+      {showDoubleChargeDialog ? (
+        <Card className="mb-6 border-amber-300 bg-amber-50">
+          <CardHeader>
+            <CardTitle className="text-amber-900 flex items-center gap-2">
+              <AlertCircleIcon className="h-5 w-5 text-amber-600" />
+              Prevent Duplicate LLM Charges
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-amber-800 mb-4">
+              A valid sorting preview for these exact videos is already saved in
+              your browser (analyzed using the{' '}
+              {existingPreviewSession?.tier === 'quality'
+                ? 'High Quality'
+                : existingPreviewSession?.tier === 'fast'
+                  ? 'Fast'
+                  : 'unknown'}{' '}
+              tier). Re-running AI analysis will consume AI tokens and incur
+              estimated charges of ${currentEstimatedCostUsd.toFixed(4)} for the{' '}
+              {selectedTier === 'quality' ? 'High Quality' : 'Fast'} tier.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button
+                onClick={handleResumePreviewSession}
+                className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto"
+              >
+                Resume Existing Preview (Free)
+              </Button>
+              <Button
+                onClick={() => {
+                  setReanalyzeConfirmed(true);
+                  setShowDoubleChargeDialog(false);
+                  handleStartAnalysis(true);
+                }}
+                variant="outline"
+                className="border-amber-400 text-amber-900 hover:bg-amber-100 w-full sm:w-auto"
+              >
+                Re-Analyze Anyway
+              </Button>
+              <Button
+                onClick={() => setShowDoubleChargeDialog(false)}
+                variant="ghost"
+                className="w-full sm:w-auto"
+              >
+                Cancel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Tier Selection */}
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>API Key Configuration</CardTitle>
+          <CardTitle>Categorization Tier</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label
-              htmlFor="apiKey"
-              className="text-sm font-medium text-gray-700"
-            >
-              LLM API Key
-            </Label>
-            <p className="text-sm text-gray-500 mb-2">
-              Supported providers: OpenAI (sk-...), Google (AIza...), Anthropic
-              (sk-ant-...), Groq (gsk_...)
-            </p>
-            <div className="flex gap-3">
-              <Input
-                id="apiKey"
-                type="password"
-                value={localApiKey}
-                onChange={handleApiKeyChange}
-                placeholder="Enter your API key"
-                className="flex-1 font-mono text-sm"
-                disabled={
-                  isValidating || isTestingConnectivity || analysisLoading
-                }
-              />
-              <Button
-                onClick={handleValidateKey}
-                disabled={
-                  !localApiKey ||
-                  isValidating ||
-                  isTestingConnectivity ||
-                  analysisLoading
-                }
-                variant="outline"
-              >
-                {isValidating ? 'Validating...' : 'Validate'}
-              </Button>
-            </div>
-          </div>
-
-          {/* Validation Result */}
-          {!!keyValidation && (
-            <div
-              className={`p-3 rounded-md ${
-                keyValidation.valid
-                  ? 'bg-green-50 border border-green-200'
-                  : 'bg-red-50 border border-red-200'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {keyValidation.valid ? (
-                  <CheckCircleIcon className="h-5 w-5 text-green-600" />
-                ) : (
-                  <XCircleIcon className="h-5 w-5 text-red-600" />
-                )}
-                <span
-                  className={`text-sm font-medium ${
-                    keyValidation.valid ? 'text-green-900' : 'text-red-900'
-                  }`}
-                >
-                  {keyValidation.valid
-                    ? `Valid ${keyValidation.provider} API key format`
-                    : 'Invalid API key format'}
-                </span>
-              </div>
-              {!!keyValidation.error && (
-                <p className="text-sm text-red-800 mt-1 ml-7">
-                  {keyValidation.error}
-                </p>
-              )}
+        <CardContent>
+          {tierItems.length > 0 ? (
+            <TierSelector
+              tiers={tierItems}
+              selectedTier={selectedTier}
+              onSelectTier={(tier) => {
+                setSelectedTier(tier);
+                setError(null);
+              }}
+              disabled={analysisLoading}
+            />
+          ) : (
+            <div className="py-4 text-center text-sm text-gray-500">
+              Loading available categorization tiers...
             </div>
           )}
+        </CardContent>
+      </Card>
 
-          {/* Connectivity Test */}
-          {!!keyValidation?.valid && (
-            <div>
-              <Button
-                onClick={handleTestConnectivity}
-                disabled={isTestingConnectivity || analysisLoading}
-                variant="outline"
-                className="w-full"
-              >
-                {isTestingConnectivity ? (
-                  <>
-                    <LoaderIcon className="h-4 w-4 mr-2 animate-spin" />
-                    Testing Connectivity...
-                  </>
-                ) : (
-                  'Test Connectivity'
-                )}
-              </Button>
+      {/* Cost Authorization */}
+      <Card className="mb-6 border-gray-200">
+        <CardContent className="p-4 sm:p-5">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              id="authorize-cost"
+              checked={costAuthorized}
+              onChange={(e) => {
+                setCostAuthorized(e.target.checked);
+                if (e.target.checked) setError(null);
+              }}
+              disabled={
+                tierItems.length > 0
+                  ? !isSelectedTierAvailable || analysisLoading
+                  : analysisLoading
+              }
+              className="mt-1 h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer disabled:cursor-not-allowed"
+            />
+            <div className="text-sm text-gray-800">
+              <span className="font-medium text-gray-900">
+                I authorize an estimated ${currentEstimatedCostUsd.toFixed(4)}{' '}
+                for the {selectedTier === 'quality' ? 'High Quality' : 'Fast'}{' '}
+                tier
+              </span>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Charges are incurred when AI preview generation starts.
+                Subsequent execution on YouTube incurs{' '}
+                <strong>zero LLM fees</strong>.
+              </p>
             </div>
-          )}
-
-          {/* Connectivity Result */}
-          {!!connectivityResult && (
-            <div
-              className={`p-3 rounded-md ${
-                connectivityResult.valid
-                  ? 'bg-green-50 border border-green-200'
-                  : 'bg-red-50 border border-red-200'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {connectivityResult.valid ? (
-                  <CheckCircleIcon className="h-5 w-5 text-green-600" />
-                ) : (
-                  <XCircleIcon className="h-5 w-5 text-red-600" />
-                )}
-                <span
-                  className={`text-sm font-medium ${
-                    connectivityResult.valid ? 'text-green-900' : 'text-red-900'
-                  }`}
-                >
-                  {connectivityResult.valid
-                    ? 'API key is valid and working'
-                    : 'Connectivity test failed'}
-                </span>
-              </div>
-              {!!connectivityResult.error && (
-                <p className="text-sm text-red-800 mt-1 ml-7">
-                  {connectivityResult.error}
-                </p>
-              )}
-            </div>
-          )}
+          </label>
         </CardContent>
       </Card>
 
@@ -521,9 +567,11 @@ export function AnalyzeClient() {
         <Card className="mb-6 border-red-200 bg-red-50">
           <CardContent className="p-4">
             <div className="flex items-start gap-2">
-              <AlertCircleIcon className="h-5 w-5 text-red-600 mt-0.5" />
+              <AlertCircleIcon className="h-5 w-5 text-red-600 mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-medium text-red-900">Error</p>
+                <p className="text-sm font-medium text-red-900">
+                  Analysis Error
+                </p>
                 <p className="text-sm text-red-800 mt-1">{error}</p>
               </div>
             </div>
@@ -568,10 +616,11 @@ export function AnalyzeClient() {
           Back
         </Button>
         <Button
-          onClick={handleStartAnalysis}
+          onClick={() => handleStartAnalysis()}
           disabled={
-            !keyValidation?.valid ||
-            !connectivityResult?.valid ||
+            !selectedTier ||
+            (tierItems.length > 0 && !isSelectedTierAvailable) ||
+            !costAuthorized ||
             analysisLoading
           }
           variant="default"
@@ -585,64 +634,6 @@ export function AnalyzeClient() {
 }
 
 // Icon components
-function SparklesIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
-      <path d="M5 3v4" />
-      <path d="M19 17v4" />
-      <path d="M3 5h4" />
-      <path d="M17 19h4" />
-    </svg>
-  );
-}
-
-function CheckCircleIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
-    </svg>
-  );
-}
-
-function XCircleIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="m15 9-6 6" />
-      <path d="m9 9 6 6" />
-    </svg>
-  );
-}
-
 function AlertCircleIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -656,13 +647,13 @@ function AlertCircleIcon({ className }: { className?: string }) {
       className={className}
     >
       <circle cx="12" cy="12" r="10" />
-      <line x1="12" x2="12" y1="8" y2="12" />
-      <line x1="12" x2="12.01" y1="16" y2="16" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
     </svg>
   );
 }
 
-function LoaderIcon({ className }: { className?: string }) {
+function ClockIcon({ className }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -674,14 +665,8 @@ function LoaderIcon({ className }: { className?: string }) {
       strokeLinejoin="round"
       className={className}
     >
-      <line x1="12" x2="12" y1="2" y2="6" />
-      <line x1="12" x2="12" y1="18" y2="22" />
-      <line x1="4.93" x2="7.76" y1="4.93" y2="7.76" />
-      <line x1="16.24" x2="19.07" y1="16.24" y2="19.07" />
-      <line x1="2" x2="6" y1="12" y2="12" />
-      <line x1="18" x2="22" y1="12" y2="12" />
-      <line x1="4.93" x2="7.76" y1="19.07" y2="16.24" />
-      <line x1="16.24" x2="19.07" y1="7.76" y2="4.93" />
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
     </svg>
   );
 }

@@ -45,3 +45,12 @@ When an individual video cannot be categorized (due to LLM parse error, timeout,
 - **THEN** the 19 valid videos SHALL be assigned to their respective categories
 - **AND** the failed video SHALL be listed in `failedVideos` / `manualReview` items
 - **AND** the user SHALL be alerted to manually assign the failed item.
+
+### Requirement: 5.5 Tier-Based Model Routing and Response Metadata
+The categorization service (`POST /api/analyze/categorize`) SHALL accept a `tier` identifier (`fast` or `quality`), resolve the concrete provider strategy and vendor `apiModelId` via `resolveTier(tier)` using server-managed credentials, and return `{ categories, failedVideoIds, failedVideos, totalVideos, categorizedCount, provider, tier, model }`.
+
+#### Scenario: Categorization routed through selected tier
+- **GIVEN** a categorize request with `tier: "quality"`
+- **WHEN** the back-end resolves `quality` to `anthropic/claude-sonnet-5-5`
+- **THEN** `AnthropicProvider.categorizeVideos` SHALL be invoked with `model: "claude-sonnet-5-5"` and the server's `ANTHROPIC_API_KEY`
+- **AND** the response SHALL include `tier: "quality"`, `provider: "anthropic"`, and `model: "claude-sonnet-5-5"`.

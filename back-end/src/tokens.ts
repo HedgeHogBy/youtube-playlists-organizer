@@ -10,6 +10,8 @@ export const DEFAULT_COST_THRESHOLD_USD = 1.0;
 // Types for LLM configuration
 export interface LLMModelConfig {
   name: string;
+  /** Identifier sent to the vendor API (may differ from the catalog key) */
+  apiModelId: string;
   inputCostPer1M: number;
   outputCostPer1M: number;
   maxContextTokens: number;
@@ -21,11 +23,23 @@ export interface LLMProviderConfig {
   models: Record<string, LLMModelConfig>;
 }
 
+export interface LLMTierCandidate {
+  provider: string;
+  model: string;
+}
+
+export interface LLMTierConfig {
+  label: string;
+  description: string;
+  /** Ordered list of provider/model candidates (first configured wins) */
+  candidates: LLMTierCandidate[];
+}
+
 export interface LLMConfig {
   providers: Record<string, LLMProviderConfig>;
+  tiers: Record<string, LLMTierConfig>;
   defaults: {
-    provider: string;
-    model: string;
+    tier: string;
     estimatedOutputTokensPerVideo: number;
     charsPerToken: number;
   };
@@ -33,6 +47,13 @@ export interface LLMConfig {
 
 // Type assertion for the imported JSON
 const config: LLMConfig = llmConfig as LLMConfig;
+
+/**
+ * Returns the full LLM configuration (providers, tiers, defaults).
+ */
+export function getLLMConfig(): LLMConfig {
+  return config;
+}
 
 /**
  * Gets the list of available LLM providers.
@@ -67,12 +88,15 @@ export function getModelConfig(
 }
 
 /**
- * Gets the default provider and model.
+ * Gets the default provider and model: the first candidate of the default tier.
+ * Used only for provider-agnostic estimates; real analyses use the resolved tier model.
  */
 export function getDefaultModel(): { provider: string; model: string } {
+  const tier = config.tiers[config.defaults.tier];
+  const first = tier?.candidates[0];
   return {
-    provider: config.defaults.provider,
-    model: config.defaults.model,
+    provider: first?.provider ?? 'google',
+    model: first?.model ?? 'gemini-3.8-flash',
   };
 }
 
@@ -177,8 +201,8 @@ export function estimateTokens(
   }
 
   // Get model configuration
-  const selectedProvider = provider || config.defaults.provider;
-  const selectedModel = model || config.defaults.model;
+  const selectedProvider = provider || getDefaultModel().provider;
+  const selectedModel = model || getDefaultModel().model;
   const modelConfig = getModelConfig(selectedProvider, selectedModel);
 
   // Fall back to default if model not found
@@ -227,8 +251,8 @@ export function estimateTokensWithBreakdown(
   provider: string;
   model: string;
 } {
-  const selectedProvider = provider || config.defaults.provider;
-  const selectedModel = model || config.defaults.model;
+  const selectedProvider = provider || getDefaultModel().provider;
+  const selectedModel = model || getDefaultModel().model;
   const modelConfig = getModelConfig(selectedProvider, selectedModel);
 
   const inputCostPer1M = modelConfig?.inputCostPer1M ?? 0.15;
@@ -413,4 +437,26 @@ export function formatCostThresholdMessage(
   }
 
   return `Estimated cost: $${result.estimatedCostUsd.toFixed(4)} exceeds $${result.thresholdUsd.toFixed(2)} threshold. Please confirm to proceed.`;
+}
+
+/**
+ * Estimates token usage and cost for a specific provider/model from the catalog.
+ * Managed-tier variant: callers must pass an explicit provider and model.
+ */
+export function estimateTokensForModel(
+  videos: VideoMetadata[],
+  provider: string,
+  model: string,
+): TokenEstimate {
+  return estimateTokens(videos, provider, model);
+}
+
+/**
+ * Estimates token usage and cost for a resolved tier (uses that tier's resolved model pricing).
+ */
+export function estimateTokensForTier(
+  videos: VideoMetadata[],
+  resolvedTier: { providerId: string; model: string },
+): TokenEstimate {
+  return estimateTokens(videos, resolvedTier.providerId, resolvedTier.model);
 }

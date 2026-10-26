@@ -2386,10 +2386,15 @@ describe('Playlist Creation and Video Management', () => {
       expect(url).toContain('part=snippet%2Cstatus');
       expect(options.method).toBe('POST');
 
-      const body = JSON.parse(options.body as string) as Record<
-        string,
-        Record<string, string>
-      >;
+      const body = JSON.parse(options.body as string) as {
+        snippet: {
+          title: string;
+          description: string;
+          playlistId: string;
+          resourceId: { kind: string; videoId: string };
+        };
+        status: { privacyStatus: string };
+      };
       expect(body.snippet.title).toBe('My New Playlist');
       expect(body.snippet.description).toBe('A test playlist');
       expect(body.status.privacyStatus).toBe('private');
@@ -2422,10 +2427,15 @@ describe('Playlist Creation and Video Management', () => {
       await createPlaylist('test-token', 'Test');
 
       const [, options] = mockFetch.mock.calls[0] as [string, RequestInit];
-      const body = JSON.parse(options.body as string) as Record<
-        string,
-        Record<string, string>
-      >;
+      const body = JSON.parse(options.body as string) as {
+        snippet: {
+          title: string;
+          description: string;
+          playlistId: string;
+          resourceId: { kind: string; videoId: string };
+        };
+        status: { privacyStatus: string };
+      };
       expect(body.status.privacyStatus).toBe('private');
     });
 
@@ -2487,10 +2497,15 @@ describe('Playlist Creation and Video Management', () => {
       expect(url).toContain('part=snippet');
       expect(options.method).toBe('POST');
 
-      const body = JSON.parse(options.body as string) as Record<
-        string,
-        Record<string, string>
-      >;
+      const body = JSON.parse(options.body as string) as {
+        snippet: {
+          title: string;
+          description: string;
+          playlistId: string;
+          resourceId: { kind: string; videoId: string };
+        };
+        status: { privacyStatus: string };
+      };
       expect(body.snippet.playlistId).toBe('PLAYLIST123');
       expect(body.snippet.resourceId.kind).toBe('youtube#video');
       expect(body.snippet.resourceId.videoId).toBe('VIDEO123');

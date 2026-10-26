@@ -28,13 +28,13 @@ The system SHALL accept uploaded JSON backup files, validate their schema, verif
 - **THEN** the system SHALL reject the file and display explicit validation error messages explaining the missing or invalid fields.
 
 ### Requirement: 10.3 Categorization Result Caching with Content Hash
-The system SHALL cache AI categorization results keyed by `playlistId` and a SHA-256 `contentHash` computed from the sorted list of video IDs.
+The system SHALL cache AI categorization results keyed by `playlistId` and a SHA-256 `contentHash` computed from the sorted list of video IDs, recording the `tier` and resolved `model` used to produce the analysis.
 
 #### Scenario: Re-analyzing an identical playlist within 30 days
 - **GIVEN** a playlist that was previously analyzed and whose videos have not changed (identical content hash)
 - **WHEN** the user opens the analysis step
-- **THEN** the system SHALL detect the cached analysis
-- **AND** offer to instantly restore the cached categories without incurring new LLM API charges.
+- **THEN** the system SHALL detect the cached analysis (and any persisted sorting preview session)
+- **AND** offer to instantly restore the cached categories or resume the existing preview without incurring new LLM token charges.
 
 ### Requirement: 10.4 Cache Expiration and Refresh Prompting
 Analysis cache entries older than 30 days SHALL be treated as stale. The system SHALL prompt the user to refresh the analysis when viewing expired cache entries.

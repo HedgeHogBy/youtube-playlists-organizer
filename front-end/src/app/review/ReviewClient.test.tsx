@@ -273,4 +273,79 @@ describe('ReviewClient', () => {
       expect(screen.getByText('Uncategorized')).toBeInTheDocument();
     });
   });
+
+  describe('Sorting Preview Persistence & Drift Detection (C4, G2, G4)', () => {
+    it('displays the AI Analysis Complete & Billed notice without BYOK wording (G4)', () => {
+      render(<ReviewClient />);
+      expect(
+        screen.getByText(/AI Analysis Complete & Billed:/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/billed to your provider/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it('synchronizes category modifications once per edit without an infinite write loop (C4)', async () => {
+      const previewSessionModule = await import('@/lib/preview-session');
+      const updateSpy = vi
+        .spyOn(previewSessionModule, 'updatePreviewSessionCategories')
+        .mockResolvedValue(null);
+
+      useAppStore.setState({
+        selectedPlaylistId: 'pl1',
+        categories: mockCategories,
+        videos: mockVideos,
+        activePreviewSession: {
+          playlistId: 'pl1',
+          playlistTitle: 'Test Playlist',
+          contentHash: 'hash-1',
+          categories: mockCategories,
+          videos: mockVideos,
+          videosCount: 3,
+          status: 'pending_review',
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      });
+
+      render(<ReviewClient />);
+
+      await new Promise((r) => setTimeout(r, 750));
+
+      // Should have been called exactly once after initial debounce, not in a loop every 300ms
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      updateSpy.mockRestore();
+    });
+
+    it('displays playlist content drift warning when snapshot contentHash differs from preview session (G2)', () => {
+      useAppStore.setState({
+        selectedPlaylistId: 'pl1',
+        categories: mockCategories,
+        videos: mockVideos,
+        currentSnapshot: {
+          playlistId: 'pl1',
+          playlistTitle: 'Test Playlist',
+          createdAt: '2026-01-02T00:00:00Z',
+          videos: [],
+          contentHash: 'new-hash-drifted',
+        },
+        activePreviewSession: {
+          playlistId: 'pl1',
+          playlistTitle: 'Test Playlist',
+          contentHash: 'old-hash-original',
+          categories: mockCategories,
+          videos: mockVideos,
+          videosCount: 3,
+          status: 'pending_review',
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      });
+
+      render(<ReviewClient />);
+
+      expect(screen.getByTestId('content-drift-warning')).toBeInTheDocument();
+      expect(screen.getByText(/Playlist Content Changed:/i)).toBeInTheDocument();
+    });
+  });
 });

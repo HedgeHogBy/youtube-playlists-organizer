@@ -39,3 +39,12 @@ Upon execution completion, the system SHALL display a comprehensive summary deta
 - **GIVEN** an execution where 48 out of 50 video operations succeeded and 2 failed due to private/deleted video status
 - **WHEN** the process finishes
 - **THEN** the UI SHALL show a success badge for 48 videos and list the 2 failed videos with actionable error descriptions and a "Retry Failed" action.
+
+### Requirement: 7.5 Preview Session Completion on Execution
+When YouTube playlist execution (or resumed execution) completes successfully for an organized playlist, the system SHALL mark completed and remove the corresponding sorting preview session in browser storage and clear `activePreviewSession` in the store so it is no longer offered as a pending review on the Dashboard.
+
+#### Scenario: Cleaning up preview session after execution
+- **GIVEN** an active sorting preview session for playlist `p1`
+- **WHEN** `/execute` finishes all playlist operations for `p1`
+- **THEN** `completePreviewSession('p1')` and `clearActivePreviewSession()` SHALL be invoked
+- **AND** returning to `/dashboard` SHALL no longer show `p1` in the `ResumePreviewBanner`.

@@ -10,6 +10,7 @@ import type {
   CategorizationResult,
   LLMCategorizationConfig,
   LLMProvider,
+  LLMInvocation,
 } from './types';
 
 /**
@@ -179,14 +180,14 @@ export function mergeCategorizationResults(
  *
  * @param videos - Videos to analyze
  * @param provider - LLM provider to use
- * @param apiKey - API key for the provider
+ * @param invocation - Server-managed credential and resolved vendor model id
  * @param config - Configuration options
  * @returns BatchAnalysisResult with detailed failure tracking
  */
 export async function analyzeVideosWithFailureHandling(
   videos: VideoMetadata[],
   provider: LLMProvider,
-  apiKey: string,
+  invocation: LLMInvocation,
   config?: BatchAnalysisConfig,
 ): Promise<BatchAnalysisResult> {
   const mergedConfig: BatchAnalysisConfig = {
@@ -219,7 +220,7 @@ export async function analyzeVideosWithFailureHandling(
   // Try to categorize with retries
   while (attempts <= (mergedConfig.maxRetries ?? 2)) {
     try {
-      result = await provider.categorizeVideos(videos, apiKey, mergedConfig);
+      result = await provider.categorizeVideos(videos, invocation, mergedConfig);
 
       // Successfully got a result
       const videosForManualReview = convertToManualReview(

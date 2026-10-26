@@ -205,4 +205,22 @@ describe('PlaylistGrid', () => {
       );
     });
   });
+
+  describe('reviewReadyPlaylistIds prop (Requirement 4.3)', () => {
+    it('passes isReviewReady to matching playlist cards', () => {
+      const playlists = [
+        createMockPlaylist({ id: 'pl-1', title: 'Playlist 1' }),
+        createMockPlaylist({ id: 'pl-2', title: 'Playlist 2' }),
+      ];
+      render(
+        <PlaylistGrid
+          playlists={playlists}
+          reviewReadyPlaylistIds={new Set(['pl-2'])}
+        />,
+      );
+
+      expect(screen.getAllByTestId('review-ready-badge')).toHaveLength(1);
+      expect(screen.getByText('Review Ready')).toBeInTheDocument();
+    });
+  });
 });

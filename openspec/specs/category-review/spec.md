@@ -49,3 +49,11 @@ The system SHALL allow users to exclude specific videos from the categorization 
 - **WHEN** the user clicks the remove action on `V2`
 - **THEN** `V2` SHALL be excluded from the pending playlist operations
 - **AND** category `A` count SHALL decrement.
+
+### Requirement: 6.5 Automatic Preview Session Synchronization and Billing Notice
+When categories are displayed or modified on `/review`, the system SHALL automatically synchronize category edits (renames, merges, splits, video reassignments, and removals) to the persisted sorting preview session in browser storage, and SHALL display a billing confirmation banner stating that AI analysis tokens have already been consumed and YouTube execution incurs zero additional LLM fees.
+
+#### Scenario: Editing categories updates persisted preview session
+- **GIVEN** an active sorting preview session on `/review`
+- **WHEN** the user renames a category or moves a video between categories
+- **THEN** the persisted preview session SHALL be updated with the modified `categories` array and a new `updatedAt` timestamp.

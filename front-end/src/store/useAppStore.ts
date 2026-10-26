@@ -14,6 +14,9 @@ import type {
   ExecutionState,
   PlaylistSnapshot,
   AnalysisCache,
+  TierId,
+  TierEstimatesResponse,
+  PreviewSession,
 } from '@/lib/types';
 
 // ============================================================================
@@ -35,7 +38,9 @@ export interface AppState {
   videosProgress: { current: number; total: number };
 
   // Analysis State
-  apiKey: string;
+  selectedTier: TierId;
+  tierEstimates: TierEstimatesResponse | null;
+  activePreviewSession: PreviewSession | null;
   tokenEstimate: TokenEstimate | null;
   categories: CategorySuggestion[];
   analysisProgress: { current: number; total: number };
@@ -72,7 +77,15 @@ export interface AppState {
   clearVideos: () => void;
 
   // Analysis Actions
-  setApiKey: (apiKey: string) => void;
+  setSelectedTier: (tier: TierId) => void;
+  setTierEstimates: (estimates: TierEstimatesResponse | null) => void;
+  setActivePreviewSession: (session: PreviewSession | null) => void;
+  /** Rehydrate review state (playlist, videos, categories) from a preview session */
+  loadPreviewSession: (session: PreviewSession) => void;
+  /** Alias for loadPreviewSession */
+  resumePreviewSession: (session: PreviewSession) => void;
+  /** Clear active preview session */
+  clearActivePreviewSession: () => void;
   setTokenEstimate: (estimate: TokenEstimate | null) => void;
   setCategories: (categories: CategorySuggestion[]) => void;
   updateCategory: (id: string, updates: Partial<CategorySuggestion>) => void;
@@ -141,7 +154,9 @@ const initialState = {
   videosProgress: { current: 0, total: 0 },
 
   // Analysis
-  apiKey: '',
+  selectedTier: 'fast' as TierId,
+  tierEstimates: null,
+  activePreviewSession: null,
   tokenEstimate: null,
   categories: [],
   analysisProgress: { current: 0, total: 0 },
@@ -221,7 +236,48 @@ export const useAppStore = create<AppState>()(
       // Analysis Actions
       // --------------------------------------------------------------------------
 
-      setApiKey: (apiKey) => set({ apiKey }),
+      setSelectedTier: (tier) => set({ selectedTier: tier }),
+
+      setTierEstimates: (estimates) => set({ tierEstimates: estimates }),
+
+      setActivePreviewSession: (session) =>
+        set({ activePreviewSession: session }),
+
+      loadPreviewSession: (session) =>
+        set((state) => {
+          const hasPlaylist = state.playlists.some(
+            (p) => p.id === session.playlistId,
+          );
+          const updatedPlaylists = hasPlaylist
+            ? state.playlists
+            : [
+                ...state.playlists,
+                {
+                  id: session.playlistId,
+                  title: session.playlistTitle,
+                  description: '',
+                  thumbnailUrl: '',
+                  videoCount:
+                    session.videosCount || (session.videos?.length ?? 0),
+                  updatedAt: session.updatedAt,
+                  isWatchLater: false,
+                },
+              ];
+
+          return {
+            playlists: updatedPlaylists,
+            activePreviewSession: session,
+            selectedPlaylistId: session.playlistId,
+            videos: session.videos ?? [],
+            categories: session.categories,
+            tokenEstimate: session.tokenEstimate ?? null,
+            ...(session.tier ? { selectedTier: session.tier } : {}),
+          };
+        }),
+
+      resumePreviewSession: (session) => get().loadPreviewSession(session),
+
+      clearActivePreviewSession: () => set({ activePreviewSession: null }),
 
       setTokenEstimate: (estimate) => set({ tokenEstimate: estimate }),
 
@@ -340,8 +396,9 @@ export const useAppStore = create<AppState>()(
 
       clearAnalysis: () =>
         set({
-          apiKey: '',
           tokenEstimate: null,
+          tierEstimates: null,
+          activePreviewSession: null,
           categories: [],
           analysisProgress: { current: 0, total: 0 },
           analysisLoading: false,
@@ -453,6 +510,8 @@ export const useAppStore = create<AppState>()(
         selectedPlaylistId: state.selectedPlaylistId,
         videos: state.videos,
         tokenEstimate: state.tokenEstimate,
+        selectedTier: state.selectedTier,
+        activePreviewSession: state.activePreviewSession,
         categories: state.categories,
         executionResult: state.executionResult,
         executionState: state.executionState,
@@ -475,7 +534,18 @@ export const useAppStore = create<AppState>()(
         };
       },
       // Version for migration support
-      version: 1,
+      // v2: removed BYOK apiKey, added selectedTier
+      version: 2,
+      migrate: (persistedState: unknown, version: number) => {
+        const state = { ...((persistedState as Record<string, unknown>) ?? {}) };
+        if (version < 2) {
+          delete state.apiKey;
+        }
+        if (state.selectedTier !== 'fast' && state.selectedTier !== 'quality') {
+          state.selectedTier = 'fast';
+        }
+        return state as unknown as AppState;
+      },
     },
   ),
 );
@@ -494,6 +564,12 @@ export const useVideos = () => useAppStore((state) => state.videos);
 export const useCategories = () => useAppStore((state) => state.categories);
 export const useExecutionStatus = () =>
   useAppStore((state) => state.executionStatus);
+export const useSelectedTier = () =>
+  useAppStore((state) => state.selectedTier);
+export const useTierEstimates = () =>
+  useAppStore((state) => state.tierEstimates);
+export const useActivePreviewSession = () =>
+  useAppStore((state) => state.activePreviewSession);
 export const useCurrentSnapshot = () =>
   useAppStore((state) => state.currentSnapshot);
 

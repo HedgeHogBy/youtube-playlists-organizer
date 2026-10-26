@@ -52,3 +52,12 @@ The system SHALL utilize virtualized rendering for playlists exceeding 100 video
 - **WHEN** the user scrolls through the video preview list
 - **THEN** the DOM SHALL render only visible items and buffer rows
 - **AND** total DOM node count SHALL remain bounded regardless of list size.
+
+### Requirement: 2.6 Interrupted Preview Session Banner and Review Ready Badge
+When an authenticated user loads the Dashboard and one or more unexecuted sorting preview sessions exist in browser storage, the Dashboard SHALL render a `ResumePreviewBanner` at the top of the page and display a "Review Ready" badge on every matching playlist card in `PlaylistGrid`.
+
+#### Scenario: Dashboard displays resume banner and Review Ready badge
+- **GIVEN** a pending sorting preview session for playlist `p1`
+- **WHEN** the Dashboard loads playlists including `p1`
+- **THEN** the `ResumePreviewBanner` SHALL appear above the playlist grid with "Resume Review" and "Discard" actions
+- **AND** the `PlaylistCard` for `p1` SHALL render a "Review Ready" badge.

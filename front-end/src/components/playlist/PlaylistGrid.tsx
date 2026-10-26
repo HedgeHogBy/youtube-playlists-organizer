@@ -14,6 +14,8 @@ export interface PlaylistGridProps {
   playlists: Playlist[];
   /** ID of the currently selected playlist */
   selectedPlaylistId?: string | null;
+  /** IDs of playlists that have unexecuted preview sessions */
+  reviewReadyPlaylistIds?: string[] | Set<string>;
   /** Callback when a playlist is selected */
   onSelectPlaylist?: (playlist: Playlist) => void;
   /** Whether the playlists are loading */
@@ -36,6 +38,7 @@ export interface PlaylistGridProps {
 export function PlaylistGrid({
   playlists,
   selectedPlaylistId,
+  reviewReadyPlaylistIds,
   onSelectPlaylist,
   isLoading = false,
   skeletonCount = 6,
@@ -51,6 +54,17 @@ export function PlaylistGrid({
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
   }, [playlists]);
+
+  const isPlaylistReviewReady = React.useCallback(
+    (id: string) => {
+      if (!reviewReadyPlaylistIds) return false;
+      if (reviewReadyPlaylistIds instanceof Set) {
+        return reviewReadyPlaylistIds.has(id);
+      }
+      return reviewReadyPlaylistIds.includes(id);
+    },
+    [reviewReadyPlaylistIds],
+  );
 
   if (isLoading) {
     return (
@@ -104,6 +118,7 @@ export function PlaylistGrid({
           key={playlist.id}
           playlist={playlist}
           isSelected={selectedPlaylistId === playlist.id}
+          isReviewReady={isPlaylistReviewReady(playlist.id)}
           onSelect={onSelectPlaylist}
         />
       ))}

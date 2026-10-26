@@ -1,15 +1,20 @@
 'use client';
 
 // Dashboard Client Component - Playlist selection interface
-// Requirements: 2.1, 2.2, 2.4, 2.8
+// Requirements: 2.1, 2.2, 2.4, 2.8, 4.1, 4.2, 4.3
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { PlaylistGrid } from '@/components/playlist/PlaylistGrid';
+import { ResumePreviewBanner } from '@/components/playlist/ResumePreviewBanner';
 import { Button } from '@/components/ui/Button';
 import { UserMenu } from '@/components/auth/UserMenu';
 import { useAppStore } from '@/store/useAppStore';
-import type { Playlist, User } from '@/lib/types';
+import {
+  getActivePreviewSessions,
+  discardPreviewSession,
+} from '@/lib/preview-session';
+import type { Playlist, PreviewSession, User } from '@/lib/types';
 
 /**
  * DashboardClient component handles playlist fetching and selection
@@ -19,11 +24,16 @@ import type { Playlist, User } from '@/lib/types';
  * - 2.2: Display playlists in responsive grid with metadata
  * - 2.4: Enable playlist selection with "Continue" button
  * - 2.8: Handle empty playlist state
+ * - 4.1, 4.2: Interrupted session detection and ResumePreviewBanner
+ * - 4.3: Review Ready badges on playlists
  */
 export function DashboardClient({ user }: { user: User }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [activeSessions, setActiveSessions] = React.useState<PreviewSession[]>(
+    [],
+  );
 
   // Zustand store state and actions
   const playlists = useAppStore((state) => state.playlists);
@@ -31,6 +41,10 @@ export function DashboardClient({ user }: { user: User }) {
   const setPlaylists = useAppStore((state) => state.setPlaylists);
   const selectPlaylist = useAppStore((state) => state.selectPlaylist);
   const setUser = useAppStore((state) => state.setUser);
+  const loadPreviewSession = useAppStore((state) => state.loadPreviewSession);
+  const setActivePreviewSession = useAppStore(
+    (state) => state.setActivePreviewSession,
+  );
 
   // Hydrate user
   React.useEffect(() => {
@@ -79,6 +93,50 @@ export function DashboardClient({ user }: { user: User }) {
     fetchPlaylists();
   }, [setPlaylists, router]);
 
+  // Query unexecuted preview sessions on mount (Requirement 4.2)
+  React.useEffect(() => {
+    async function loadActivePreviewSessions() {
+      try {
+        const sessions = await getActivePreviewSessions();
+        setActiveSessions(sessions);
+      } catch (err) {
+        console.error('Failed to load active preview sessions:', err);
+      }
+    }
+
+    loadActivePreviewSessions();
+  }, []);
+
+  // Handle preview resumption (Requirement 4.2)
+  const handleResumePreview = React.useCallback(
+    (session: PreviewSession) => {
+      loadPreviewSession(session);
+      router.push('/review');
+    },
+    [loadPreviewSession, router],
+  );
+
+  // Handle preview discard (Requirement 4.2)
+  const handleDiscardPreview = React.useCallback(
+    async (session: PreviewSession) => {
+      try {
+        await discardPreviewSession(session.playlistId);
+        setActiveSessions((prev) =>
+          prev.filter((s) => s.playlistId !== session.playlistId),
+        );
+        setActivePreviewSession(null);
+      } catch (err) {
+        console.error('Failed to discard preview session:', err);
+      }
+    },
+    [setActivePreviewSession],
+  );
+
+  // Set of playlist IDs with ready preview sessions (Requirement 4.3)
+  const reviewReadyPlaylistIds = React.useMemo(() => {
+    return new Set(activeSessions.map((s) => s.playlistId));
+  }, [activeSessions]);
+
   // Handle playlist selection (Requirement 2.4)
   const handleSelectPlaylist = React.useCallback(
     (playlist: Playlist) => {
@@ -95,7 +153,6 @@ export function DashboardClient({ user }: { user: User }) {
   // Handle continue button click (Requirement 2.4)
   const handleContinue = React.useCallback(() => {
     if (selectedPlaylistId) {
-      // Navigate to videos page (will be implemented in task 73)
       router.push(`/videos?playlistId=${selectedPlaylistId}`);
     }
   }, [selectedPlaylistId, router]);
@@ -121,6 +178,17 @@ export function DashboardClient({ user }: { user: User }) {
         <UserMenu />
       </div>
 
+      {/* Resume Preview Banner (Requirements: 4.1, 4.2) */}
+      {activeSessions.length > 0 && !isLoading ? (
+        <div className="mb-8">
+          <ResumePreviewBanner
+            session={activeSessions[0]}
+            onResume={() => handleResumePreview(activeSessions[0])}
+            onDiscard={() => handleDiscardPreview(activeSessions[0])}
+          />
+        </div>
+      ) : null}
+
       {/* Error State */}
       {error && !isLoading ? (
         <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
@@ -144,10 +212,11 @@ export function DashboardClient({ user }: { user: User }) {
         </div>
       ) : null}
 
-      {/* Playlist Grid (Requirements 2.1, 2.2, 2.8) */}
+      {/* Playlist Grid (Requirements 2.1, 2.2, 2.8, 4.3) */}
       <PlaylistGrid
         playlists={playlists}
         selectedPlaylistId={selectedPlaylistId}
+        reviewReadyPlaylistIds={reviewReadyPlaylistIds}
         onSelectPlaylist={handleSelectPlaylist}
         isLoading={isLoading}
         skeletonCount={8}

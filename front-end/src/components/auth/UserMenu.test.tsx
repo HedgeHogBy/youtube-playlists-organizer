@@ -443,12 +443,12 @@ describe('UserMenu', () => {
 
     it('reset action clears all state', () => {
       useAppStore.getState().setUser(mockUser);
-      useAppStore.getState().setApiKey('test-key');
+      useAppStore.getState().setSelectedTier('quality');
 
       useAppStore.getState().reset();
 
       expect(useAppStore.getState().user).toBeNull();
-      expect(useAppStore.getState().apiKey).toBe('');
+      expect(useAppStore.getState().selectedTier).toBe('fast');
     });
 
     it('component re-renders when user is set', async () => {

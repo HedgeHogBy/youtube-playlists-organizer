@@ -245,7 +245,7 @@ export function LandingClient() {
           </div>
         </div>
 
-        {/* BYOK Notice */}
+        {/* Tiered AI Categorization Notice */}
         <div className="mt-24 p-6 bg-amber-50 border border-amber-200 rounded-xl">
           <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
             <div className="flex-shrink-0">
@@ -255,11 +255,11 @@ export function LandingClient() {
             </div>
             <div className="flex-1">
               <h3 className="font-semibold text-gray-900 mb-1">
-                Bring Your Own API Key
+                Tiered AI Categorization
               </h3>
               <p className="text-sm text-gray-700">
-                You&apos;ll need your own LLM API key (OpenAI, Google,
-                Anthropic, or Groq) for AI analysis. We&apos;ll show you the
+                Choose between Fast and High Quality AI models with
+                server-managed credentials. We&apos;ll show you the exact
                 estimated cost before processing, so you&apos;re always in
                 control.
               </p>

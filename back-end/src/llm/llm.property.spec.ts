@@ -16,7 +16,7 @@ import {
   MAX_CATEGORIES_PER_BATCH,
 } from './service';
 import type { CategorySuggestion } from '../types';
-import type { RawCategory, CategorizationResult } from '../types';
+import type { RawCategory, CategorizationResult } from './types';
 import {
   videoMetadataArbitrary,
   titleArbitrary,

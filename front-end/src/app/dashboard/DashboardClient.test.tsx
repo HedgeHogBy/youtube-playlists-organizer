@@ -306,4 +306,74 @@ describe('DashboardClient', () => {
       });
     });
   });
+
+  describe('Requirements 4.1, 4.2, 4.3: Preview Session Resumption & Discard', () => {
+    beforeEach(() => {
+      window.localStorage.clear();
+    });
+
+    it('renders ResumePreviewBanner and Review Ready badge when an active preview session exists, and supports resume & discard', async () => {
+      const user = userEvent.setup();
+      const { savePreviewSession } = await import('@/lib/preview-session');
+
+      await savePreviewSession({
+        playlistId: 'PL123',
+        playlistTitle: 'My Playlist',
+        videos: [
+          {
+            id: 'v1',
+            playlistItemId: 'pi1',
+            title: 'Vid 1',
+            description: '',
+            tags: [],
+            categoryId: '1',
+            thumbnailUrl: '',
+            duration: 'PT5M',
+            channelName: 'Ch',
+            channelCategory: 'Tech',
+            publishedAt: '2026-01-01',
+          },
+        ],
+        categories: [
+          {
+            id: 'c1',
+            name: 'Tech',
+            videoIds: ['v1'],
+            confidence: 0.9,
+          },
+        ],
+        contentHash: 'hash-pl123',
+        tier: 'fast',
+        model: 'gemini-3.8-flash',
+      });
+
+      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ok: true,
+        json: async () => ({ playlists: mockPlaylists }),
+      });
+
+      render(<DashboardClient user={mockUser} />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('resume-preview-banner')).toBeInTheDocument();
+      });
+
+      expect(screen.getByTestId('review-ready-badge')).toBeInTheDocument();
+
+      // Click Resume Review
+      await user.click(screen.getByTestId('resume-review-button'));
+      expect(mockPush).toHaveBeenCalledWith('/review');
+      expect(useAppStore.getState().selectedPlaylistId).toBe('PL123');
+
+      // Click Discard -> confirm discard
+      await user.click(screen.getByTestId('discard-preview-button'));
+      await user.click(screen.getByTestId('confirm-discard-button'));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByTestId('resume-preview-banner'),
+        ).not.toBeInTheDocument();
+      });
+    });
+  });
 });
