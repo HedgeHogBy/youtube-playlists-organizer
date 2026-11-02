@@ -5,7 +5,6 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { GoogleStrategy } from './google.strategy';
 import { JwtStrategy } from './jwt.strategy';
-import { PrismaService } from '../prisma.service';
 
 @Module({
   imports: [
@@ -15,7 +14,7 @@ import { PrismaService } from '../prisma.service';
       signOptions: { expiresIn: '1h' },
     }),
   ],
-  providers: [AuthService, GoogleStrategy, JwtStrategy, PrismaService],
+  providers: [AuthService, GoogleStrategy, JwtStrategy],
   controllers: [AuthController],
   exports: [AuthService, JwtModule, PassportModule],
 })
