@@ -67,7 +67,7 @@ describe('AuthController', () => {
       httpOnly: true,
       secure: false,
       sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: 60 * 60 * 1000,
     });
     expect(res.redirect).toHaveBeenCalledWith(
       'http://localhost:3000/dashboard',
@@ -75,27 +75,35 @@ describe('AuthController', () => {
     expect(result).toBe('redirected-dashboard');
   });
 
-  it('getSession returns the authenticated user from request', async () => {
-    const user = { id: 'u1', email: 'u1@example.com' };
+  it('getSession returns the authenticated user from request without exposing raw OAuth tokens', async () => {
+    const user = {
+      id: 'u1',
+      email: 'u1@example.com',
+      accessToken: 'secret-token',
+    };
     const session = await controller.getSession({
       user,
     } as unknown as Request);
 
-    expect(session).toEqual({ user });
+    expect(session).toEqual({
+      user: { id: 'u1', email: 'u1@example.com' },
+    });
   });
 
-  it('logout calls authService.logout, clears SessionToken cookie, and redirects to /', async () => {
+  it('logout calls authService.logout with accessToken, clears SessionToken cookie, and redirects to /', async () => {
     const res = {
       clearCookie: jest.fn(),
       redirect: jest.fn().mockReturnValue('redirected-root'),
     } as unknown as Response;
 
     const result = await controller.logout(
-      { user: { id: 'u1' } } as unknown as Request,
+      {
+        user: { id: 'u1', accessToken: 'ya29.token' },
+      } as unknown as Request,
       res,
     );
 
-    expect(mockAuthService.logout).toHaveBeenCalledWith('u1');
+    expect(mockAuthService.logout).toHaveBeenCalledWith('u1', 'ya29.token');
     expect(res.clearCookie).toHaveBeenCalledWith('SessionToken');
     expect(res.redirect).toHaveBeenCalledWith('http://localhost:3000/');
     expect(result).toBe('redirected-root');

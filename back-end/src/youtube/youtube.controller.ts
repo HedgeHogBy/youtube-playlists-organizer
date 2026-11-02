@@ -20,7 +20,7 @@ export class YoutubeController {
   @Get('playlists')
   async getPlaylists(@Req() req: AuthenticatedRequest) {
     const userId = req.user?.id ?? '';
-    return this.youtubeService.getPlaylists(userId);
+    return this.youtubeService.getPlaylists(userId, req.user?.accessToken);
   }
 
   @Get('playlists/:playlistId/videos')
@@ -29,7 +29,11 @@ export class YoutubeController {
     @Param('playlistId') playlistId: string,
   ) {
     const userId = req.user?.id ?? '';
-    return this.youtubeService.getPlaylistVideos(userId, playlistId);
+    return this.youtubeService.getPlaylistVideos(
+      userId,
+      playlistId,
+      req.user?.accessToken,
+    );
   }
 
   @Post('playlists')
@@ -38,7 +42,11 @@ export class YoutubeController {
     @Body('title') title: string,
   ) {
     const userId = req.user?.id ?? '';
-    return this.youtubeService.createPlaylist(userId, title);
+    return this.youtubeService.createPlaylist(
+      userId,
+      title,
+      req.user?.accessToken,
+    );
   }
 
   @Post('playlists/:playlistId/videos')
@@ -48,7 +56,12 @@ export class YoutubeController {
     @Body('videoId') videoId: string,
   ) {
     const userId = req.user?.id ?? '';
-    return this.youtubeService.addVideoToPlaylist(userId, playlistId, videoId);
+    return this.youtubeService.addVideoToPlaylist(
+      userId,
+      playlistId,
+      videoId,
+      req.user?.accessToken,
+    );
   }
 
   @Delete('playlists/videos/:playlistItemId')
@@ -57,6 +70,10 @@ export class YoutubeController {
     @Param('playlistItemId') playlistItemId: string,
   ) {
     const userId = req.user?.id ?? '';
-    return this.youtubeService.removeVideoFromPlaylist(userId, playlistItemId);
+    return this.youtubeService.removeVideoFromPlaylist(
+      userId,
+      playlistItemId,
+      req.user?.accessToken,
+    );
   }
 }

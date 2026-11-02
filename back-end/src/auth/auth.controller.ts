@@ -31,7 +31,7 @@ export class AuthController {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      maxAge: 60 * 60 * 1000, // 1 hour matching Google OAuth accessToken lifetime
     });
 
     return res.redirect('http://localhost:3000/dashboard'); // Redirect to frontend dashboard
@@ -40,7 +40,16 @@ export class AuthController {
   @Get('session')
   @UseGuards(AuthGuard('jwt'))
   async getSession(@Req() req: Request) {
-    return { user: req.user };
+    const user = req.user as AuthenticatedUser | undefined;
+    if (!user) {
+      return { user: undefined };
+    }
+    const {
+      accessToken: _accessToken,
+      refreshToken: _refreshToken,
+      ...safeUser
+    } = user;
+    return { user: safeUser };
   }
 
   @Get('logout')
@@ -48,7 +57,7 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const user = req.user as AuthenticatedUser | undefined;
     if (user?.id) {
-      await this.authService.logout(user.id);
+      await this.authService.logout(user.id, user.accessToken);
     }
     res.clearCookie('SessionToken');
     return res.redirect('http://localhost:3000/');

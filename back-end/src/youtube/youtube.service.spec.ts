@@ -58,6 +58,21 @@ describe('YoutubeService and YoutubeController', () => {
     });
   });
 
+  it('uses sessionAccessToken from decrypted JWT cookie directly without querying MySQL', async () => {
+    const req = {
+      user: { id: 'user-1', accessToken: 'cookie-access-token' },
+    } as unknown as Request;
+
+    const getPlaylistsSpy = jest
+      .spyOn(youtubeApi, 'getPlaylists')
+      .mockResolvedValueOnce([]);
+
+    const playlists = await controller.getPlaylists(req);
+    expect(playlists).toEqual([]);
+    expect(getPlaylistsSpy).toHaveBeenCalledWith('cookie-access-token');
+    expect(mockPrismaService.user.findUnique).not.toHaveBeenCalled();
+  });
+
   it('delegates all YouTube operations to youtubeApi with the user access token', async () => {
     mockPrismaService.user.findUnique.mockResolvedValue({
       accessToken: 'yt-access-token',

@@ -12,7 +12,7 @@ import { PrismaService } from '../prisma.service';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'super-secret-default-key-change-me',
-      signOptions: { expiresIn: '7d' },
+      signOptions: { expiresIn: '1h' },
     }),
   ],
   providers: [AuthService, GoogleStrategy, JwtStrategy, PrismaService],

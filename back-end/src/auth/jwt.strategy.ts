@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { Request } from 'express';
+import { decryptToken } from './token-crypto';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
@@ -21,8 +22,12 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  validate(payload: { sub: string; email?: string }) {
-    // payload is the decoded JWT
-    return { id: payload.sub, email: payload.email };
+  validate(payload: { sub: string; email?: string; eat?: string }) {
+    const accessToken = payload.eat ? decryptToken(payload.eat) : null;
+    return {
+      id: payload.sub,
+      email: payload.email,
+      ...(accessToken ? { accessToken } : {}),
+    };
   }
 }
