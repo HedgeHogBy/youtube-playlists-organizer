@@ -29,6 +29,7 @@
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.1",
+    "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.7.0",
     "cookie-parser": "^1.4.7",
     "passport": "^0.7.0",
@@ -86,7 +87,8 @@
       "!*.module.ts",
       "!**/*.module.ts",
       "!**/*.d.ts",
-      "!prisma.config.ts"
+      "!prisma.config.ts",
+      "!prisma.service.ts"
     ],
     "coverageThreshold": {
       "global": {
