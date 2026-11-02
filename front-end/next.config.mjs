@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
+  experimental: {
+    proxyTimeout: 300_000, // 5 minutes for long synchronous AI categorization requests
+  },
   images: {
     remotePatterns: [
       {
