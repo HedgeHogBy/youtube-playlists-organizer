@@ -42,11 +42,13 @@ describe('RateLimitHandler', () => {
         error={rateLimitError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText('Rate Limit Reached')).toBeInTheDocument();
-    expect(screen.getAllByText(/60 seconds|1 minute/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/60 seconds|1 minute/i).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('does not display notification for non-rate-limit errors', () => {
@@ -55,7 +57,7 @@ describe('RateLimitHandler', () => {
         error={nonRateLimitError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.queryByText('Rate Limit Reached')).not.toBeInTheDocument();
@@ -63,11 +65,7 @@ describe('RateLimitHandler', () => {
 
   it('does not display notification when error is null', () => {
     render(
-      <RateLimitHandler
-        error={null}
-        onRetry={mockRetry}
-        onClear={mockClear}
-      />
+      <RateLimitHandler error={null} onRetry={mockRetry} onClear={mockClear} />,
     );
 
     expect(screen.queryByText('Rate Limit Reached')).not.toBeInTheDocument();
@@ -84,7 +82,7 @@ describe('RateLimitHandler', () => {
         error={customError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText(/120 seconds|2 minutes/i)).toBeInTheDocument();
@@ -103,7 +101,7 @@ describe('RateLimitHandler', () => {
         error={errorWithoutRetryAfter}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText(/60 seconds|1 minute/i)).toBeInTheDocument();
@@ -120,7 +118,7 @@ describe('RateLimitHandler', () => {
         error={customError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     expect(screen.getByText('Custom rate limit message')).toBeInTheDocument();
@@ -138,12 +136,7 @@ describe('RateLimitHandler', () => {
       retryAfter: 1,
     };
 
-    render(
-      <RateLimitHandler
-        error={shortError}
-        onRetry={mockRetry}
-      />
-    );
+    render(<RateLimitHandler error={shortError} onRetry={mockRetry} />);
 
     expect(screen.getByText('Rate Limit Reached')).toBeInTheDocument();
 
@@ -185,7 +178,7 @@ describe('RateLimitHandler', () => {
         error={shortError}
         onRetry={firstRetry}
         onClear={firstClear}
-      />
+      />,
     );
 
     rerender(
@@ -193,7 +186,7 @@ describe('RateLimitHandler', () => {
         error={shortError}
         onRetry={secondRetry}
         onClear={secondClear}
-      />
+      />,
     );
 
     act(() => {
@@ -214,7 +207,9 @@ describe('RateLimitHandler', () => {
   });
 
   it('logs error and resets isRetrying when onRetry rejects', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
     const retryFailure = new Error('Retry network failure');
     let rejectRetry!: (err: Error) => void;
     const retryPromise = new Promise<void>((_, reject) => {
@@ -232,7 +227,7 @@ describe('RateLimitHandler', () => {
         error={shortError}
         onRetry={mockRetry}
         onClear={mockClear}
-      />
+      />,
     );
 
     await act(async () => {
@@ -264,7 +259,8 @@ describe('RateLimitHandler', () => {
     let currentError: AppError | null = null;
 
     function TestHarness({ onRetry }: { onRetry: () => void | Promise<void> }) {
-      const { error, setError, RateLimitDisplay } = useRateLimitHandler(onRetry);
+      const { error, setError, RateLimitDisplay } =
+        useRateLimitHandler(onRetry);
       exposedSetError = setError;
       currentError = error;
       return (
@@ -289,7 +285,9 @@ describe('RateLimitHandler', () => {
     });
 
     expect(currentError).not.toBeNull();
-    expect(screen.getByTestId('has-error').textContent).toBe(ErrorCodes.YOUTUBE_RATE_LIMIT);
+    expect(screen.getByTestId('has-error').textContent).toBe(
+      ErrorCodes.YOUTUBE_RATE_LIMIT,
+    );
     expect(screen.getByText('Rate Limit Reached')).toBeInTheDocument();
 
     // Update onRetry prop to verify RateLimitDisplay dependency array

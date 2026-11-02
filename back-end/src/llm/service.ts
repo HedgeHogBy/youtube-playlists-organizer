@@ -7,11 +7,7 @@ import type {
   LLMCategorizationConfig,
   CategorizationResult,
 } from './types';
-import {
-  MAX_CATEGORIES_PER_BATCH,
-  TierUnavailableError,
-  LLMProviderError,
-} from './types';
+import { MAX_CATEGORIES_PER_BATCH, TierUnavailableError } from './types';
 import { openaiProvider, googleProvider, anthropicProvider } from './providers';
 import { resolveTier, type TierId } from './tiers';
 

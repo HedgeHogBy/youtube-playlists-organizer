@@ -23,39 +23,51 @@ app/
 ## Files
 
 ### `layout.tsx`
+
 Root layout component that wraps all pages. Configures:
+
 - Custom fonts (Geist Sans and Geist Mono)
 - Global CSS imports
 - HTML lang attribute
 - Body styling with antialiased text
 
 ### `page.tsx`
+
 Landing page at the root route (`/`). Entry point for the application where users:
+
 - See the application introduction
 - Connect their YouTube account via OAuth
 - Access the main dashboard after authentication
 
 ### `dashboard/`
+
 Dashboard page where authenticated users:
+
 - View all their YouTube playlists
 - Select a playlist to organize
 - See playlist metadata (video count, last updated)
 
 ### `videos/`
+
 Videos page where users:
+
 - Preview videos from the selected playlist
 - View cost estimates for AI analysis
 - Download playlist snapshots for backup
 
 ### `analyze/`
+
 Analysis page where users:
+
 - Select a categorization tier (`fast` or `quality`) and authorize estimated cost
 - Run AI-powered video categorization
 - View analysis progress
 - Resume persisted sorting preview sessions or cached analysis results
 
 ### `review/`
+
 Review page where users:
+
 - View AI-generated category suggestions
 - Edit categories (rename, merge, split)
 - Reassign videos via drag-and-drop
@@ -63,7 +75,9 @@ Review page where users:
 - Execute the categorization to create playlists
 
 ### `execute/`
+
 Execute page where users:
+
 - Create playlists and organize videos
 - View execution progress with real-time updates
 - Handle playlist name conflicts
@@ -72,7 +86,9 @@ Execute page where users:
 - View execution results and retry failed operations
 
 ### `restore/`
+
 Restore page where users:
+
 - Import previously downloaded playlist backups
 - Validate backup file structure
 - Preview videos to be restored
@@ -80,7 +96,9 @@ Restore page where users:
 - Execute restoration to create a new playlist
 
 ### `globals.css`
+
 Global Tailwind CSS configuration including:
+
 - Tailwind base, components, and utilities
 - CSS custom properties for theming
 - Global style resets

@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import * as youtubeApi from './youtube.api';
-import type { Playlist, Video } from '../types';
+import type { AppError, Playlist, Video } from '../types';
 
 @Injectable()
 export class YoutubeService {
@@ -59,7 +59,9 @@ export class YoutubeService {
     userId: string,
     playlistId: string,
     videoIds: string[],
-  ): Promise<Array<{ videoId: string; playlistItemId?: string; error?: any }>> {
+  ): Promise<
+    Array<{ videoId: string; playlistItemId?: string; error?: AppError }>
+  > {
     const token = await this.getAccessToken(userId);
     return youtubeApi.addVideosToPlaylist(token, playlistId, videoIds);
   }
@@ -67,7 +69,9 @@ export class YoutubeService {
   async removeVideosFromPlaylist(
     userId: string,
     playlistItemIds: string[],
-  ): Promise<Array<{ playlistItemId: string; success: boolean; error?: any }>> {
+  ): Promise<
+    Array<{ playlistItemId: string; success: boolean; error?: AppError }>
+  > {
     const token = await this.getAccessToken(userId);
     return youtubeApi.removeVideosFromPlaylist(token, playlistItemIds);
   }

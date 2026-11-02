@@ -3,16 +3,19 @@
 To run the application using real YouTube data instead of mock fixtures, configure OAuth 2.0 credentials in Google Cloud Console and set up environment variables.
 
 ## Step 1: Create a Google Cloud Project
+
 1. Navigate to the [Google Cloud Console](https://console.cloud.google.com/).
 2. Click the project dropdown and select **New Project**.
 3. Name the project (e.g. "YouTube Playlist Organizer") and click **Create**.
 
 ## Step 2: Enable the YouTube Data API v3
+
 1. In the navigation menu, open **APIs & Services** > **Library**.
 2. Search for **YouTube Data API v3**.
 3. Click on it and select **Enable**.
 
 ## Step 3: Configure OAuth Consent Screen
+
 1. Go to **APIs & Services** > **OAuth consent screen**.
 2. Select **External** User Type and click **Create**.
 3. Fill in required App name, User support email, and Developer contact information.
@@ -22,6 +25,7 @@ To run the application using real YouTube data instead of mock fixtures, configu
 5. Under **Test Users**, add the Google email accounts you plan to test with.
 
 ## Step 4: Create OAuth Credentials
+
 1. Go to **APIs & Services** > **Credentials**.
 2. Click **Create Credentials** > **OAuth client ID**.
 3. Application type: **Web application**.
@@ -34,6 +38,7 @@ To run the application using real YouTube data instead of mock fixtures, configu
 6. Copy the generated **Client ID** and **Client Secret**.
 
 ## Step 5: Configure Environment Variables
+
 Configure `.env.local` in `front-end/` and `.env` in `back-end/`:
 
 ```env

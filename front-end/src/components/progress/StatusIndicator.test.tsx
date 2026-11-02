@@ -185,7 +185,11 @@ describe('StatusBadge', () => {
     );
 
     rerender(<StatusBadge status="success" size="lg" />);
-    expect(container.firstElementChild).toHaveClass('text-base', 'px-3', 'py-1');
+    expect(container.firstElementChild).toHaveClass(
+      'text-base',
+      'px-3',
+      'py-1',
+    );
   });
 
   it('forwards custom className to StatusBadge', () => {

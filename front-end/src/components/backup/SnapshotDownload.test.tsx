@@ -1,7 +1,14 @@
 // SnapshotDownload component tests
 // Requirements: 11.2
 
-import { render, screen, fireEvent, cleanup, renderHook, act } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  renderHook,
+  act,
+} from '@testing-library/react';
 import {
   SnapshotDownload,
   generateFilename,
@@ -37,7 +44,9 @@ afterEach(() => {
 });
 
 // Sample snapshot for testing
-const createMockSnapshot = (overrides?: Partial<PlaylistSnapshot>): PlaylistSnapshot => ({
+const createMockSnapshot = (
+  overrides?: Partial<PlaylistSnapshot>,
+): PlaylistSnapshot => ({
   playlistId: 'PLtest123',
   playlistTitle: 'My Test Playlist',
   createdAt: '2024-01-15T10:30:00.000Z',
@@ -75,7 +84,9 @@ describe('SnapshotDownload', () => {
 
     it('renders with custom children text', () => {
       const snapshot = createMockSnapshot();
-      render(<SnapshotDownload snapshot={snapshot}>Save Backup</SnapshotDownload>);
+      render(
+        <SnapshotDownload snapshot={snapshot}>Save Backup</SnapshotDownload>,
+      );
 
       const button = screen.getByRole('button');
       expect(button).toHaveTextContent('Save Backup');
@@ -97,12 +108,14 @@ describe('SnapshotDownload', () => {
     });
 
     it('has correct aria-label with playlist title', () => {
-      const snapshot = createMockSnapshot({ playlistTitle: 'My Awesome Playlist' });
+      const snapshot = createMockSnapshot({
+        playlistTitle: 'My Awesome Playlist',
+      });
       render(<SnapshotDownload snapshot={snapshot} />);
 
       expect(screen.getByRole('button')).toHaveAttribute(
         'aria-label',
-        'Download backup for My Awesome Playlist'
+        'Download backup for My Awesome Playlist',
       );
     });
   });
@@ -118,7 +131,7 @@ describe('SnapshotDownload', () => {
           snapshot={snapshot}
           onDownloadStart={onDownloadStart}
           onDownloadComplete={onDownloadComplete}
-        />
+        />,
       );
 
       const button = screen.getByRole('button');
@@ -138,7 +151,9 @@ describe('SnapshotDownload', () => {
       fireEvent.click(screen.getByRole('button'));
 
       expect(mockCreateObjectURL).toHaveBeenCalledTimes(1);
-      const blobArg = (mockCreateObjectURL.mock.calls[0] as unknown as [Blob])[0];
+      const blobArg = (
+        mockCreateObjectURL.mock.calls[0] as unknown as [Blob]
+      )[0];
       expect(blobArg).toBeInstanceOf(Blob);
       expect(blobArg.type).toBe('application/json');
       expect(blobArg.size).toBe(exportSnapshot(snapshot).length);
@@ -150,17 +165,23 @@ describe('SnapshotDownload', () => {
 
     it('calls onDownloadError when snapshot is null and click handler is invoked', () => {
       const onDownloadError = vi.fn();
-      render(<SnapshotDownload snapshot={null} onDownloadError={onDownloadError} />);
+      render(
+        <SnapshotDownload snapshot={null} onDownloadError={onDownloadError} />,
+      );
 
       const button = screen.getByRole('button') as HTMLButtonElement;
-      const reactPropsKey = Object.keys(button).find((key) => key.startsWith('__reactProps$'));
+      const reactPropsKey = Object.keys(button).find((key) =>
+        key.startsWith('__reactProps$'),
+      );
       if (reactPropsKey) {
-        (button as unknown as Record<string, { onClick?: () => void }>)[reactPropsKey]?.onClick?.();
+        (button as unknown as Record<string, { onClick?: () => void }>)[
+          reactPropsKey
+        ]?.onClick?.();
       }
 
       expect(onDownloadError).toHaveBeenCalledTimes(1);
       expect(onDownloadError.mock.calls[0][0]).toEqual(
-        new Error('No snapshot available to download')
+        new Error('No snapshot available to download'),
       );
     });
 
@@ -172,7 +193,12 @@ describe('SnapshotDownload', () => {
         throw new Error('Disk full');
       });
 
-      render(<SnapshotDownload snapshot={snapshot} onDownloadError={onDownloadError} />);
+      render(
+        <SnapshotDownload
+          snapshot={snapshot}
+          onDownloadError={onDownloadError}
+        />,
+      );
       const button = screen.getByRole('button');
       fireEvent.click(button);
 
@@ -186,7 +212,7 @@ describe('SnapshotDownload', () => {
       fireEvent.click(button);
 
       expect(onDownloadError).toHaveBeenLastCalledWith(
-        new Error('Failed to download snapshot')
+        new Error('Failed to download snapshot'),
       );
     });
 
@@ -196,11 +222,17 @@ describe('SnapshotDownload', () => {
       const onComplete2 = vi.fn();
 
       const { rerender } = render(
-        <SnapshotDownload snapshot={snapshot} onDownloadComplete={onComplete1} />
+        <SnapshotDownload
+          snapshot={snapshot}
+          onDownloadComplete={onComplete1}
+        />,
       );
 
       rerender(
-        <SnapshotDownload snapshot={snapshot} onDownloadComplete={onComplete2} />
+        <SnapshotDownload
+          snapshot={snapshot}
+          onDownloadComplete={onComplete2}
+        />,
       );
 
       fireEvent.click(screen.getByRole('button'));
@@ -297,7 +329,9 @@ describe('useSnapshotDownload', () => {
 
     expect(success).toBe(false);
     expect(result.current.isDownloading).toBe(false);
-    expect(result.current.error).toEqual(new Error('Failed to download snapshot'));
+    expect(result.current.error).toEqual(
+      new Error('Failed to download snapshot'),
+    );
 
     // Subsequent successful download clears previous error
     act(() => {

@@ -256,11 +256,13 @@ describe('useAppStore (Actions & State)', () => {
         videoIds: ['v4'],
         confidence: 0.7,
       };
-      useAppStore.getState().setCategories([
-        mockCategory,
-        { id: 'cat-2', name: 'Other', videoIds: ['v3'], confidence: 0.8 },
-        untouchedCat,
-      ]);
+      useAppStore
+        .getState()
+        .setCategories([
+          mockCategory,
+          { id: 'cat-2', name: 'Other', videoIds: ['v3'], confidence: 0.8 },
+          untouchedCat,
+        ]);
 
       useAppStore.getState().moveVideo('v1', 'cat-1', 'cat-2');
 
@@ -776,9 +778,8 @@ describe('useAppStore (Actions & State)', () => {
         .getState()
         .loadPreviewSession(sessionWithVideosLengthFallback);
       expect(
-        useAppStore
-          .getState()
-          .playlists.find((p) => p.id === 'pl-fallback-len')?.videoCount,
+        useAppStore.getState().playlists.find((p) => p.id === 'pl-fallback-len')
+          ?.videoCount,
       ).toBe(1);
 
       const sessionWithZeroLengthFallback: SortingPreviewSession = {

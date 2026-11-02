@@ -69,7 +69,12 @@ describe('ProgressBar', () => {
     expect(screen.queryByText(/\/ 20/)).not.toBeInTheDocument();
 
     rerender(
-      <ProgressBar value={50} label="Test" current={5} showPercentage={false} />,
+      <ProgressBar
+        value={50}
+        label="Test"
+        current={5}
+        showPercentage={false}
+      />,
     );
     expect(screen.queryByText(/5 \//)).not.toBeInTheDocument();
 

@@ -162,9 +162,7 @@ describe('SessionProvider', () => {
 
     function Consumer() {
       sessionCtx = useSession();
-      return (
-        <span data-testid="last-activity">{sessionCtx.lastActivity}</span>
-      );
+      return <span data-testid="last-activity">{sessionCtx.lastActivity}</span>;
     }
 
     render(

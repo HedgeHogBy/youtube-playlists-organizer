@@ -164,8 +164,7 @@ export function ExecuteClient() {
     setStartTime(Date.now());
     setExecutionStatus('running');
 
-    const playlistIdToTrack =
-      currentSnapshot?.playlistId || selectedPlaylistId;
+    const playlistIdToTrack = currentSnapshot?.playlistId || selectedPlaylistId;
     if (playlistIdToTrack) {
       updatePreviewSessionStatus(playlistIdToTrack, 'in_execution').catch((e) =>
         console.error('Failed to mark preview session in_execution:', e),
@@ -398,8 +397,7 @@ export function ExecuteClient() {
     setStartTime(Date.now());
     setExecutionStatus('running');
 
-    const playlistIdToTrack =
-      currentSnapshot?.playlistId || selectedPlaylistId;
+    const playlistIdToTrack = currentSnapshot?.playlistId || selectedPlaylistId;
     if (playlistIdToTrack) {
       updatePreviewSessionStatus(playlistIdToTrack, 'in_execution').catch((e) =>
         console.error('Failed to mark preview session in_execution:', e),

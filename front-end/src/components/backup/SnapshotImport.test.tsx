@@ -1,8 +1,20 @@
 // SnapshotImport component tests
 // Requirements: 11.7, 11.8
 
-import { render, screen, fireEvent, cleanup, waitFor, renderHook, act } from '@testing-library/react';
-import { SnapshotImport, readFileAsText, useSnapshotImport } from './SnapshotImport';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  waitFor,
+  renderHook,
+  act,
+} from '@testing-library/react';
+import {
+  SnapshotImport,
+  readFileAsText,
+  useSnapshotImport,
+} from './SnapshotImport';
 import * as backupModule from '@/lib/backup';
 import type { PlaylistSnapshot } from '@/lib/types';
 
@@ -36,7 +48,11 @@ const createValidSnapshot = (): PlaylistSnapshot => ({
 });
 
 // Helper to create a mock File
-function createMockFile(content: string, filename: string, type = 'application/json'): File {
+function createMockFile(
+  content: string,
+  filename: string,
+  type = 'application/json',
+): File {
   return new File([content], filename, { type });
 }
 
@@ -53,7 +69,10 @@ function createInvalidJsonFile(): File {
 
 // Helper to create a file with invalid snapshot structure
 function createInvalidSnapshotFile(): File {
-  return createMockFile(JSON.stringify({ foo: 'bar' }), 'invalid-snapshot.json');
+  return createMockFile(
+    JSON.stringify({ foo: 'bar' }),
+    'invalid-snapshot.json',
+  );
 }
 
 // Helper to simulate selecting a file in the hidden input.
@@ -82,7 +101,9 @@ describe('SnapshotImport', () => {
       expect(btn).toBeInTheDocument();
       expect(btn).not.toBeDisabled();
 
-      const dropZone = container.querySelector('[class*="border-dashed"]') as HTMLElement;
+      const dropZone = container.querySelector(
+        '[class*="border-dashed"]',
+      ) as HTMLElement;
       expect(dropZone).toHaveClass('border-muted-foreground/25');
       expect(dropZone).not.toHaveClass('border-primary');
       expect(dropZone).not.toHaveClass('cursor-not-allowed', 'opacity-50');
@@ -92,18 +113,28 @@ describe('SnapshotImport', () => {
 
     it('renders with custom children text', () => {
       const onImport = vi.fn();
-      render(<SnapshotImport onImport={onImport}>Choose Backup</SnapshotImport>);
+      render(
+        <SnapshotImport onImport={onImport}>Choose Backup</SnapshotImport>,
+      );
 
-      expect(screen.getByRole('button', { name: /choose backup/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /choose backup/i }),
+      ).toBeInTheDocument();
     });
 
     it('is disabled when disabled prop is true', () => {
       const onImport = vi.fn();
-      const { container } = render(<SnapshotImport onImport={onImport} disabled />);
+      const { container } = render(
+        <SnapshotImport onImport={onImport} disabled />,
+      );
 
-      expect(screen.getByRole('button', { name: /select file/i })).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: /select file/i }),
+      ).toBeDisabled();
       expect(screen.getByLabelText(/upload snapshot file/i)).toBeDisabled();
-      const dropZone = container.querySelector('[class*="border-dashed"]') as HTMLElement;
+      const dropZone = container.querySelector(
+        '[class*="border-dashed"]',
+      ) as HTMLElement;
       expect(dropZone).toHaveClass('cursor-not-allowed', 'opacity-50');
     });
 
@@ -111,7 +142,9 @@ describe('SnapshotImport', () => {
       const onImport = vi.fn();
       render(<SnapshotImport onImport={onImport} />);
 
-      const fileInput = screen.getByLabelText(/upload snapshot file/i) as HTMLInputElement;
+      const fileInput = screen.getByLabelText(
+        /upload snapshot file/i,
+      ) as HTMLInputElement;
       expect(fileInput).toHaveAttribute('accept', '.json,application/json');
       expect(fileInput).not.toBeDisabled();
 
@@ -124,7 +157,7 @@ describe('SnapshotImport', () => {
     it('applies custom className', () => {
       const onImport = vi.fn();
       const { container } = render(
-        <SnapshotImport onImport={onImport} className="custom-class" />
+        <SnapshotImport onImport={onImport} className="custom-class" />,
       );
 
       expect(container.firstChild).toHaveClass('custom-class');
@@ -157,9 +190,13 @@ describe('SnapshotImport', () => {
         selectFile(fileInput, file);
 
         // Assert loading state UI
-        expect(screen.getByRole('button', { name: 'Importing...' })).toBeDisabled();
+        expect(
+          screen.getByRole('button', { name: 'Importing...' }),
+        ).toBeDisabled();
         expect(fileInput).toBeDisabled();
-        expect(screen.getByText('Processing backup.json...')).toBeInTheDocument();
+        expect(
+          screen.getByText('Processing backup.json...'),
+        ).toBeInTheDocument();
 
         // Finish loading
         await act(async () => {
@@ -167,9 +204,13 @@ describe('SnapshotImport', () => {
         });
 
         expect(onImport).toHaveBeenCalledTimes(1);
-        expect(screen.getByRole('button', { name: 'Select File' })).not.toBeDisabled();
+        expect(
+          screen.getByRole('button', { name: 'Select File' }),
+        ).not.toBeDisabled();
         expect(screen.getByText('Selected: backup.json')).toBeInTheDocument();
-        expect(screen.queryByText(/validation failed/i)).not.toBeInTheDocument();
+        expect(
+          screen.queryByText(/validation failed/i),
+        ).not.toBeInTheDocument();
       } finally {
         global.FileReader = OriginalFileReader;
       }
@@ -189,13 +230,20 @@ describe('SnapshotImport', () => {
       try {
         const onImport = vi.fn();
         const onValidationError = vi.fn();
-        render(<SnapshotImport onImport={onImport} onValidationError={onValidationError} />);
+        render(
+          <SnapshotImport
+            onImport={onImport}
+            onValidationError={onValidationError}
+          />,
+        );
 
         const fileInput = screen.getByLabelText(/upload snapshot file/i);
         selectFile(fileInput, createValidJsonFile());
 
         await waitFor(() => {
-          expect(onValidationError).toHaveBeenCalledWith(['Failed to read file']);
+          expect(onValidationError).toHaveBeenCalledWith([
+            'Failed to read file',
+          ]);
         });
         expect(screen.getByText('Failed to read file')).toBeInTheDocument();
         expect(onImport).not.toHaveBeenCalled();
@@ -205,12 +253,19 @@ describe('SnapshotImport', () => {
     });
 
     it('handles non-Error thrown during processFile', async () => {
-      const spy = vi.spyOn(backupModule, 'safeImportSnapshot').mockImplementationOnce(() => {
-        throw 'string error';
-      });
+      const spy = vi
+        .spyOn(backupModule, 'safeImportSnapshot')
+        .mockImplementationOnce(() => {
+          throw 'string error';
+        });
       const onImport = vi.fn();
       const onValidationError = vi.fn();
-      render(<SnapshotImport onImport={onImport} onValidationError={onValidationError} />);
+      render(
+        <SnapshotImport
+          onImport={onImport}
+          onValidationError={onValidationError}
+        />,
+      );
 
       const fileInput = screen.getByLabelText(/upload snapshot file/i);
       selectFile(fileInput, createValidJsonFile());
@@ -252,10 +307,16 @@ describe('SnapshotImport', () => {
     it('does not process anything when the change event has no file', () => {
       const onImport = vi.fn();
       const onImportStart = vi.fn();
-      render(<SnapshotImport onImport={onImport} onImportStart={onImportStart} />);
+      render(
+        <SnapshotImport onImport={onImport} onImportStart={onImportStart} />,
+      );
 
       const fileInput = screen.getByLabelText(/upload snapshot file/i);
-      Object.defineProperty(fileInput, 'value', { configurable: true, get: () => '', set: () => {} });
+      Object.defineProperty(fileInput, 'value', {
+        configurable: true,
+        get: () => '',
+        set: () => {},
+      });
       fireEvent.change(fileInput, { target: { files: [] } });
 
       expect(onImportStart).not.toHaveBeenCalled();
@@ -265,7 +326,9 @@ describe('SnapshotImport', () => {
     it('calls onImportStart when file is selected', async () => {
       const onImport = vi.fn();
       const onImportStart = vi.fn();
-      render(<SnapshotImport onImport={onImport} onImportStart={onImportStart} />);
+      render(
+        <SnapshotImport onImport={onImport} onImportStart={onImportStart} />,
+      );
 
       const fileInput = screen.getByLabelText(/upload snapshot file/i);
       const file = createValidJsonFile();
@@ -281,7 +344,10 @@ describe('SnapshotImport', () => {
       const onImport = vi.fn();
       const onValidationError = vi.fn();
       const { container } = render(
-        <SnapshotImport onImport={onImport} onValidationError={onValidationError} />
+        <SnapshotImport
+          onImport={onImport}
+          onValidationError={onValidationError}
+        />,
       );
 
       const fileInput = screen.getByLabelText(/upload snapshot file/i);
@@ -293,7 +359,9 @@ describe('SnapshotImport', () => {
         expect(onValidationError).toHaveBeenCalledTimes(1);
       });
 
-      const dropZone = container.querySelector('[class*="border-dashed"]') as HTMLElement;
+      const dropZone = container.querySelector(
+        '[class*="border-dashed"]',
+      ) as HTMLElement;
       expect(dropZone).toHaveClass('border-destructive/50');
       expect(onImport).not.toHaveBeenCalled();
     });
@@ -322,7 +390,15 @@ describe('SnapshotImport', () => {
         snapshot: null,
         validation: {
           valid: false,
-          errors: ['Err 1', 'Err 2', 'Err 3', 'Err 4', 'Err 5', 'Err 6', 'Err 7'],
+          errors: [
+            'Err 1',
+            'Err 2',
+            'Err 3',
+            'Err 4',
+            'Err 5',
+            'Err 6',
+            'Err 7',
+          ],
         },
       });
       rerender(<SnapshotImport onImport={vi.fn()} />);
@@ -339,17 +415,21 @@ describe('SnapshotImport', () => {
     });
 
     it('does not render error box if status is error but errors array is empty', async () => {
-      const spy = vi.spyOn(backupModule, 'safeImportSnapshot').mockReturnValueOnce({
-        snapshot: null,
-        validation: { valid: false, errors: [] },
-      });
+      const spy = vi
+        .spyOn(backupModule, 'safeImportSnapshot')
+        .mockReturnValueOnce({
+          snapshot: null,
+          validation: { valid: false, errors: [] },
+        });
 
       render(<SnapshotImport onImport={vi.fn()} />);
       const fileInput = screen.getByLabelText(/upload snapshot file/i);
       selectFile(fileInput, createInvalidSnapshotFile());
 
       await waitFor(() => {
-        expect(screen.getByText('Selected: invalid-snapshot.json')).toBeInTheDocument();
+        expect(
+          screen.getByText('Selected: invalid-snapshot.json'),
+        ).toBeInTheDocument();
       });
       expect(screen.queryByText(/validation failed/i)).not.toBeInTheDocument();
       spy.mockRestore();
@@ -367,13 +447,17 @@ describe('SnapshotImport', () => {
       await waitFor(() => {
         expect(screen.getByText(/validation failed/i)).toBeInTheDocument();
       });
-      expect(screen.getByText('Selected: invalid-snapshot.json')).toBeInTheDocument();
+      expect(
+        screen.getByText('Selected: invalid-snapshot.json'),
+      ).toBeInTheDocument();
 
       const dismissButton = screen.getByRole('button', { name: /dismiss/i });
       fireEvent.click(dismissButton);
 
       expect(screen.queryByText(/validation failed/i)).not.toBeInTheDocument();
-      expect(screen.queryByText('Selected: invalid-snapshot.json')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Selected: invalid-snapshot.json'),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -382,10 +466,15 @@ describe('SnapshotImport', () => {
       const onImport = vi.fn();
       const { container } = render(<SnapshotImport onImport={onImport} />);
 
-      const dropZone = container.querySelector('[class*="border-dashed"]') as HTMLElement;
+      const dropZone = container.querySelector(
+        '[class*="border-dashed"]',
+      ) as HTMLElement;
       expect(dropZone).toBeInTheDocument();
 
-      const dragOverEvent = new Event('dragover', { bubbles: true, cancelable: true });
+      const dragOverEvent = new Event('dragover', {
+        bubbles: true,
+        cancelable: true,
+      });
       const overPreventSpy = vi.spyOn(dragOverEvent, 'preventDefault');
       const overStopSpy = vi.spyOn(dragOverEvent, 'stopPropagation');
       fireEvent(dropZone, dragOverEvent);
@@ -394,7 +483,10 @@ describe('SnapshotImport', () => {
       expect(overStopSpy).toHaveBeenCalledTimes(1);
       expect(dropZone).toHaveClass('border-primary', 'bg-primary/5');
 
-      const dragLeaveEvent = new Event('dragleave', { bubbles: true, cancelable: true });
+      const dragLeaveEvent = new Event('dragleave', {
+        bubbles: true,
+        cancelable: true,
+      });
       const leavePreventSpy = vi.spyOn(dragLeaveEvent, 'preventDefault');
       const leaveStopSpy = vi.spyOn(dragLeaveEvent, 'stopPropagation');
       fireEvent(dropZone, dragLeaveEvent);
@@ -426,7 +518,11 @@ describe('SnapshotImport', () => {
       const { container } = render(<SnapshotImport onImport={onImport} />);
       const dropZone = container.querySelector('[class*="border-dashed"]')!;
 
-      const file = createMockFile(JSON.stringify(createValidSnapshot()), 'backup.json', 'text/plain');
+      const file = createMockFile(
+        JSON.stringify(createValidSnapshot()),
+        'backup.json',
+        'text/plain',
+      );
       fireEvent.drop(dropZone, { dataTransfer: { files: [file] } });
 
       await waitFor(() => {
@@ -439,7 +535,11 @@ describe('SnapshotImport', () => {
       const { container } = render(<SnapshotImport onImport={onImport} />);
       const dropZone = container.querySelector('[class*="border-dashed"]')!;
 
-      const file = createMockFile(JSON.stringify(createValidSnapshot()), 'backup_data', 'application/json');
+      const file = createMockFile(
+        JSON.stringify(createValidSnapshot()),
+        'backup_data',
+        'application/json',
+      );
       fireEvent.drop(dropZone, { dataTransfer: { files: [file] } });
 
       await waitFor(() => {
@@ -451,7 +551,10 @@ describe('SnapshotImport', () => {
       const onImport = vi.fn();
       const onValidationError = vi.fn();
       const { container } = render(
-        <SnapshotImport onImport={onImport} onValidationError={onValidationError} />
+        <SnapshotImport
+          onImport={onImport}
+          onValidationError={onValidationError}
+        />,
       );
       const dropZone = container.querySelector('[class*="border-dashed"]')!;
 
@@ -459,7 +562,9 @@ describe('SnapshotImport', () => {
       fireEvent.drop(dropZone, { dataTransfer: { files: [file] } });
 
       await waitFor(() => {
-        expect(onValidationError).toHaveBeenCalledWith(['Please select a JSON file']);
+        expect(onValidationError).toHaveBeenCalledWith([
+          'Please select a JSON file',
+        ]);
       });
       expect(screen.getByText('Please select a JSON file')).toBeInTheDocument();
       expect(onImport).not.toHaveBeenCalled();
@@ -467,7 +572,9 @@ describe('SnapshotImport', () => {
 
     it('does not process drop when disabled', async () => {
       const onImport = vi.fn();
-      const { container } = render(<SnapshotImport onImport={onImport} disabled />);
+      const { container } = render(
+        <SnapshotImport onImport={onImport} disabled />,
+      );
 
       const dropZone = container.querySelector('[class*="border-dashed"]');
       const file = createValidJsonFile();
@@ -504,7 +611,9 @@ describe('readFileAsText', () => {
 
     try {
       const file = new File(['abc'], 'test.txt');
-      await expect(readFileAsText(file)).rejects.toThrow('Failed to read file as text');
+      await expect(readFileAsText(file)).rejects.toThrow(
+        'Failed to read file as text',
+      );
     } finally {
       global.FileReader = OriginalFileReader;
     }
@@ -545,7 +654,10 @@ describe('useSnapshotImport hook', () => {
 
     // Import valid string
     act(() => {
-      const res = result.current.importFromString(JSON.stringify(createValidSnapshot()), 'manual.json');
+      const res = result.current.importFromString(
+        JSON.stringify(createValidSnapshot()),
+        'manual.json',
+      );
       expect(res.validation.valid).toBe(true);
     });
 
@@ -614,9 +726,11 @@ describe('useSnapshotImport hook', () => {
     expect(result.current.hasError).toBe(true);
 
     // 3. Exception thrown (Error instance)
-    const spy = vi.spyOn(backupModule, 'safeImportSnapshot').mockImplementationOnce(() => {
-      throw new Error('custom read error');
-    });
+    const spy = vi
+      .spyOn(backupModule, 'safeImportSnapshot')
+      .mockImplementationOnce(() => {
+        throw new Error('custom read error');
+      });
     await act(async () => {
       const res = await result.current.importFromFile(validFile);
       expect(res).toEqual({

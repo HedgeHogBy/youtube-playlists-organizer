@@ -438,7 +438,8 @@ describe('RestoreClient', () => {
           json: async () => ({
             success: true,
             playlistId: 'new-playlist-id',
-            playlistUrl: 'https://www.youtube.com/playlist?list=new-playlist-id',
+            playlistUrl:
+              'https://www.youtube.com/playlist?list=new-playlist-id',
             videosRestored: 1,
             failedVideos: [],
             preview: false,

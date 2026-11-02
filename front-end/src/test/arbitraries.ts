@@ -176,10 +176,7 @@ export const invalidApiKeyArbitrary = fc.oneof(
   fc.string({ minLength: 1, maxLength: 10 }),
   fc
     .string({ minLength: 1, maxLength: 50 })
-    .filter(
-      (s) =>
-        !s.startsWith('sk-') && !s.startsWith('AIza'),
-    ),
+    .filter((s) => !s.startsWith('sk-') && !s.startsWith('AIza')),
 );
 
 // ============================================

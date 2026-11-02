@@ -1,6 +1,6 @@
 # Production YouTube OAuth Setup Guide
 
-To run your application using real YouTube data instead of the mock environment, you must create a Google Cloud project, configure OAuth 2.0 credentials, and set up your environment variables for production. 
+To run your application using real YouTube data instead of the mock environment, you must create a Google Cloud project, configure OAuth 2.0 credentials, and set up your environment variables for production.
 
 Follow these step-by-step instructions:
 
@@ -43,7 +43,7 @@ Follow these step-by-step instructions:
 3. Select **Application type**: **Web application**.
 4. Name it (e.g., "Web Client 1").
 5. Under **Authorized JavaScript origins**, add your production URL:
-   - e.g., `https://your-production-domain.com` 
+   - e.g., `https://your-production-domain.com`
    - (For local testing, you can add `http://localhost:3000`)
 6. Under **Authorized redirect URIs**, add the NextAuth callback URL:
    - e.g., `https://your-production-domain.com/api/auth/callback/google`
@@ -93,5 +93,6 @@ If you are running the application on your own server/hosting:
    ```
 
 > [!IMPORTANT]
+>
 > - Ensure you are starting the application with `npm start` and not `npm run dev:mock`. The `dev:mock` script forces `NEXT_PUBLIC_USE_MOCK_DATA=true` which bypasses NextAuth and uses mock lists.
 > - When logging in for the first time, Google will display a warning screen if you haven't fully verified the application because you are requesting sensitive scopes (managing YouTube data). Since it's likely just for you, you can bypass the warnings by clicking **Advanced** -> **Go to [App Name] (unsafe)**.

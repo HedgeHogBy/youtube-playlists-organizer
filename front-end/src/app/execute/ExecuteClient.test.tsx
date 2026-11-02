@@ -1208,7 +1208,10 @@ describe('ExecuteClient', () => {
     );
 
     (global.fetch as any)
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ playlists: [] }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ playlists: [] }),
+      })
       .mockResolvedValueOnce({ ok: false, json: async () => ({}) })
       .mockResolvedValueOnce({
         ok: false,
@@ -1316,7 +1319,10 @@ describe('ExecuteClient', () => {
     );
 
     (global.fetch as any)
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ playlists: [] }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ playlists: [] }),
+      })
       .mockRejectedValueOnce('batch-remove-non-error');
 
     const { unmount } = render(<ExecuteClient />);
@@ -1415,7 +1421,10 @@ describe('ExecuteClient', () => {
     );
 
     (global.fetch as any)
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ playlists: [] }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ playlists: [] }),
+      })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({ successCount: 1, failureCount: 0, results: [] }),

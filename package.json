@@ -2,6 +2,9 @@
   "name": "youtube-playlists-organizer",
   "version": "0.5.0",
   "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "workspaces": [
     "front-end",
     "back-end"
@@ -10,11 +13,23 @@
     "dev": "npm run dev --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "verify": "npm run verify --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "ts:check": "npm run ts:check --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "install:all": "npm install",
     "openspec": "openspec",
-    "opsx": "openspec"
+    "opsx": "openspec",
+    "postinstall": "lefthook install"
   },
   "devDependencies": {
-    "@fission-ai/openspec": "^1.8.0"
+    "@commitlint/cli": "^19.8.0",
+    "@commitlint/config-conventional": "^19.8.0",
+    "@fission-ai/openspec": "^1.8.0",
+    "@secretlint/secretlint-rule-preset-recommend": "^9.0.0",
+    "lefthook": "^1.11.0",
+    "prettier": "^3.8.3",
+    "secretlint": "^9.0.0"
   }
 }

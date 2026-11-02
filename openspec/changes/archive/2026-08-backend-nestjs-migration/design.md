@@ -19,11 +19,13 @@
 ```
 
 ## Data Persistence (Prisma Schema)
+
 - `User`: User profile, YouTube channel details, encrypted tokens.
 - `PlaylistCache`: Cached categorization results keyed by `playlistId` + `contentHash`.
 - `ExecutionRecord`: Resumable execution progress and history.
 
 ## Security
+
 - Stateless JWTs exchanged via secure `HttpOnly` cookies (`SessionToken`).
 - YouTube API access and refresh tokens encrypted at rest.
 - User LLM API keys remain client-side (BYOK).

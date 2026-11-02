@@ -3,6 +3,7 @@
 This project is a monorepo consisting of a Next.js front-end and a NestJS back-end.
 
 ## Core Architecture
+
 - **`front-end/`**: Next.js 14 web application providing the user interface, utilizing Tailwind CSS, shadcn/ui.
 - **`back-end/`**: NestJS application providing the RESTful APIs, utilizing Prisma ORM and pointing to a MySQL database (run via Docker Compose).
 
@@ -36,6 +37,7 @@ This project is a monorepo consisting of a Next.js front-end and a NestJS back-e
 ## Conventions
 
 ### Front-End Constraints
+
 - Place new UI pages in `front-end/src/app/` using Next.js App Router.
 - Group components by feature domain (auth, playlist, ui), not component type.
 - Shared UI primitives stay in `src/components/ui/` (shadcn/ui convention).
@@ -43,9 +45,11 @@ This project is a monorepo consisting of a Next.js front-end and a NestJS back-e
 - No sensitive database calls are made directly from the frontend.
 
 ### Back-End Constraints
+
 - API routes are built using NestJS controllers in `back-end/src/`.
 - Services contain all robust business logic, interacting with `PrismaService` which represents the Data layer.
 - Ensure proper use of DTOs and decorators for validation (`class-validator`).
 
 ### Infrastructure / Deployment
+
 - A local `docker-compose.yml` ensures that a clean MySQL 8.0 instance runs for the backend. Use Prisma to manage migrations and schema structure.

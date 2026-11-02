@@ -126,7 +126,6 @@ import type {
   ExecutionState,
 } from '@/lib/types';
 
-
 /**
  * Creates a minimal valid VideoMetadata object
  */
@@ -258,4 +257,3 @@ export function isValidOpenAiApiKey(str: string): boolean {
 export function isValidContentHash(str: string): boolean {
   return /^[a-f0-9]{64}$/i.test(str);
 }
-

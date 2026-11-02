@@ -151,7 +151,9 @@ describe('DashboardClient', () => {
         ).toBeInTheDocument();
       });
 
-      expect(screen.queryByText('Failed to load playlists')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Failed to load playlists'),
+      ).not.toBeInTheDocument();
 
       const watchLaterCard = screen.getByRole('button', {
         name: /Watch Later \(Watch Later\), 42 videos/i,
@@ -300,7 +302,9 @@ describe('DashboardClient', () => {
     });
 
     it('should fallback to unexpected error message when non-Error is thrown', async () => {
-      (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValue('network down');
+      (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValue(
+        'network down',
+      );
 
       render(<DashboardClient user={mockUser} />);
 
@@ -341,7 +345,9 @@ describe('DashboardClient', () => {
 
       render(<DashboardClient user={mockUser} />);
 
-      const retryBtn = await screen.findByRole('button', { name: /Try Again/i });
+      const retryBtn = await screen.findByRole('button', {
+        name: /Try Again/i,
+      });
       await user.click(retryBtn);
 
       expect(reloadMock).toHaveBeenCalledTimes(1);
@@ -371,8 +377,12 @@ describe('DashboardClient', () => {
       rerender(<DashboardClient user={mockUser} />);
 
       await waitFor(() => {
-        expect(screen.queryByText('First attempt failed')).not.toBeInTheDocument();
-        expect(screen.queryByText('Failed to load playlists')).not.toBeInTheDocument();
+        expect(
+          screen.queryByText('First attempt failed'),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByText('Failed to load playlists'),
+        ).not.toBeInTheDocument();
       });
     });
   });
@@ -455,13 +465,19 @@ describe('DashboardClient', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('resume-preview-banner')).toBeInTheDocument();
-        expect(screen.getByText('Unfinished Sorting Preview')).toBeInTheDocument();
+        expect(
+          screen.getByText('Unfinished Sorting Preview'),
+        ).toBeInTheDocument();
       });
     });
 
     it('should log error if loading active preview sessions fails', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      mockGetActivePreviewSessions.mockRejectedValueOnce(new Error('IDB read failed'));
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      mockGetActivePreviewSessions.mockRejectedValueOnce(
+        new Error('IDB read failed'),
+      );
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
         ok: true,
         json: async () => ({ playlists: mockPlaylists }),
@@ -494,7 +510,9 @@ describe('DashboardClient', () => {
       await user.click(screen.getByTestId('resume-review-button'));
 
       expect(useAppStore.getState().selectedPlaylistId).toBe('PL123');
-      expect(useAppStore.getState().categories).toEqual(mockPreviewSession.categories);
+      expect(useAppStore.getState().categories).toEqual(
+        mockPreviewSession.categories,
+      );
       expect(mockPush).toHaveBeenCalledWith('/review');
     });
 
@@ -515,7 +533,9 @@ describe('DashboardClient', () => {
       render(<DashboardClient user={mockUser} />);
 
       await waitFor(() => {
-        expect(screen.getByTestId('discard-preview-button')).toBeInTheDocument();
+        expect(
+          screen.getByTestId('discard-preview-button'),
+        ).toBeInTheDocument();
       });
 
       await user.click(screen.getByTestId('discard-preview-button'));
@@ -532,15 +552,21 @@ describe('DashboardClient', () => {
 
       await waitFor(() => {
         expect(mockDiscardPreviewSession).toHaveBeenCalledWith('WL');
-        expect(screen.queryByTestId('resume-preview-banner')).not.toBeInTheDocument();
+        expect(
+          screen.queryByTestId('resume-preview-banner'),
+        ).not.toBeInTheDocument();
       });
     });
 
     it('should log error when discarding preview session fails', async () => {
       const user = userEvent.setup();
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
       mockGetActivePreviewSessions.mockResolvedValue([mockPreviewSession]);
-      mockDiscardPreviewSession.mockRejectedValueOnce(new Error('IDB delete failed'));
+      mockDiscardPreviewSession.mockRejectedValueOnce(
+        new Error('IDB delete failed'),
+      );
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
         ok: true,
         json: async () => ({ playlists: mockPlaylists }),
@@ -549,7 +575,9 @@ describe('DashboardClient', () => {
       render(<DashboardClient user={mockUser} />);
 
       await waitFor(() => {
-        expect(screen.getByTestId('discard-preview-button')).toBeInTheDocument();
+        expect(
+          screen.getByTestId('discard-preview-button'),
+        ).toBeInTheDocument();
       });
 
       await user.click(screen.getByTestId('discard-preview-button'));

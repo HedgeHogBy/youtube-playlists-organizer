@@ -3,7 +3,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { CategoryEditor } from './CategoryEditor';
 import type { CategorySuggestion, Video } from '@/lib/types';
 
-const createMockCategory = (overrides: Partial<CategorySuggestion> = {}): CategorySuggestion => ({
+const createMockCategory = (
+  overrides: Partial<CategorySuggestion> = {},
+): CategorySuggestion => ({
   id: 'cat-1',
   name: 'Test Category',
   videoIds: ['vid-1', 'vid-2', 'vid-3'],
@@ -32,7 +34,7 @@ const createMockVideos = (count: number): Video[] => {
       id: `vid-${i + 1}`,
       title: `Video ${i + 1}`,
       thumbnailUrl: `https://example.com/thumb-${i + 1}.jpg`,
-    })
+    }),
   );
 };
 
@@ -42,20 +44,37 @@ describe('CategoryEditor', () => {
       const categories = [createMockCategory()];
       const videos = createMockVideos(3);
       const { container } = render(
-        <CategoryEditor categories={categories} videos={videos} className="custom-editor-class" />
+        <CategoryEditor
+          categories={categories}
+          videos={videos}
+          className="custom-editor-class"
+        />,
       );
 
-      expect(container.firstElementChild).toHaveClass('space-y-4', 'custom-editor-class');
+      expect(container.firstElementChild).toHaveClass(
+        'space-y-4',
+        'custom-editor-class',
+      );
       expect(screen.getByText('Edit Categories')).toBeInTheDocument();
       expect(
-        screen.getByText('Rename, merge, or split categories to organize your videos')
+        screen.getByText(
+          'Rename, merge, or split categories to organize your videos',
+        ),
       ).toBeInTheDocument();
     });
 
     it('renders all categories with their names and video counts', () => {
       const categories = [
-        createMockCategory({ id: 'cat-1', name: 'Music', videoIds: ['v1', 'v2'] }),
-        createMockCategory({ id: 'cat-2', name: 'Gaming', videoIds: ['v3', 'v4', 'v5'] }),
+        createMockCategory({
+          id: 'cat-1',
+          name: 'Music',
+          videoIds: ['v1', 'v2'],
+        }),
+        createMockCategory({
+          id: 'cat-2',
+          name: 'Gaming',
+          videoIds: ['v3', 'v4', 'v5'],
+        }),
       ];
       const videos = createMockVideos(5);
       render(<CategoryEditor categories={categories} videos={videos} />);
@@ -84,7 +103,9 @@ describe('CategoryEditor', () => {
 
       // With 2 categories, merge should be enabled
       expect(screen.getAllByTitle('Rename category')).toHaveLength(2);
-      expect(screen.getAllByTitle('Merge with another category')).toHaveLength(2);
+      expect(screen.getAllByTitle('Merge with another category')).toHaveLength(
+        2,
+      );
       expect(screen.getAllByTitle('Split into two categories')).toHaveLength(2);
     });
   });
@@ -105,15 +126,21 @@ describe('CategoryEditor', () => {
         expect(screen.getByText('Rename Category')).toBeInTheDocument();
       });
       expect(
-        screen.getByText('Enter a new name for the category "Second Category"')
+        screen.getByText('Enter a new name for the category "Second Category"'),
       ).toBeInTheDocument();
-      expect(screen.getByLabelText('Category Name')).toHaveValue('Second Category');
+      expect(screen.getByLabelText('Category Name')).toHaveValue(
+        'Second Category',
+      );
     });
 
     it('falls back to empty string for categoryName when selected category is removed while rename dialog is open', async () => {
-      const categories = [createMockCategory({ id: 'cat-1', name: 'Original Name' })];
+      const categories = [
+        createMockCategory({ id: 'cat-1', name: 'Original Name' }),
+      ];
       const videos = createMockVideos(3);
-      const { rerender } = render(<CategoryEditor categories={categories} videos={videos} />);
+      const { rerender } = render(
+        <CategoryEditor categories={categories} videos={videos} />,
+      );
 
       fireEvent.click(screen.getByTitle('Rename category'));
 
@@ -122,19 +149,23 @@ describe('CategoryEditor', () => {
       });
 
       rerender(<CategoryEditor categories={[]} videos={videos} />);
-      expect(screen.getByText('Enter a new name for the category ""')).toBeInTheDocument();
+      expect(
+        screen.getByText('Enter a new name for the category ""'),
+      ).toBeInTheDocument();
     });
 
     it('calls onRenameCategory with trimmed new name when confirmed', async () => {
       const onRenameCategory = vi.fn();
-      const categories = [createMockCategory({ id: 'cat-1', name: 'Original' })];
+      const categories = [
+        createMockCategory({ id: 'cat-1', name: 'Original' }),
+      ];
       const videos = createMockVideos(3);
       render(
         <CategoryEditor
           categories={categories}
           videos={videos}
           onRenameCategory={onRenameCategory}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByTitle('Rename category'));
@@ -163,7 +194,7 @@ describe('CategoryEditor', () => {
           categories={categories}
           videos={videos}
           onRenameCategory={onRenameCategory}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByTitle('Rename category'));
@@ -225,7 +256,9 @@ describe('CategoryEditor', () => {
         createMockCategory({ id: 'cat-2', name: 'Category B' }),
       ];
       const videos = createMockVideos(3);
-      const { rerender } = render(<CategoryEditor categories={categories} videos={videos} />);
+      const { rerender } = render(
+        <CategoryEditor categories={categories} videos={videos} />,
+      );
 
       const mergeButtons = screen.getAllByTitle('Merge with another category');
       fireEvent.click(mergeButtons[1]);
@@ -234,20 +267,32 @@ describe('CategoryEditor', () => {
         expect(screen.getByText('Merge Categories')).toBeInTheDocument();
       });
       expect(
-        screen.getByText(/Select a category to merge "Category B" into\./)
+        screen.getByText(/Select a category to merge "Category B" into\./),
       ).toBeInTheDocument();
 
       rerender(<CategoryEditor categories={[]} videos={videos} />);
       expect(
-        screen.getByText(/Select a category to merge "" into\./)
+        screen.getByText(/Select a category to merge "" into\./),
       ).toBeInTheDocument();
     });
 
     it('shows only other categories as merge targets and applies selected/unselected styling', async () => {
       const categories = [
-        createMockCategory({ id: 'cat-1', name: 'Category A', videoIds: ['v1'] }),
-        createMockCategory({ id: 'cat-2', name: 'Category B', videoIds: ['v2', 'v3'] }),
-        createMockCategory({ id: 'cat-3', name: 'Category C', videoIds: ['v4'] }),
+        createMockCategory({
+          id: 'cat-1',
+          name: 'Category A',
+          videoIds: ['v1'],
+        }),
+        createMockCategory({
+          id: 'cat-2',
+          name: 'Category B',
+          videoIds: ['v2', 'v3'],
+        }),
+        createMockCategory({
+          id: 'cat-3',
+          name: 'Category C',
+          videoIds: ['v4'],
+        }),
       ];
       const videos = createMockVideos(4);
       render(<CategoryEditor categories={categories} videos={videos} />);
@@ -260,7 +305,9 @@ describe('CategoryEditor', () => {
       });
 
       // Should show Category B and C as targets, and NOT Category A
-      expect(screen.queryByRole('button', { name: /Category A/ })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /Category A/ }),
+      ).not.toBeInTheDocument();
       const btnB = screen.getByRole('button', { name: /Category B/ });
       const btnC = screen.getByRole('button', { name: /Category C/ });
       expect(btnB).toBeInTheDocument();
@@ -276,7 +323,7 @@ describe('CategoryEditor', () => {
         'p-2',
         'text-left',
         'transition-colors',
-        'hover:bg-muted'
+        'hover:bg-muted',
       );
       expect(btnB).not.toHaveClass('bg-primary', 'text-primary-foreground');
 
@@ -300,7 +347,7 @@ describe('CategoryEditor', () => {
           categories={categories}
           videos={videos}
           onMergeCategories={onMergeCategories}
-        />
+        />,
       );
 
       const mergeButtons = screen.getAllByTitle('Merge with another category');
@@ -377,44 +424,66 @@ describe('CategoryEditor', () => {
       const videos = createMockVideos(3);
       render(<CategoryEditor categories={categories} videos={videos} />);
 
-      expect(screen.getByTitle('Need at least 2 categories to merge')).toBeDisabled();
+      expect(
+        screen.getByTitle('Need at least 2 categories to merge'),
+      ).toBeDisabled();
     });
   });
 
   describe('split functionality', () => {
     it('opens split dialog when split button is clicked and falls back to empty name if category removed', async () => {
       const categories = [
-        createMockCategory({ id: 'cat-1', name: 'Cat One', videoIds: ['vid-1', 'vid-2'] }),
-        createMockCategory({ id: 'cat-2', name: 'Cat Two', videoIds: ['vid-2', 'vid-3'] }),
+        createMockCategory({
+          id: 'cat-1',
+          name: 'Cat One',
+          videoIds: ['vid-1', 'vid-2'],
+        }),
+        createMockCategory({
+          id: 'cat-2',
+          name: 'Cat Two',
+          videoIds: ['vid-2', 'vid-3'],
+        }),
       ];
       const videos = createMockVideos(3);
-      const { rerender } = render(<CategoryEditor categories={categories} videos={videos} />);
+      const { rerender } = render(
+        <CategoryEditor categories={categories} videos={videos} />,
+      );
 
       const splitButtons = screen.getAllByTitle('Split into two categories');
       fireEvent.click(splitButtons[1]);
 
       await waitFor(() => {
-        expect(screen.getByRole('heading', { name: 'Split Category' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('heading', { name: 'Split Category' }),
+        ).toBeInTheDocument();
       });
       expect(
-        screen.getByText('Select videos to move to a new category from "Cat Two"')
+        screen.getByText(
+          'Select videos to move to a new category from "Cat Two"',
+        ),
       ).toBeInTheDocument();
 
       rerender(<CategoryEditor categories={[]} videos={videos} />);
       expect(
-        screen.getByText('Select videos to move to a new category from ""')
+        screen.getByText('Select videos to move to a new category from ""'),
       ).toBeInTheDocument();
     });
 
     it('shows videos from the category for selection and updates when videos prop changes', async () => {
-      const categories = [createMockCategory({ videoIds: ['vid-1', 'vid-2', 'vid-3'] })];
+      const categories = [
+        createMockCategory({ videoIds: ['vid-1', 'vid-2', 'vid-3'] }),
+      ];
       const videos = createMockVideos(3);
-      const { rerender } = render(<CategoryEditor categories={categories} videos={videos} />);
+      const { rerender } = render(
+        <CategoryEditor categories={categories} videos={videos} />,
+      );
 
       fireEvent.click(screen.getByTitle('Split into two categories'));
 
       await waitFor(() => {
-        expect(screen.getByRole('heading', { name: 'Split Category' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('heading', { name: 'Split Category' }),
+        ).toBeInTheDocument();
       });
 
       expect(screen.getByText('Video 1')).toBeInTheDocument();
@@ -426,22 +495,30 @@ describe('CategoryEditor', () => {
         videos[1],
         videos[2],
       ];
-      rerender(<CategoryEditor categories={categories} videos={updatedVideos} />);
+      rerender(
+        <CategoryEditor categories={categories} videos={updatedVideos} />,
+      );
       expect(screen.getByText('Updated Video 1')).toBeInTheDocument();
     });
 
     it('allows selecting and deselecting videos for the new category with appropriate styling', async () => {
-      const categories = [createMockCategory({ videoIds: ['vid-1', 'vid-2', 'vid-3'] })];
+      const categories = [
+        createMockCategory({ videoIds: ['vid-1', 'vid-2', 'vid-3'] }),
+      ];
       const videos = createMockVideos(3);
       render(<CategoryEditor categories={categories} videos={videos} />);
 
       fireEvent.click(screen.getByTitle('Split into two categories'));
 
       await waitFor(() => {
-        expect(screen.getByRole('heading', { name: 'Split Category' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('heading', { name: 'Split Category' }),
+        ).toBeInTheDocument();
       });
 
-      const video1Btn = screen.getByText('Video 1').closest('button') as HTMLElement;
+      const video1Btn = screen
+        .getByText('Video 1')
+        .closest('button') as HTMLElement;
       const video1Checkbox = video1Btn.querySelector('div') as HTMLElement;
 
       // Unselected styling
@@ -454,9 +531,12 @@ describe('CategoryEditor', () => {
         'p-2',
         'text-left',
         'transition-colors',
-        'hover:bg-muted'
+        'hover:bg-muted',
       );
-      expect(video1Btn).not.toHaveClass('bg-primary', 'text-primary-foreground');
+      expect(video1Btn).not.toHaveClass(
+        'bg-primary',
+        'text-primary-foreground',
+      );
       expect(video1Checkbox).toHaveClass(
         'flex',
         'h-5',
@@ -466,13 +546,15 @@ describe('CategoryEditor', () => {
         'justify-center',
         'rounded',
         'border',
-        'border-input'
+        'border-input',
       );
       expect(video1Checkbox).not.toHaveClass('border-primary-foreground');
 
       fireEvent.click(screen.getByText('Video 1'));
       fireEvent.click(screen.getByText('Video 2'));
-      expect(screen.getByText('Select videos to move (2 selected)')).toBeInTheDocument();
+      expect(
+        screen.getByText('Select videos to move (2 selected)'),
+      ).toBeInTheDocument();
 
       // Selected styling
       expect(video1Btn).toHaveClass('bg-primary', 'text-primary-foreground');
@@ -480,33 +562,42 @@ describe('CategoryEditor', () => {
       expect(video1Checkbox).toHaveClass(
         'border-primary-foreground',
         'bg-primary-foreground',
-        'text-primary'
+        'text-primary',
       );
       expect(video1Checkbox).not.toHaveClass('border-input');
 
       // Deselect Video 1
       fireEvent.click(screen.getByText('Video 1'));
-      expect(screen.getByText('Select videos to move (1 selected)')).toBeInTheDocument();
+      expect(
+        screen.getByText('Select videos to move (1 selected)'),
+      ).toBeInTheDocument();
       expect(video1Btn).toHaveClass('hover:bg-muted');
       expect(video1Checkbox).toHaveClass('border-input');
     });
 
     it('calls onSplitCategory with trimmed name and selected videos when confirmed, then resets state', async () => {
       const onSplitCategory = vi.fn();
-      const categories = [createMockCategory({ id: 'cat-1', videoIds: ['vid-1', 'vid-2', 'vid-3'] })];
+      const categories = [
+        createMockCategory({
+          id: 'cat-1',
+          videoIds: ['vid-1', 'vid-2', 'vid-3'],
+        }),
+      ];
       const videos = createMockVideos(3);
       render(
         <CategoryEditor
           categories={categories}
           videos={videos}
           onSplitCategory={onSplitCategory}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByTitle('Split into two categories'));
 
       await waitFor(() => {
-        expect(screen.getByRole('heading', { name: 'Split Category' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('heading', { name: 'Split Category' }),
+        ).toBeInTheDocument();
       });
 
       const nameInput = screen.getByLabelText('New Category Name');
@@ -516,43 +607,61 @@ describe('CategoryEditor', () => {
       fireEvent.click(screen.getByText('Video 2'));
 
       // Get the submit button in the dialog footer
-      const splitButtons = screen.getAllByRole('button', { name: 'Split Category' });
-      const submitButton = splitButtons.find(btn => !btn.hasAttribute('disabled') || btn.getAttribute('disabled') === '');
+      const splitButtons = screen.getAllByRole('button', {
+        name: 'Split Category',
+      });
+      const submitButton = splitButtons.find(
+        (btn) =>
+          !btn.hasAttribute('disabled') || btn.getAttribute('disabled') === '',
+      );
       fireEvent.click(submitButton!);
 
-      expect(onSplitCategory).toHaveBeenCalledWith('cat-1', 'New Category', ['vid-1', 'vid-2']);
+      expect(onSplitCategory).toHaveBeenCalledWith('cat-1', 'New Category', [
+        'vid-1',
+        'vid-2',
+      ]);
 
       await waitFor(() => {
-        expect(screen.queryByRole('heading', { name: 'Split Category' })).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('heading', { name: 'Split Category' }),
+        ).not.toBeInTheDocument();
       });
 
       // Re-opening split dialog shows reset input and 0 selected videos
       fireEvent.click(screen.getByTitle('Split into two categories'));
       await waitFor(() => {
         expect(screen.getByLabelText('New Category Name')).toHaveValue('');
-        expect(screen.getByText('Select videos to move (0 selected)')).toBeInTheDocument();
+        expect(
+          screen.getByText('Select videos to move (0 selected)'),
+        ).toBeInTheDocument();
       });
     });
 
     it('disables split button and guards handleSplit when no name, whitespace-only name, or no videos selected', async () => {
       const onSplitCategory = vi.fn();
-      const categories = [createMockCategory({ videoIds: ['vid-1', 'vid-2', 'vid-3'] })];
+      const categories = [
+        createMockCategory({ videoIds: ['vid-1', 'vid-2', 'vid-3'] }),
+      ];
       const videos = createMockVideos(3);
       render(
         <CategoryEditor
           categories={categories}
           videos={videos}
           onSplitCategory={onSplitCategory}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByTitle('Split into two categories'));
 
       await waitFor(() => {
-        expect(screen.getByRole('heading', { name: 'Split Category' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('heading', { name: 'Split Category' }),
+        ).toBeInTheDocument();
       });
 
-      const splitButtons = screen.getAllByRole('button', { name: 'Split Category' });
+      const splitButtons = screen.getAllByRole('button', {
+        name: 'Split Category',
+      });
       const submitButton = splitButtons[0];
 
       // Initially disabled (no name, no videos)
@@ -591,36 +700,48 @@ describe('CategoryEditor', () => {
       const videos = createMockVideos(1);
       render(<CategoryEditor categories={categories} videos={videos} />);
 
-      expect(screen.getByTitle('Need at least 2 videos to split')).toBeDisabled();
+      expect(
+        screen.getByTitle('Need at least 2 videos to split'),
+      ).toBeDisabled();
     });
 
     it('closes split dialog when cancel is clicked or Escape is pressed', async () => {
-      const categories = [createMockCategory({ videoIds: ['vid-1', 'vid-2', 'vid-3'] })];
+      const categories = [
+        createMockCategory({ videoIds: ['vid-1', 'vid-2', 'vid-3'] }),
+      ];
       const videos = createMockVideos(3);
       render(<CategoryEditor categories={categories} videos={videos} />);
 
       fireEvent.click(screen.getByTitle('Split into two categories'));
 
       await waitFor(() => {
-        expect(screen.getByRole('heading', { name: 'Split Category' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('heading', { name: 'Split Category' }),
+        ).toBeInTheDocument();
       });
 
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
       await waitFor(() => {
-        expect(screen.queryByRole('heading', { name: 'Split Category' })).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('heading', { name: 'Split Category' }),
+        ).not.toBeInTheDocument();
       });
 
       // Reopen and close via Escape key
       fireEvent.click(screen.getByTitle('Split into two categories'));
       await waitFor(() => {
-        expect(screen.getByRole('heading', { name: 'Split Category' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('heading', { name: 'Split Category' }),
+        ).toBeInTheDocument();
       });
 
       fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
       await waitFor(() => {
-        expect(screen.queryByRole('heading', { name: 'Split Category' })).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('heading', { name: 'Split Category' }),
+        ).not.toBeInTheDocument();
       });
     });
   });
@@ -637,7 +758,9 @@ describe('CategoryEditor', () => {
         expect(screen.getByLabelText('Category Name')).toBeInTheDocument();
       });
 
-      fireEvent.change(screen.getByLabelText('Category Name'), { target: { value: 'Changed' } });
+      fireEvent.change(screen.getByLabelText('Category Name'), {
+        target: { value: 'Changed' },
+      });
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
       await waitFor(() => {

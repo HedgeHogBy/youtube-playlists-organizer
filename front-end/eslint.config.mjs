@@ -16,7 +16,7 @@ const compat = new FlatCompat({
 const eslintConfig = [
   // Extend Next.js recommended configs
   ...compat.extends('next/core-web-vitals', 'next/typescript'),
-  
+
   // Global ignores
   {
     ignores: [
@@ -31,7 +31,7 @@ const eslintConfig = [
       'next-env.d.ts',
     ],
   },
-  
+
   // Global settings for all files
   {
     languageOptions: {
@@ -41,14 +41,17 @@ const eslintConfig = [
       },
     },
   },
-  
+
   // React/TypeScript specific rules
   {
     files: ['**/*.ts', '**/*.tsx'],
     rules: {
       // React best practices
       'react/jsx-no-leaked-render': 'warn',
-      'react/jsx-curly-brace-presence': ['warn', { props: 'never', children: 'never' }],
+      'react/jsx-curly-brace-presence': [
+        'warn',
+        { props: 'never', children: 'never' },
+      ],
       'react/self-closing-comp': 'warn',
       'react/jsx-boolean-value': ['warn', 'never'],
       'react/no-array-index-key': 'warn',
@@ -56,31 +59,37 @@ const eslintConfig = [
       'react/hook-use-state': 'warn',
       'react/jsx-no-useless-fragment': 'warn',
       'react/jsx-pascal-case': 'error',
-      
+
       // React Hooks (already in core-web-vitals, but explicit)
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      
+
       // TypeScript strict rules
-      '@typescript-eslint/no-unused-vars': ['error', { 
-        argsIgnorePattern: '^_',
-        varsIgnorePattern: '^_',
-      }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+        },
+      ],
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/prefer-nullish-coalescing': 'off', // Can be noisy
-      '@typescript-eslint/consistent-type-imports': ['warn', { 
-        prefer: 'type-imports',
-        fixStyle: 'inline-type-imports',
-      }],
-      
+      '@typescript-eslint/consistent-type-imports': [
+        'warn',
+        {
+          prefer: 'type-imports',
+          fixStyle: 'inline-type-imports',
+        },
+      ],
+
       // General code quality
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'prefer-const': 'error',
       'no-var': 'error',
-      'eqeqeq': ['error', 'always', { null: 'ignore' }],
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
     },
   },
-  
+
   // Test files configuration
   {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/*.property.test.ts'],

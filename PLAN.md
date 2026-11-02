@@ -10,6 +10,7 @@ This document provides the analysis and step-by-step implementation plan for por
 ## 1. Analysis of Changes & Current State in `youtube-playlists-organizer`
 
 ### 1.1 Feature 1: Persist Sorting Preview Session (`2026-09-05-persist-sorting-preview-session`)
+
 - **Goal**: Persist LLM categorization results (`categories`, `videos`, `contentHash`, `tokenEstimate`, `tier`, `model`, `status`) durably on the client so users can close the browser, return later, and resume their sorting preview on `/review` without paying for duplicate LLM calls.
 - **Key Capabilities Required**:
   - Durable preview session storage (`savePreviewSession`, `getPreviewSession`, `getActivePreviewSessions`, `getLatestPendingPreviewSession`, `updatePreviewSessionCategories`, `updatePreviewSessionStatus`, `discardPreviewSession`, `completePreviewSession`, `hasPreviewContentDrifted`).
@@ -19,6 +20,7 @@ This document provides the analysis and step-by-step implementation plan for por
   - Billing clarity notices on `/videos`, `/analyze` (existing session banner + duplicate charge prevention confirmation modal), and `/review` ("AI Analysis Complete & Billed" banner).
 
 ### 1.2 Feature 2: Managed LLM Tiers (`2026-10-14-managed-llm-tiers`)
+
 - **Goal**: Replace Bring-Your-Own-API-Key (BYOK) with server-managed LLM provider credentials and two user-selectable model tiers: **Fast** (`fast`) and **High Quality** (`quality`).
 - **Key Capabilities Required**:
   - **Model Catalog**: October 2026 models (`gpt-6-luna`, `gpt-6.1-sol`, `gemini-3.8-flash`, `gemini-4-argon`, `claude-haiku-5-5`, `claude-sonnet-5-5`), `tiers` (`fast`, `quality`), `defaults.tier = "fast"`.
@@ -32,37 +34,38 @@ This document provides the analysis and step-by-step implementation plan for por
 
 ### 1.3 Inventory: Already Implemented vs. Remaining in `youtube-playlists-organizer`
 
-| Area | Status | Details |
-| :--- | :--- | :--- |
-| `back-end/src/llm-config.json` | **Done** | Updated with Oct 2026 models, `tiers` (`fast`, `quality`), and `defaults.tier`. |
-| `back-end/src/tokens.ts` | **Done** | Added `LLMTierConfig`, `LLMTierCandidate`, `estimateTokensForModel`, `estimateTokensForTier`, `getLLMConfig`. |
-| `back-end/src/llm/server-config.ts` | **Done** | Added `getProviderCredential`, `getConfiguredProviders`, `getConfiguredCredentialValues`, `isMockMode`, `getMaxVideosPerAnalysis`. |
-| `back-end/src/llm/tiers.ts` | **Done** | Added `TierId`, `isTierId`, `getTierCatalog`, `getDefaultTier`, `validateTierCatalog`, `resolveTier`, `getTierAvailability`. |
-| `back-end/src/llm/types.ts` & `providers/*` | **Done** | Updated `LLMInvocation`, `LLMProviderError`, and OpenAI/Google/Anthropic providers + `analysis-failure-handler.ts`. |
-| `front-end/src/lib/api-key-validation*` | **Done** | Removed BYOK validation files and tests. |
-| `front-end/src/lib/types.ts` | **Done** | Added `TierId`, `TierEstimate`, `TierEstimatesResponse`, `PreviewSessionStatus`, `PreviewSession`, and `tier`/`model` on `AnalysisCache`. |
-| `front-end/src/store/useAppStore.ts` | **Partial** | Removed `apiKey`/`setApiKey`; added `selectedTier`, `tierEstimates`, `activePreviewSession`, `loadPreviewSession`, and v2 persist migration. (Can add `resumePreviewSession`/`clearActivePreviewSession` convenience aliases). |
-| `back-end/src/llm/service.ts`, `llm.service.ts`, `index.ts`, `openai.ts` | **Pending** | Still references removed `detectProviderForApiKey` and `provider.supportsApiKey`. Needs refactoring to tier-based execution. |
-| `back-end/src/llm/llm.controller.ts` | **Pending** | Still uses `apiKey` body parameter and stub `estimate` endpoint under `api/llm`. Needs full `estimate` and `categorize` implementation for `/api/analyze/*` and `/api/llm/*`. |
-| `back-end` Unit & Property Tests | **Pending** | Existing tests (`google.spec.ts`, `llm.spec.ts`, `analysis-failure-handler*.spec.ts`) fail due to signature changes; new tests needed for `server-config`, `tiers`, and `llm.controller`. |
-| `front-end/src/lib/preview-session.ts` | **Pending** | Needs client-side preview session persistence module + unit tests (`preview-session.test.ts`). |
-| `front-end/src/components/analyze/TierSelector.tsx` | **Pending** | Needs component + unit tests (`TierSelector.test.tsx`). |
-| `front-end/src/components/playlist/ResumePreviewBanner.tsx` | **Pending** | Needs component + unit tests (`ResumePreviewBanner.test.tsx`). |
-| `front-end/src/components/playlist/PlaylistCard.tsx` & `PlaylistGrid.tsx` | **Pending** | Needs `isReviewReady` ("Review Ready" badge) and `reviewReadyPlaylistIds` prop + tests. |
-| `front-end/src/app/dashboard/DashboardClient.tsx` | **Pending** | Needs active preview session loading, `ResumePreviewBanner`, Resume/Discard handlers, and `reviewReadyPlaylistIds` integration + tests. |
-| `front-end/src/app/videos/VideosClient.tsx` | **Pending** | Needs `POST /api/analyze/estimate` integration, per-tier cost display, and billing clarity notice. |
-| `front-end/src/app/analyze/AnalyzeClient.tsx` | **Pending** | Currently broken (imports deleted `api-key-validation` and `state.apiKey`). Needs `TierSelector`, cost confirmation checkbox, existing preview banner, duplicate-charge modal, and preview session persistence + tests. |
-| `front-end/src/app/review/ReviewClient.tsx` | **Pending** | Needs real-time syncing of category edits to preview session storage and "AI Analysis Complete & Billed" notice + tests. |
-| `front-end/src/app/execute/ExecuteClient.tsx` | **Pending** | Needs `completePreviewSession` cleanup when execution completes + tests. |
-| `front-end/src/app/LandingClient.tsx` | **Pending** | Needs replacement of BYOK section with Tiered AI Categorization notice + test updates. |
-| `front-end` Store & Auth Tests | **Pending** | Update `useAppStore.test.ts` and `UserMenu.test.tsx` to remove `setApiKey` calls and test tier/preview session state. |
-| Documentation | **Pending** | Update `README.md`, `front-end/src/store/README.md`, `back-end/src/llm/README.md`, `docs/steering/tech.md`. |
+| Area                                                                      | Status      | Details                                                                                                                                                                                                                        |
+| :------------------------------------------------------------------------ | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `back-end/src/llm-config.json`                                            | **Done**    | Updated with Oct 2026 models, `tiers` (`fast`, `quality`), and `defaults.tier`.                                                                                                                                                |
+| `back-end/src/tokens.ts`                                                  | **Done**    | Added `LLMTierConfig`, `LLMTierCandidate`, `estimateTokensForModel`, `estimateTokensForTier`, `getLLMConfig`.                                                                                                                  |
+| `back-end/src/llm/server-config.ts`                                       | **Done**    | Added `getProviderCredential`, `getConfiguredProviders`, `getConfiguredCredentialValues`, `isMockMode`, `getMaxVideosPerAnalysis`.                                                                                             |
+| `back-end/src/llm/tiers.ts`                                               | **Done**    | Added `TierId`, `isTierId`, `getTierCatalog`, `getDefaultTier`, `validateTierCatalog`, `resolveTier`, `getTierAvailability`.                                                                                                   |
+| `back-end/src/llm/types.ts` & `providers/*`                               | **Done**    | Updated `LLMInvocation`, `LLMProviderError`, and OpenAI/Google/Anthropic providers + `analysis-failure-handler.ts`.                                                                                                            |
+| `front-end/src/lib/api-key-validation*`                                   | **Done**    | Removed BYOK validation files and tests.                                                                                                                                                                                       |
+| `front-end/src/lib/types.ts`                                              | **Done**    | Added `TierId`, `TierEstimate`, `TierEstimatesResponse`, `PreviewSessionStatus`, `PreviewSession`, and `tier`/`model` on `AnalysisCache`.                                                                                      |
+| `front-end/src/store/useAppStore.ts`                                      | **Partial** | Removed `apiKey`/`setApiKey`; added `selectedTier`, `tierEstimates`, `activePreviewSession`, `loadPreviewSession`, and v2 persist migration. (Can add `resumePreviewSession`/`clearActivePreviewSession` convenience aliases). |
+| `back-end/src/llm/service.ts`, `llm.service.ts`, `index.ts`, `openai.ts`  | **Pending** | Still references removed `detectProviderForApiKey` and `provider.supportsApiKey`. Needs refactoring to tier-based execution.                                                                                                   |
+| `back-end/src/llm/llm.controller.ts`                                      | **Pending** | Still uses `apiKey` body parameter and stub `estimate` endpoint under `api/llm`. Needs full `estimate` and `categorize` implementation for `/api/analyze/*` and `/api/llm/*`.                                                  |
+| `back-end` Unit & Property Tests                                          | **Pending** | Existing tests (`google.spec.ts`, `llm.spec.ts`, `analysis-failure-handler*.spec.ts`) fail due to signature changes; new tests needed for `server-config`, `tiers`, and `llm.controller`.                                      |
+| `front-end/src/lib/preview-session.ts`                                    | **Pending** | Needs client-side preview session persistence module + unit tests (`preview-session.test.ts`).                                                                                                                                 |
+| `front-end/src/components/analyze/TierSelector.tsx`                       | **Pending** | Needs component + unit tests (`TierSelector.test.tsx`).                                                                                                                                                                        |
+| `front-end/src/components/playlist/ResumePreviewBanner.tsx`               | **Pending** | Needs component + unit tests (`ResumePreviewBanner.test.tsx`).                                                                                                                                                                 |
+| `front-end/src/components/playlist/PlaylistCard.tsx` & `PlaylistGrid.tsx` | **Pending** | Needs `isReviewReady` ("Review Ready" badge) and `reviewReadyPlaylistIds` prop + tests.                                                                                                                                        |
+| `front-end/src/app/dashboard/DashboardClient.tsx`                         | **Pending** | Needs active preview session loading, `ResumePreviewBanner`, Resume/Discard handlers, and `reviewReadyPlaylistIds` integration + tests.                                                                                        |
+| `front-end/src/app/videos/VideosClient.tsx`                               | **Pending** | Needs `POST /api/analyze/estimate` integration, per-tier cost display, and billing clarity notice.                                                                                                                             |
+| `front-end/src/app/analyze/AnalyzeClient.tsx`                             | **Pending** | Currently broken (imports deleted `api-key-validation` and `state.apiKey`). Needs `TierSelector`, cost confirmation checkbox, existing preview banner, duplicate-charge modal, and preview session persistence + tests.        |
+| `front-end/src/app/review/ReviewClient.tsx`                               | **Pending** | Needs real-time syncing of category edits to preview session storage and "AI Analysis Complete & Billed" notice + tests.                                                                                                       |
+| `front-end/src/app/execute/ExecuteClient.tsx`                             | **Pending** | Needs `completePreviewSession` cleanup when execution completes + tests.                                                                                                                                                       |
+| `front-end/src/app/LandingClient.tsx`                                     | **Pending** | Needs replacement of BYOK section with Tiered AI Categorization notice + test updates.                                                                                                                                         |
+| `front-end` Store & Auth Tests                                            | **Pending** | Update `useAppStore.test.ts` and `UserMenu.test.tsx` to remove `setApiKey` calls and test tier/preview session state.                                                                                                          |
+| Documentation                                                             | **Pending** | Update `README.md`, `front-end/src/store/README.md`, `back-end/src/llm/README.md`, `docs/steering/tech.md`.                                                                                                                    |
 
 ---
 
 ## 2. Step-by-Step Implementation Plan
 
 ### Step 1: Complete Back-End Managed LLM Tiers (`back-end/src/`)
+
 1. **Refactor `back-end/src/llm/service.ts`**:
    - Replace `apiKey` and `providerId` in `CategorizeVideosOptions` with `tier: TierId`.
    - Remove `detectProviderForApiKey`.
@@ -93,6 +96,7 @@ This document provides the analysis and step-by-step implementation plan for por
    - Add unit tests for `server-config.ts`, `tiers.ts`, and `llm.controller.ts` (covering estimate, categorize, error mapping, and credential non-leakage).
 
 ### Step 2: Implement Sorting Preview Session Persistence (`front-end/src/lib/`)
+
 1. **Create `front-end/src/lib/preview-session.ts`** (and re-export in `front-end/src/lib/backup/preview-session.ts` for path compatibility):
    - Implement durable client-side storage for `PreviewSession` records keyed by `playlistId`.
    - Implement `savePreviewSession`, `getPreviewSession`, `getActivePreviewSessions`, `getLatestPendingPreviewSession`, `updatePreviewSessionCategories`, `updatePreviewSessionStatus`, `discardPreviewSession`, `completePreviewSession`, and `hasPreviewContentDrifted`.
@@ -102,6 +106,7 @@ This document provides the analysis and step-by-step implementation plan for por
    - Test saving, retrieving, updating categories, completing, discarding, content drift detection, and tier/model metadata retention.
 
 ### Step 3: Implement & Update Front-End Components (`front-end/src/components/`)
+
 1. **Create `front-end/src/components/analyze/TierSelector.tsx` & `TierSelector.test.tsx`**:
    - Render Fast and High Quality tier cards with descriptions, token count, estimated USD cost, Exceeds threshold badge, Unavailable badge + disabled state, and alert when all tiers are unavailable.
 2. **Create `front-end/src/components/playlist/ResumePreviewBanner.tsx` & `ResumePreviewBanner.test.tsx`**:
@@ -111,6 +116,7 @@ This document provides the analysis and step-by-step implementation plan for por
    - Add `reviewReadyPlaylistIds?: Set<string>` prop to `PlaylistGrid` and pass `isReviewReady` down to each `PlaylistCard`.
 
 ### Step 4: Update Front-End Pages & Client Views (`front-end/src/app/`)
+
 1. **Update `front-end/src/app/dashboard/DashboardClient.tsx` & `DashboardClient.test.tsx`**:
    - Load active preview sessions on mount via `getActivePreviewSessions()`.
    - Render `ResumePreviewBanner` when a pending session exists; wire "Resume Preview" (`loadPreviewSession` + `router.push('/review')`) and "Discard" (`discardPreviewSession` + state update).
@@ -137,5 +143,6 @@ This document provides the analysis and step-by-step implementation plan for por
    - Update `front-end/src/store/useAppStore.test.ts` and `front-end/src/components/auth/UserMenu.test.tsx` to remove `apiKey`/`setApiKey` references and add tests for `selectedTier`, `tierEstimates`, `activePreviewSession`, `loadPreviewSession`, and v2 store migration.
 
 ### Step 5: Update Documentation & Run Full Verification
+
 1. Update `README.md`, `front-end/src/store/README.md`, `back-end/src/llm/README.md`, and `docs/steering/tech.md`.
 2. Run type-checking and test suites across both workspaces (`back-end` and `front-end`) and verify everything passes cleanly.

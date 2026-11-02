@@ -198,9 +198,7 @@ export function ReviewClient() {
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold">
-                  Playlist Content Changed:
-                </span>{' '}
+                <span className="font-semibold">Playlist Content Changed:</span>{' '}
                 The videos in this YouTube playlist have changed since this
                 sorting preview was generated. You can continue organizing with
                 the existing preview or run a fresh analysis.

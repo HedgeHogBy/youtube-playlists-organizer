@@ -328,7 +328,9 @@ describe('PlaylistGrid', () => {
 
   describe('reviewReadyPlaylistIds prop (Requirement 4.3)', () => {
     it('does not show Review Ready badge when reviewReadyPlaylistIds is omitted', () => {
-      const playlists = [createMockPlaylist({ id: 'p-1', title: 'Playlist 1' })];
+      const playlists = [
+        createMockPlaylist({ id: 'p-1', title: 'Playlist 1' }),
+      ];
       render(<PlaylistGrid playlists={playlists} />);
       expect(
         screen.queryByTestId('review-ready-badge'),

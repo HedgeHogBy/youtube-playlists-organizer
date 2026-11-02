@@ -30,14 +30,15 @@ The LLM service implements a server-managed tiered model (`fast` and `quality` t
 
 ## Categorization Tiers & Supported Models (`back-end/src/llm-config.json`)
 
-| Tier | Primary Model | Fallback Candidates | Description |
-|------|---------------|---------------------|-------------|
-| `fast` | `gemini-3.8-flash` (Google) | `claude-haiku-5-5` (Anthropic), `gpt-6-luna` (OpenAI) | Quick, lower-cost categorization using a high-throughput modern model |
-| `quality` | `claude-sonnet-5-5` (Anthropic) | `gpt-6.1-sol` (OpenAI), `gemini-4-argon` (Google) | Slower, richer-context categorization using a balanced flagship model |
+| Tier      | Primary Model                   | Fallback Candidates                                   | Description                                                           |
+| --------- | ------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
+| `fast`    | `gemini-3.8-flash` (Google)     | `claude-haiku-5-5` (Anthropic), `gpt-6-luna` (OpenAI) | Quick, lower-cost categorization using a high-throughput modern model |
+| `quality` | `claude-sonnet-5-5` (Anthropic) | `gpt-6.1-sol` (OpenAI), `gemini-4-argon` (Google)     | Slower, richer-context categorization using a balanced flagship model |
 
 ## Main Exports
 
 ### `service.ts`
+
 Main categorization service.
 
 ```typescript
@@ -55,6 +56,7 @@ const matched = matchCategoriesToPlaylists(categories, playlists);
 ```
 
 ### `tiers.ts`
+
 Tier catalog and resolver.
 
 ```typescript
@@ -69,6 +71,7 @@ const validation = validateTierCatalog();
 ```
 
 ### `analysis-failure-handler.ts`
+
 Handle failures and mark videos for manual review.
 
 ```typescript
@@ -77,13 +80,14 @@ const result = await analyzeVideosWithFailureHandling(
   videos,
   provider,
   { apiKey: resolved.credential, model: resolved.apiModelId },
-  { maxRetries: 2, continueOnFailure: true }
+  { maxRetries: 2, continueOnFailure: true },
 );
 ```
 
 ## Types
 
 ### `LLMProvider`
+
 Interface for provider implementations (Strategy pattern).
 
 ```typescript

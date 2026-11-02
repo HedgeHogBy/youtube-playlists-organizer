@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { CacheService } from './cache.service';
-import type { Request } from 'express';
+import type { AuthenticatedRequest } from '../auth/auth.types';
 import type { CategorySuggestion } from '../types';
 
 @Controller('api/cache')
@@ -20,22 +20,22 @@ export class CacheController {
 
   @Get(':playlistId/:contentHash')
   async getCachedAnalysis(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('playlistId') playlistId: string,
     @Param('contentHash') contentHash: string,
   ) {
-    const userId = (req.user as any).id;
+    const userId = req.user?.id ?? '';
     return this.cacheService.getCachedAnalysis(userId, playlistId, contentHash);
   }
 
   @Post(':playlistId/:contentHash')
   async setCachedAnalysis(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('playlistId') playlistId: string,
     @Param('contentHash') contentHash: string,
     @Body('categories') categories: CategorySuggestion[],
   ) {
-    const userId = (req.user as any).id;
+    const userId = req.user?.id ?? '';
     await this.cacheService.setCachedAnalysis(
       userId,
       playlistId,
@@ -47,10 +47,10 @@ export class CacheController {
 
   @Delete(':playlistId')
   async removeCachedAnalysis(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('playlistId') playlistId: string,
   ) {
-    const userId = (req.user as any).id;
+    const userId = req.user?.id ?? '';
     await this.cacheService.removeCachedAnalysis(userId, playlistId);
     return { success: true };
   }

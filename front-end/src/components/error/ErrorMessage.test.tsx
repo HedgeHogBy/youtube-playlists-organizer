@@ -22,15 +22,19 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
 
     render(<ErrorMessage error={error} />);
 
-    expect(screen.getByText('Please check your connection')).toBeInTheDocument();
+    expect(
+      screen.getByText('Please check your connection'),
+    ).toBeInTheDocument();
     const alert = screen.getByRole('alert');
     expect(alert).toBeInTheDocument();
-    expect(alert.className).toBe('bg-red-50 border border-red-200 rounded-lg p-4 ');
+    expect(alert.className).toBe(
+      'bg-red-50 border border-red-200 rounded-lg p-4 ',
+    );
   });
 
   it('should show retry button only when BOTH retryable and onRetry are truthy', () => {
@@ -38,30 +42,38 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
     const nonRetryableError = createAppError(
       ErrorCodes.AUTH_EXPIRED,
       'Auth expired',
       'Please reconnect',
-      false
+      false,
     );
     const onRetry = vi.fn();
 
     // retryable=true, onRetry provided -> shown
-    const { unmount: u1 } = render(<ErrorMessage error={retryableError} onRetry={onRetry} />);
+    const { unmount: u1 } = render(
+      <ErrorMessage error={retryableError} onRetry={onRetry} />,
+    );
     expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /retry/i })).not.toBeDisabled();
     u1();
 
     // retryable=true, onRetry omitted -> not shown
     const { unmount: u2 } = render(<ErrorMessage error={retryableError} />);
-    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /retry/i }),
+    ).not.toBeInTheDocument();
     u2();
 
     // retryable=false, onRetry provided -> not shown
-    const { unmount: u3 } = render(<ErrorMessage error={nonRetryableError} onRetry={onRetry} />);
-    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
+    const { unmount: u3 } = render(
+      <ErrorMessage error={nonRetryableError} onRetry={onRetry} />,
+    );
+    expect(
+      screen.queryByRole('button', { name: /retry/i }),
+    ).not.toBeInTheDocument();
     u3();
   });
 
@@ -73,21 +85,27 @@ describe('ErrorMessage', () => {
       'Rate limit',
       'Too many requests',
       true,
-      2
+      2,
     );
     const onRetry = vi.fn();
 
-    const { unmount } = render(<ErrorMessage error={errorWithDelay} onRetry={onRetry} />);
+    const { unmount } = render(
+      <ErrorMessage error={errorWithDelay} onRetry={onRetry} />,
+    );
 
     const retryButton = screen.getByRole('button', { name: /retry/i });
     expect(retryButton).toBeDisabled();
-    expect(screen.getByText('Retry available in 2 seconds...')).toBeInTheDocument();
+    expect(
+      screen.getByText('Retry available in 2 seconds...'),
+    ).toBeInTheDocument();
 
     // Advance 1 second -> countdown becomes 1
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(screen.getByText('Retry available in 1 seconds...')).toBeInTheDocument();
+    expect(
+      screen.getByText('Retry available in 1 seconds...'),
+    ).toBeInTheDocument();
     expect(retryButton).toBeDisabled();
 
     // Advance 1 second -> countdown becomes 0
@@ -116,7 +134,7 @@ describe('ErrorMessage', () => {
       'Rate limit',
       'Too many requests',
       true,
-      5
+      5,
     );
 
     const { unmount } = render(<ErrorMessage error={errorWithDelay} />);
@@ -130,7 +148,7 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
     const onRetry = vi.fn();
 
@@ -148,7 +166,7 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
     const onDismiss = vi.fn();
 
@@ -174,11 +192,11 @@ describe('ErrorMessage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Network failed',
       'Please check your connection',
-      true
+      true,
     );
 
     const { container } = render(
-      <ErrorMessage error={error} className="custom-class" />
+      <ErrorMessage error={error} className="custom-class" />,
     );
 
     const alertDiv = container.querySelector('.custom-class');
@@ -212,7 +230,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <div>Healthy Child</div>
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(screen.getByText('Healthy Child')).toBeInTheDocument();
@@ -234,18 +252,20 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary onError={onError}>
         <Thrower />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(screen.getByText('Something went wrong')).toBeInTheDocument();
-    expect(screen.getByText('An unexpected error occurred. Please try again.')).toBeInTheDocument();
+    expect(
+      screen.getByText('An unexpected error occurred. Please try again.'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Technical details')).not.toBeInTheDocument();
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0][0]).toBeInstanceOf(Error);
     expect(console.error).not.toHaveBeenCalledWith(
       'ErrorBoundary caught an error:',
       expect.anything(),
-      expect.anything()
+      expect.anything(),
     );
 
     // Click Go to Home
@@ -271,13 +291,13 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <Thrower />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(console.error).toHaveBeenCalledWith(
       'ErrorBoundary caught an error:',
       err,
-      expect.anything()
+      expect.anything(),
     );
     expect(screen.getByText('Technical details')).toBeInTheDocument();
     expect(screen.getByText(/Error: Dev error message/)).toBeInTheDocument();
@@ -302,10 +322,12 @@ describe('ErrorBoundary', () => {
         )}
       >
         <Thrower />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
-    expect(screen.getByText('Custom Error: Custom fallback error')).toBeInTheDocument();
+    expect(
+      screen.getByText('Custom Error: Custom fallback error'),
+    ).toBeInTheDocument();
 
     shouldThrow = false;
     fireEvent.click(screen.getByRole('button', { name: 'Custom Reset' }));
@@ -340,7 +362,7 @@ describe('ErrorPage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Internal net fail',
       'User friendly network fail',
-      true
+      true,
     );
     const onRetry = vi.fn();
 
@@ -364,25 +386,35 @@ describe('ErrorPage', () => {
       ErrorCodes.NETWORK_ERROR,
       'Net fail',
       'Retryable msg',
-      true
+      true,
     );
     const nonRetryableError = createAppError(
       ErrorCodes.AUTH_EXPIRED,
       'Auth fail',
       'Non-retryable msg',
-      false
+      false,
     );
 
     // retryable=true, onRetry omitted, showHomeButton=false
-    const { unmount } = render(<ErrorPage error={retryableError} showHomeButton={false} />);
-    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /go to home/i })).not.toBeInTheDocument();
+    const { unmount } = render(
+      <ErrorPage error={retryableError} showHomeButton={false} />,
+    );
+    expect(
+      screen.queryByRole('button', { name: /try again/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /go to home/i }),
+    ).not.toBeInTheDocument();
     unmount();
 
     // retryable=false, onRetry provided
     render(<ErrorPage error={nonRetryableError} onRetry={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /go to home/i })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /try again/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /go to home/i }),
+    ).toBeInTheDocument();
   });
 
   it('shows technical details in development environment', () => {
@@ -391,7 +423,7 @@ describe('ErrorPage', () => {
       ErrorCodes.YOUTUBE_QUOTA,
       'Quota limit reached in API',
       'Quota exceeded for today',
-      false
+      false,
     );
 
     render(<ErrorPage error={error} />);
@@ -416,7 +448,7 @@ describe('Toast and ToastContainer', () => {
     const onClose = vi.fn();
 
     const { unmount: u1 } = render(
-      <Toast type="success" message="Saved successfully" onClose={onClose} />
+      <Toast type="success" message="Saved successfully" onClose={onClose} />,
     );
     const alert1 = screen.getByRole('alert');
     expect(alert1.className).toContain('bg-green-50 border-green-200');
@@ -430,10 +462,15 @@ describe('Toast and ToastContainer', () => {
       ErrorCodes.NETWORK_ERROR,
       'Raw error',
       'Normalized error text',
-      true
+      true,
     );
     const { unmount: u2 } = render(
-      <Toast type="error" message="Fallback" error={appError} onClose={onClose} />
+      <Toast
+        type="error"
+        message="Fallback"
+        error={appError}
+        onClose={onClose}
+      />,
     );
     const alert2 = screen.getByRole('alert');
     expect(alert2.className).toContain('bg-red-50 border-red-200');
@@ -442,7 +479,7 @@ describe('Toast and ToastContainer', () => {
     u2();
 
     const { unmount: u3 } = render(
-      <Toast type="info" message="Heads up info" onClose={onClose} />
+      <Toast type="info" message="Heads up info" onClose={onClose} />,
     );
     const alert3 = screen.getByRole('alert');
     expect(alert3.className).toContain('bg-blue-50 border-blue-200');
@@ -456,7 +493,12 @@ describe('Toast and ToastContainer', () => {
     const onClose = vi.fn();
 
     const { unmount } = render(
-      <Toast type="info" message="Auto close" duration={2000} onClose={onClose} />
+      <Toast
+        type="info"
+        message="Auto close"
+        duration={2000}
+        onClose={onClose}
+      />,
     );
 
     const alert = screen.getByRole('alert');
@@ -491,13 +533,20 @@ describe('Toast and ToastContainer', () => {
     const onClose = vi.fn();
 
     const { unmount } = render(
-      <Toast type="success" message="Persistent" duration={0} onClose={onClose} />
+      <Toast
+        type="success"
+        message="Persistent"
+        duration={0}
+        onClose={onClose}
+      />,
     );
 
     act(() => {
       vi.advanceTimersByTime(10000);
     });
-    expect(screen.getByRole('alert').className).toContain('opacity-100 translate-y-0');
+    expect(screen.getByRole('alert').className).toContain(
+      'opacity-100 translate-y-0',
+    );
     expect(onClose).not.toHaveBeenCalled();
     unmount();
   });
@@ -505,7 +554,14 @@ describe('Toast and ToastContainer', () => {
   it('fades out and calls onClose after 300ms when Close notification button is clicked', () => {
     const onClose = vi.fn();
 
-    render(<Toast type="info" message="Manual close" duration={0} onClose={onClose} />);
+    render(
+      <Toast
+        type="info"
+        message="Manual close"
+        duration={0}
+        onClose={onClose}
+      />,
+    );
 
     const alert = screen.getByRole('alert');
     fireEvent.click(screen.getByLabelText('Close notification'));
@@ -522,7 +578,12 @@ describe('Toast and ToastContainer', () => {
   it('renders multiple toasts in ToastContainer and calls onRemove with toast id', () => {
     const onRemove = vi.fn();
     const toasts = [
-      { id: 't1', type: 'success' as const, message: 'First toast', duration: 0 },
+      {
+        id: 't1',
+        type: 'success' as const,
+        message: 'First toast',
+        duration: 0,
+      },
       { id: 't2', type: 'info' as const, message: 'Second toast', duration: 0 },
     ];
 

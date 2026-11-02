@@ -18,7 +18,9 @@ savePreviewSession({ playlistId, videos, categories, contentHash, tier, model })
 ```
 
 ## Data Model (`PreviewSession`)
+
 Defined in `front-end/src/lib/types.ts` and managed by `front-end/src/lib/preview-session.ts`:
+
 - `playlistId`: Primary key (one active preview per playlist)
 - `playlistTitle`: Display name of the playlist
 - `contentHash`: SHA-256 hash of video IDs
@@ -32,6 +34,7 @@ Defined in `front-end/src/lib/types.ts` and managed by `front-end/src/lib/previe
 - `createdAt` / `updatedAt`: ISO timestamps
 
 ## Payment & Cost Timing
+
 1. **Analysis Phase (`/analyze`)**: LLM tokens are consumed when `/api/analyze/categorize` runs.
 2. **Review Phase (`/review`)**: Category renames, merges, splits, and video reassignments happen locally and sync to the stored preview session with zero LLM calls.
 3. **Execution Phase (`/execute`)**: Uses YouTube Data API v3 quota only; incurs zero LLM fees.

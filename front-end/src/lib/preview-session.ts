@@ -246,9 +246,7 @@ export async function getActivePreviewSessions(): Promise<PreviewSession[]> {
   const map = await readSessionsMap();
   const all = Object.values(map);
   return all
-    .filter(
-      (s) => s.status === 'pending_review' || s.status === 'in_execution',
-    )
+    .filter((s) => s.status === 'pending_review' || s.status === 'in_execution')
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
@@ -350,7 +348,7 @@ export function hasPreviewContentDrifted(
 ): boolean {
   return Boolean(
     session.contentHash &&
-      currentContentHash &&
-      session.contentHash !== currentContentHash,
+    currentContentHash &&
+    session.contentHash !== currentContentHash,
   );
 }

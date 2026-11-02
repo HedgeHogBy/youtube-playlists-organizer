@@ -15,10 +15,11 @@ import { ErrorBoundary } from '@/components/error';
 
 <ErrorBoundary>
   <YourComponent />
-</ErrorBoundary>
+</ErrorBoundary>;
 ```
 
 **Features:**
+
 - Catches React component errors
 - Displays user-friendly error messages
 - Shows retry button for retryable errors
@@ -26,6 +27,7 @@ import { ErrorBoundary } from '@/components/error';
 - Provides "Go to Home" fallback option
 
 **Custom Fallback:**
+
 ```tsx
 <ErrorBoundary
   fallback={(error, reset) => (
@@ -50,10 +52,11 @@ import { ErrorMessage } from '@/components/error';
   error={error}
   onRetry={() => refetch()}
   onDismiss={() => setError(null)}
-/>
+/>;
 ```
 
 **Features:**
+
 - Inline error display with icon
 - Retry button for retryable errors
 - Dismiss button (optional)
@@ -67,14 +70,11 @@ Full-page error display component.
 ```tsx
 import { ErrorPage } from '@/components/error';
 
-<ErrorPage
-  error={error}
-  onRetry={() => refetch()}
-  showHomeButton={true}
-/>
+<ErrorPage error={error} onRetry={() => refetch()} showHomeButton={true} />;
 ```
 
 **Features:**
+
 - Centered full-page error display
 - Large error icon
 - Retry and home navigation buttons
@@ -110,6 +110,7 @@ function MyComponent() {
 ```
 
 **Features:**
+
 - Auto-dismiss after configurable duration
 - Success, error, and info variants
 - Stacked notifications in top-right corner
@@ -121,6 +122,7 @@ function MyComponent() {
 Handles rate limit errors with automatic retry functionality.
 
 **Requirements:** 7.4, 8.4
+
 - Display wait time when rate limited
 - Implement automatic retry after limit resets
 
@@ -152,6 +154,7 @@ function MyComponent() {
 ```
 
 **Features:**
+
 - Automatically detects rate limit errors
 - Displays countdown timer with wait time
 - Automatically retries when countdown completes
@@ -160,11 +163,13 @@ function MyComponent() {
 - Handles retry failures gracefully
 
 **Using the Hook:**
+
 ```tsx
 import { useRateLimitHandler } from '@/components/error';
 
 function MyComponent() {
-  const { error, setError, RateLimitDisplay } = useRateLimitHandler(retryOperation);
+  const { error, setError, RateLimitDisplay } =
+    useRateLimitHandler(retryOperation);
 
   const performAction = async () => {
     try {
@@ -218,7 +223,7 @@ const customError = createAppError(
   'Technical message',
   'User-friendly message',
   true, // retryable
-  60 // retry after seconds
+  60, // retry after seconds
 );
 ```
 
@@ -230,13 +235,13 @@ Hook for managing toast notifications.
 import { useToast } from '@/lib/hooks/useToast';
 
 const {
-  toasts,        // Array of current toasts
-  addToast,      // Add custom toast
-  removeToast,   // Remove toast by ID
-  showSuccess,   // Show success toast
-  showError,     // Show error toast
-  showInfo,      // Show info toast
-  clearAll,      // Clear all toasts
+  toasts, // Array of current toasts
+  addToast, // Add custom toast
+  removeToast, // Remove toast by ID
+  showSuccess, // Show success toast
+  showError, // Show error toast
+  showInfo, // Show info toast
+  clearAll, // Clear all toasts
 } = useToast();
 
 // Show success message
@@ -271,11 +276,11 @@ Standardized error object used throughout the application.
 
 ```typescript
 interface AppError {
-  code: string;           // Error code (e.g., 'NETWORK_ERROR')
-  message: string;        // Technical message for logging
-  userMessage: string;    // User-friendly message for display
-  retryable: boolean;     // Whether the error can be retried
-  retryAfter?: number;    // Seconds to wait before retry (for rate limits)
+  code: string; // Error code (e.g., 'NETWORK_ERROR')
+  message: string; // Technical message for logging
+  userMessage: string; // User-friendly message for display
+  retryable: boolean; // Whether the error can be retried
+  retryAfter?: number; // Seconds to wait before retry (for rate limits)
 }
 ```
 
@@ -314,7 +319,7 @@ export async function GET() {
         ErrorCodes.AUTH_EXPIRED,
         'Token expired',
         'Your session has expired. Please reconnect.',
-        false
+        false,
       );
       return NextResponse.json(appError, { status: 401 });
     }
@@ -384,6 +389,7 @@ Error handling components and utilities are fully tested:
 - `src/components/error/ErrorMessage.test.tsx` - Component tests
 
 Run tests:
+
 ```bash
 npm test error
 ```

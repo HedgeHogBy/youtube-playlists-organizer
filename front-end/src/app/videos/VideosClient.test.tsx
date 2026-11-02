@@ -334,9 +334,7 @@ describe('VideosClient', () => {
       expect(screen.getByText('(~700 tokens)')).toBeInTheDocument();
       expect(screen.getByText('Smart Tier')).toBeInTheDocument();
       expect(screen.getAllByText('Unavailable')).toHaveLength(1);
-      expect(
-        screen.getByText('No credentials configured'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('No credentials configured')).toBeInTheDocument();
     });
 
     expect(mockCreatePlaylistSnapshot).toHaveBeenCalledWith(
@@ -529,9 +527,9 @@ describe('VideosClient', () => {
     expect(
       screen.queryByText('Second playlist failed'),
     ).not.toBeInTheDocument();
-    expect(
-      (global.fetch as ReturnType<typeof vi.fn>).mock.calls.length,
-    ).toBe(fetchCallsBefore);
+    expect((global.fetch as ReturnType<typeof vi.fn>).mock.calls.length).toBe(
+      fetchCallsBefore,
+    );
     expect(mockPush).toHaveBeenCalledWith('/dashboard');
   });
 

@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
-import type { PlaylistSnapshot, VideoMetadata } from '../types';
+import type { PlaylistSnapshot } from '../types';
+
+export type SnapshotVideoEntry = PlaylistSnapshot['videos'][number];
 
 @Injectable()
 export class BackupService {
@@ -9,14 +12,14 @@ export class BackupService {
   async createSnapshot(
     userId: string,
     playlistId: string,
-    videos: any[],
+    videos: SnapshotVideoEntry[],
     playlistTitle = '',
   ): Promise<PlaylistSnapshot> {
     const snapshot = await this.prisma.playlistSnapshot.create({
       data: {
         userId,
         playlistId,
-        videos: videos as any,
+        videos: videos as unknown as Prisma.InputJsonValue,
       },
     });
 
@@ -24,7 +27,7 @@ export class BackupService {
       playlistId: snapshot.playlistId,
       playlistTitle,
       createdAt: snapshot.createdAt.toISOString(),
-      videos: (snapshot.videos as any) || [],
+      videos: (snapshot.videos as unknown as SnapshotVideoEntry[]) || [],
       contentHash: '',
     };
   }
@@ -42,7 +45,7 @@ export class BackupService {
       playlistId: s.playlistId,
       playlistTitle: '',
       createdAt: s.createdAt.toISOString(),
-      videos: (s.videos as any) || [],
+      videos: (s.videos as unknown as SnapshotVideoEntry[]) || [],
       contentHash: '',
     }));
   }
@@ -63,7 +66,7 @@ export class BackupService {
       playlistId: snapshot.playlistId,
       playlistTitle: '',
       createdAt: snapshot.createdAt.toISOString(),
-      videos: (snapshot.videos as any) || [],
+      videos: (snapshot.videos as unknown as SnapshotVideoEntry[]) || [],
       contentHash: '',
     };
   }

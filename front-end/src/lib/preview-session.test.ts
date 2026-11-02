@@ -163,11 +163,11 @@ describe('preview-session storage helpers', () => {
   });
 
   it('detects content hash drift accurately', () => {
-    expect(
-      hasPreviewContentDrifted({ contentHash: 'hash-1' }, 'hash-1'),
-    ).toBe(false);
-    expect(
-      hasPreviewContentDrifted({ contentHash: 'hash-1' }, 'hash-2'),
-    ).toBe(true);
+    expect(hasPreviewContentDrifted({ contentHash: 'hash-1' }, 'hash-1')).toBe(
+      false,
+    );
+    expect(hasPreviewContentDrifted({ contentHash: 'hash-1' }, 'hash-2')).toBe(
+      true,
+    );
   });
 });

@@ -41,16 +41,8 @@
     "!src/types/**",
     "!**/*.d.ts"
   ],
-  "ignorePatterns": [
-    ".next",
-    "coverage",
-    "docs"
-  ],
-  "reporters": [
-    "html",
-    "clear-text",
-    "progress"
-  ],
+  "ignorePatterns": [".next", "coverage", "docs"],
+  "reporters": ["html", "clear-text", "progress"],
   "htmlReporter": {
     "fileName": "reports/mutation/mutation.html"
   },

@@ -537,7 +537,9 @@ export const useAppStore = create<AppState>()(
       // v2: removed BYOK apiKey, added selectedTier
       version: 2,
       migrate: (persistedState: unknown, version: number) => {
-        const state = { ...((persistedState as Record<string, unknown>) ?? {}) };
+        const state = {
+          ...((persistedState as Record<string, unknown>) ?? {}),
+        };
         if (version < 2) {
           delete state.apiKey;
         }
@@ -564,8 +566,7 @@ export const useVideos = () => useAppStore((state) => state.videos);
 export const useCategories = () => useAppStore((state) => state.categories);
 export const useExecutionStatus = () =>
   useAppStore((state) => state.executionStatus);
-export const useSelectedTier = () =>
-  useAppStore((state) => state.selectedTier);
+export const useSelectedTier = () => useAppStore((state) => state.selectedTier);
 export const useTierEstimates = () =>
   useAppStore((state) => state.tierEstimates);
 export const useActivePreviewSession = () =>

@@ -49,11 +49,13 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
     expect(screen.getByText('Cached Analysis Available')).toBeInTheDocument();
-    expect(screen.getByText('Previous analysis found for this playlist')).toBeInTheDocument();
+    expect(
+      screen.getByText('Previous analysis found for this playlist'),
+    ).toBeInTheDocument();
   });
 
   it('displays correct category and video counts', () => {
@@ -63,7 +65,7 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
     expect(screen.getByText('2')).toBeInTheDocument(); // 2 categories
@@ -77,7 +79,7 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
     expect(screen.getByText('Valid')).toBeInTheDocument();
@@ -91,7 +93,7 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
     expect(screen.getByText('Expired')).toBeInTheDocument();
@@ -107,12 +109,12 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
     expect(screen.getByText('Cache is older than 30 days')).toBeInTheDocument();
     expect(
-      screen.getByText(/The cached analysis may be outdated/)
+      screen.getByText(/The cached analysis may be outdated/),
     ).toBeInTheDocument();
     vi.useRealTimers();
   });
@@ -127,9 +129,11 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache30}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
-    expect(screen.queryByText('Cache is older than 30 days')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Cache is older than 30 days'),
+    ).not.toBeInTheDocument();
     unmount();
 
     const cache15 = createMockCache(15);
@@ -138,26 +142,30 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache15}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
-    expect(screen.queryByText('Cache is older than 30 days')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Cache is older than 30 days'),
+    ).not.toBeInTheDocument();
     vi.useRealTimers();
   });
 
   it('calls onRestore when restore button is clicked', async () => {
     const user = userEvent.setup();
     const cache = createMockCache(5);
-    
+
     render(
       <CachedAnalysisPrompt
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
-    const restoreButton = screen.getByRole('button', { name: /Restore Cached Analysis/i });
+    const restoreButton = screen.getByRole('button', {
+      name: /Restore Cached Analysis/i,
+    });
     await user.click(restoreButton);
 
     expect(mockOnRestore).toHaveBeenCalledTimes(1);
@@ -166,16 +174,18 @@ describe('CachedAnalysisPrompt', () => {
   it('calls onRefresh when refresh button is clicked', async () => {
     const user = userEvent.setup();
     const cache = createMockCache(5);
-    
+
     render(
       <CachedAnalysisPrompt
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
-    const refreshButton = screen.getByRole('button', { name: /Run Fresh Analysis/i });
+    const refreshButton = screen.getByRole('button', {
+      name: /Run Fresh Analysis/i,
+    });
     await user.click(refreshButton);
 
     expect(mockOnRefresh).toHaveBeenCalledTimes(1);
@@ -183,18 +193,20 @@ describe('CachedAnalysisPrompt', () => {
 
   it('disables buttons when isRestoring is true', () => {
     const cache = createMockCache(5);
-    
+
     render(
       <CachedAnalysisPrompt
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
         isRestoring
-      />
+      />,
     );
 
     const restoreButton = screen.getByRole('button', { name: /Restoring/i });
-    const refreshButton = screen.getByRole('button', { name: /Run Fresh Analysis/i });
+    const refreshButton = screen.getByRole('button', {
+      name: /Run Fresh Analysis/i,
+    });
 
     expect(restoreButton).toBeDisabled();
     expect(refreshButton).toBeDisabled();
@@ -202,17 +214,19 @@ describe('CachedAnalysisPrompt', () => {
 
   it('disables buttons when isRefreshing is true', () => {
     const cache = createMockCache(5);
-    
+
     render(
       <CachedAnalysisPrompt
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
         isRefreshing
-      />
+      />,
     );
 
-    const restoreButton = screen.getByRole('button', { name: /Restore Cached Analysis/i });
+    const restoreButton = screen.getByRole('button', {
+      name: /Restore Cached Analysis/i,
+    });
     const refreshButton = screen.getByRole('button', { name: /Analyzing/i });
 
     expect(restoreButton).toBeDisabled();
@@ -221,14 +235,14 @@ describe('CachedAnalysisPrompt', () => {
 
   it('shows loading state for restore button', () => {
     const cache = createMockCache(5);
-    
+
     render(
       <CachedAnalysisPrompt
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
         isRestoring
-      />
+      />,
     );
 
     expect(screen.getByText('Restoring...')).toBeInTheDocument();
@@ -236,14 +250,14 @@ describe('CachedAnalysisPrompt', () => {
 
   it('shows loading state for refresh button', () => {
     const cache = createMockCache(5);
-    
+
     render(
       <CachedAnalysisPrompt
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
         isRefreshing
-      />
+      />,
     );
 
     expect(screen.getByText('Analyzing...')).toBeInTheDocument();
@@ -257,7 +271,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cacheZero}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
       expect(screen.getByText('Analyzed just now')).toBeInTheDocument();
       unmount();
@@ -268,7 +282,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cacheOneMin}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
       expect(screen.getByText('Analyzed just now')).toBeInTheDocument();
     });
@@ -280,7 +294,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cache}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
 
       expect(screen.getByText('Analyzed 15 minutes ago')).toBeInTheDocument();
@@ -293,7 +307,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cache}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
 
       expect(screen.getByText('Analyzed 1 hour ago')).toBeInTheDocument();
@@ -306,7 +320,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cache}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
 
       expect(screen.getByText('Analyzed 12 hours ago')).toBeInTheDocument();
@@ -319,7 +333,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cache}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
 
       expect(screen.getByText('Analyzed 1 day ago')).toBeInTheDocument();
@@ -332,7 +346,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cache}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
 
       expect(screen.getByText('Analyzed 15 days ago')).toBeInTheDocument();
@@ -345,7 +359,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cache}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
 
       expect(screen.getByText('Analyzed 1 month ago')).toBeInTheDocument();
@@ -358,7 +372,7 @@ describe('CachedAnalysisPrompt', () => {
           cache={cache}
           onRestore={mockOnRestore}
           onRefresh={mockOnRefresh}
-        />
+        />,
       );
 
       expect(screen.getByText('Analyzed 2 months ago')).toBeInTheDocument();
@@ -372,10 +386,12 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
-    const refreshButton = screen.getByRole('button', { name: /Run Fresh Analysis/i });
+    const refreshButton = screen.getByRole('button', {
+      name: /Run Fresh Analysis/i,
+    });
     // When cache is old, refresh button should have default variant (primary background)
     expect(refreshButton.className).toContain('bg-primary');
   });
@@ -387,11 +403,13 @@ describe('CachedAnalysisPrompt', () => {
         cache={cache}
         onRestore={mockOnRestore}
         onRefresh={mockOnRefresh}
-      />
+      />,
     );
 
     expect(
-      screen.getByText(/Restoring will load the previous categorization results/)
+      screen.getByText(
+        /Restoring will load the previous categorization results/,
+      ),
     ).toBeInTheDocument();
   });
 });

@@ -273,7 +273,12 @@ describe('Session Utilities', () => {
       );
 
       // Advance time and trigger each event to verify activity reset
-      for (const eventType of ['mousedown', 'keydown', 'scroll', 'touchstart']) {
+      for (const eventType of [
+        'mousedown',
+        'keydown',
+        'scroll',
+        'touchstart',
+      ]) {
         vi.advanceTimersByTime(5000);
         expect(tracker.getIdleTime()).toBe(5000);
         window.dispatchEvent(new Event(eventType));

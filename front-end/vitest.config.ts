@@ -8,7 +8,11 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'src/**/*.property.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+      'src/**/*.property.test.ts',
+    ],
     // Exclude next-auth tests that require Next.js runtime
     exclude: ['src/lib/next-auth.test.ts'],
     // Increase timeout for property-based tests which run many iterations
@@ -17,12 +21,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: [
-        'node_modules/',
-        'src/test/**',
-        '**/*.d.ts',
-        '**/*.config.*',
-      ],
+      exclude: ['node_modules/', 'src/test/**', '**/*.d.ts', '**/*.config.*'],
+      thresholds: {
+        statements: 88,
+        branches: 90,
+        functions: 88,
+        lines: 88,
+      },
     },
   },
   resolve: {

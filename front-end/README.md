@@ -14,17 +14,17 @@ The frontend web application that automatically categorizes and distributes vide
 
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [src/README.md](src/README.md) | Source code overview and architecture |
-| [src/app/README.md](src/app/README.md) | Next.js App Router pages and layouts |
-| [src/app/api/README.md](src/app/api/README.md) | REST API endpoints |
-| [src/components/README.md](src/components/README.md) | React UI components |
-| [src/lib/README.md](src/lib/README.md) | Core business logic and utilities |
-| [src/lib/llm/README.md](src/lib/llm/README.md) | LLM service for AI categorization |
-| [src/store/README.md](src/store/README.md) | Zustand state management |
-| [src/test/README.md](src/test/README.md) | Test utilities and arbitraries |
-| [src/types/README.md](src/types/README.md) | TypeScript type declarations |
+| Document                                             | Description                           |
+| ---------------------------------------------------- | ------------------------------------- |
+| [src/README.md](src/README.md)                       | Source code overview and architecture |
+| [src/app/README.md](src/app/README.md)               | Next.js App Router pages and layouts  |
+| [src/app/api/README.md](src/app/api/README.md)       | REST API endpoints                    |
+| [src/components/README.md](src/components/README.md) | React UI components                   |
+| [src/lib/README.md](src/lib/README.md)               | Core business logic and utilities     |
+| [src/lib/llm/README.md](src/lib/llm/README.md)       | LLM service for AI categorization     |
+| [src/store/README.md](src/store/README.md)           | Zustand state management              |
+| [src/test/README.md](src/test/README.md)             | Test utilities and arbitraries        |
+| [src/types/README.md](src/types/README.md)           | TypeScript type declarations          |
 
 ## Tech Stack
 

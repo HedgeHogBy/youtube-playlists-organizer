@@ -1,9 +1,11 @@
 # Proposal: Managed LLM Tiers & Preview Persistence Review Fixes
 
 ## Motivation
+
 Following the port of `2026-09-05-persist-sorting-preview-session` and `2026-10-14-managed-llm-tiers` to `youtube-playlists-organizer`, a thorough code review ([`REVIEW.md`](../../../REVIEW.md)) identified 4 critical bugs/security issues, 6 spec compliance gaps, 3 documentation/build cleanup items, and missing component/page unit tests.
 
 ## Scope
+
 1. **Critical Fixes (C1–C4)**:
    - Restore `@UseGuards(AuthGuard('jwt'))` on `LlmController` so unauthenticated callers cannot spend operator-managed LLM keys.
    - Ignore client-supplied `costThresholdUsd` in `POST /api/analyze/categorize` so clients cannot bypass the server threshold check.

@@ -5,9 +5,11 @@ API routes for execution state management and resume functionality.
 ## Endpoints
 
 ### POST /api/execution/resume
+
 Resumes a paused execution from the last successful operation.
 
 **Request Body:**
+
 ```json
 {
   "executionState": {
@@ -22,6 +24,7 @@ Resumes a paused execution from the last successful operation.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -37,4 +40,5 @@ Resumes a paused execution from the last successful operation.
 ```
 
 ## Requirements
+
 - 11.6: Preserve operation state and provide resume capability

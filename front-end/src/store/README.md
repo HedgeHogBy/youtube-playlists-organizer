@@ -43,7 +43,11 @@ interface AppState {
   executionStatus: 'idle' | 'running' | 'completed' | 'error';
   executionResult: ExecutionResult | null;
   executionState: ExecutionState | null;
-  executionProgress: { current: number; total: number; currentOperation: string };
+  executionProgress: {
+    current: number;
+    total: number;
+    currentOperation: string;
+  };
 
   // Backup & Recovery
   currentSnapshot: PlaylistSnapshot | null;
@@ -55,69 +59,76 @@ interface AppState {
 ### Actions
 
 #### Auth Actions
-| Action | Purpose |
-|--------|---------|
+
+| Action          | Purpose                                           |
+| --------------- | ------------------------------------------------- |
 | `setUser(user)` | Set authenticated user, updates `isAuthenticated` |
-| `logout()` | Clear user and authentication state |
+| `logout()`      | Clear user and authentication state               |
 
 #### Playlist Actions
-| Action | Purpose |
-|--------|---------|
-| `setPlaylists(playlists)` | Set all user playlists |
-| `selectPlaylist(id)` | Set selected playlist ID |
+
+| Action                     | Purpose                               |
+| -------------------------- | ------------------------------------- |
+| `setPlaylists(playlists)`  | Set all user playlists                |
+| `selectPlaylist(id)`       | Set selected playlist ID              |
 | `clearPlaylistSelection()` | Clear selection and associated videos |
 
 #### Video Actions
-| Action | Purpose |
-|--------|---------|
-| `setVideos(videos)` | Set videos array |
-| `setVideosLoading(loading)` | Set loading state |
+
+| Action                              | Purpose               |
+| ----------------------------------- | --------------------- |
+| `setVideos(videos)`                 | Set videos array      |
+| `setVideosLoading(loading)`         | Set loading state     |
 | `setVideosProgress(current, total)` | Update fetch progress |
-| `clearVideos()` | Clear all video state |
+| `clearVideos()`                     | Clear all video state |
 
 #### Analysis Actions
-| Action | Purpose |
-|--------|---------|
-| `setSelectedTier(tier)` | Set selected LLM categorization tier (`fast` or `quality`) |
-| `setTierEstimates(estimates)` | Set per-tier token & cost estimates |
-| `setActivePreviewSession(session)` | Set currently active sorting preview session |
-| `loadPreviewSession(session)` | Load and hydrate a persisted sorting preview session |
-| `resumePreviewSession(session)` | Alias to resume a persisted sorting preview session |
-| `clearActivePreviewSession()` | Clear active preview session |
-| `setTokenEstimate(estimate)` | Set token/cost estimate |
-| `setCategories(categories)` | Set AI-suggested categories |
-| `updateCategory(id, updates)` | Update a single category |
-| `moveVideo(videoId, fromCategoryId, toCategoryId)` | Move video between categories |
-| `removeVideoFromCategory(videoId, categoryId)` | Remove video from category |
-| `mergeCategories(sourceId, targetId)` | Merge two categories |
-| `splitCategory(categoryId, newName, videoIds)` | Split category into two |
-| `renameCategory(categoryId, newName)` | Rename a category |
-| `setAnalysisProgress(current, total)` | Update analysis progress |
-| `setAnalysisLoading(loading)` | Set analysis loading state |
-| `clearAnalysis()` | Clear all analysis state |
+
+| Action                                             | Purpose                                                    |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| `setSelectedTier(tier)`                            | Set selected LLM categorization tier (`fast` or `quality`) |
+| `setTierEstimates(estimates)`                      | Set per-tier token & cost estimates                        |
+| `setActivePreviewSession(session)`                 | Set currently active sorting preview session               |
+| `loadPreviewSession(session)`                      | Load and hydrate a persisted sorting preview session       |
+| `resumePreviewSession(session)`                    | Alias to resume a persisted sorting preview session        |
+| `clearActivePreviewSession()`                      | Clear active preview session                               |
+| `setTokenEstimate(estimate)`                       | Set token/cost estimate                                    |
+| `setCategories(categories)`                        | Set AI-suggested categories                                |
+| `updateCategory(id, updates)`                      | Update a single category                                   |
+| `moveVideo(videoId, fromCategoryId, toCategoryId)` | Move video between categories                              |
+| `removeVideoFromCategory(videoId, categoryId)`     | Remove video from category                                 |
+| `mergeCategories(sourceId, targetId)`              | Merge two categories                                       |
+| `splitCategory(categoryId, newName, videoIds)`     | Split category into two                                    |
+| `renameCategory(categoryId, newName)`              | Rename a category                                          |
+| `setAnalysisProgress(current, total)`              | Update analysis progress                                   |
+| `setAnalysisLoading(loading)`                      | Set analysis loading state                                 |
+| `clearAnalysis()`                                  | Clear all analysis state                                   |
 
 #### Execution Actions
-| Action | Purpose |
-|--------|---------|
-| `setExecutionStatus(status)` | Set execution status |
-| `setExecutionResult(result)` | Set execution result |
-| `setExecutionState(state)` | Set resumable execution state |
-| `setExecutionProgress(current, total, operation)` | Update execution progress |
-| `clearExecution()` | Clear all execution state |
+
+| Action                                            | Purpose                       |
+| ------------------------------------------------- | ----------------------------- |
+| `setExecutionStatus(status)`                      | Set execution status          |
+| `setExecutionResult(result)`                      | Set execution result          |
+| `setExecutionState(state)`                        | Set resumable execution state |
+| `setExecutionProgress(current, total, operation)` | Update execution progress     |
+| `clearExecution()`                                | Clear all execution state     |
 
 #### Backup & Recovery Actions
-| Action | Purpose |
-|--------|---------|
-| `setSnapshot(snapshot)` | Set current playlist snapshot |
-| `setCachedAnalysis(playlistId, cache)` | Store analysis cache |
-| `getCachedAnalysis(playlistId, contentHash)` | Retrieve cached analysis |
-| `removeCachedAnalysis(playlistId)` | Remove cached analysis |
-| `confirmBackup()` | Mark backup as confirmed |
-| `resetBackupConfirmation()` | Reset backup confirmation |
+
+| Action                                       | Purpose                       |
+| -------------------------------------------- | ----------------------------- |
+| `setSnapshot(snapshot)`                      | Set current playlist snapshot |
+| `setCachedAnalysis(playlistId, cache)`       | Store analysis cache          |
+| `getCachedAnalysis(playlistId, contentHash)` | Retrieve cached analysis      |
+| `removeCachedAnalysis(playlistId)`           | Remove cached analysis        |
+| `confirmBackup()`                            | Mark backup as confirmed      |
+| `resetBackupConfirmation()`                  | Reset backup confirmation     |
 
 #### Global Actions
-| Action | Purpose |
-|--------|---------|
+
+| Action    | Purpose                           |
+| --------- | --------------------------------- |
 | `reset()` | Reset all state to initial values |
 
 ### Selector Hooks
@@ -126,25 +137,25 @@ Pre-built selector hooks for optimized re-renders:
 
 ```typescript
 // Basic selectors
-useUser()                    // Get current user
-useIsAuthenticated()         // Get auth status
-usePlaylists()               // Get all playlists
-useSelectedPlaylistId()      // Get selected playlist ID
-useVideos()                  // Get all videos
-useCategories()              // Get all categories
-useExecutionStatus()         // Get execution status
-useSelectedTier()            // Get selected LLM tier
-useTierEstimates()           // Get tier estimates
-useActivePreviewSession()    // Get active sorting preview session
-useCurrentSnapshot()         // Get current snapshot
+useUser(); // Get current user
+useIsAuthenticated(); // Get auth status
+usePlaylists(); // Get all playlists
+useSelectedPlaylistId(); // Get selected playlist ID
+useVideos(); // Get all videos
+useCategories(); // Get all categories
+useExecutionStatus(); // Get execution status
+useSelectedTier(); // Get selected LLM tier
+useTierEstimates(); // Get tier estimates
+useActivePreviewSession(); // Get active sorting preview session
+useCurrentSnapshot(); // Get current snapshot
 
 // Derived selectors
-useSelectedPlaylist()        // Get full selected playlist object
-useVideoById(videoId)        // Get video by ID
-useCategoryById(categoryId)  // Get category by ID
-useVideosInCategory(categoryId) // Get videos in a category
-useHasResumableExecution()   // Check if execution can be resumed
-useHasCachedAnalysis(playlistId, contentHash) // Check for cached analysis
+useSelectedPlaylist(); // Get full selected playlist object
+useVideoById(videoId); // Get video by ID
+useCategoryById(categoryId); // Get category by ID
+useVideosInCategory(categoryId); // Get videos in a category
+useHasResumableExecution(); // Check if execution can be resumed
+useHasCachedAnalysis(playlistId, contentHash); // Check for cached analysis
 ```
 
 ### Usage
@@ -156,15 +167,15 @@ import { useAppStore, useUser, useCategories } from '@/store/useAppStore';
 function MyComponent() {
   const user = useUser();
   const categories = useCategories();
-  
+
   // ...
 }
 
 // Using store directly
 function MyComponent() {
-  const user = useAppStore(state => state.user);
-  const setUser = useAppStore(state => state.setUser);
-  
+  const user = useAppStore((state) => state.user);
+  const setUser = useAppStore((state) => state.setUser);
+
   const handleLogin = (userData) => {
     setUser(userData);
   };
@@ -173,10 +184,12 @@ function MyComponent() {
 // Category management
 function CategoryEditor() {
   const { renameCategory, mergeCategories, splitCategory } = useAppStore();
-  
+
   const handleRename = (id, newName) => renameCategory(id, newName);
-  const handleMerge = (sourceId, targetId) => mergeCategories(sourceId, targetId);
-  const handleSplit = (id, newName, videoIds) => splitCategory(id, newName, videoIds);
+  const handleMerge = (sourceId, targetId) =>
+    mergeCategories(sourceId, targetId);
+  const handleSplit = (id, newName, videoIds) =>
+    splitCategory(id, newName, videoIds);
 }
 ```
 

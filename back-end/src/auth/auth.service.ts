@@ -10,7 +10,12 @@ export class AuthService {
   ) {}
 
   async validateGoogleUser(
-    profile: any,
+    profile: {
+      id: string;
+      emails?: Array<{ value: string }>;
+      displayName?: string;
+      photos?: Array<{ value: string }>;
+    },
     accessToken: string,
     refreshToken: string,
   ) {
@@ -40,14 +45,14 @@ export class AuthService {
     return user;
   }
 
-  login(user: any) {
+  login(user: { email?: string; id?: string }) {
     const payload = { email: user.email, sub: user.id };
     return {
       accessToken: this.jwtService.sign(payload),
     };
   }
 
-  async logout(userId: string) {
+  async logout(_userId: string) {
     // Optionally delete sessions or clear states
   }
 }

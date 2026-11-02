@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import type { CategorySuggestion, Video } from '../types';
 import {
@@ -51,7 +52,7 @@ export class CacheService {
       update: {
         userId,
         contentHash,
-        categories: categories as any,
+        categories: categories as unknown as Prisma.InputJsonValue,
         expiresAt,
         cachedAt: new Date(),
       },
@@ -59,7 +60,7 @@ export class CacheService {
         playlistId,
         userId,
         contentHash,
-        categories: categories as any,
+        categories: categories as unknown as Prisma.InputJsonValue,
         expiresAt,
       },
     });

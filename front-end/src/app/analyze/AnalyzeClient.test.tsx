@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
 import { AnalyzeClient } from './AnalyzeClient';
 import { useAppStore } from '@/store/useAppStore';
 import * as previewSessionModule from '@/lib/preview-session';
@@ -102,7 +108,9 @@ describe('AnalyzeClient Component', () => {
       selectedTier: 'fast',
       tierEstimates: mockTiers as any,
     });
-    vi.mocked(previewSessionModule.getPreviewSession).mockResolvedValue(null as any);
+    vi.mocked(previewSessionModule.getPreviewSession).mockResolvedValue(
+      null as any,
+    );
   });
 
   it('renders tier selection and gates start button on cost authorization', async () => {
@@ -115,7 +123,9 @@ describe('AnalyzeClient Component', () => {
     const startButton = screen.getByRole('button', { name: /Start Analysis/i });
     expect(startButton).toBeDisabled();
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     await act(async () => {
       fireEvent.click(checkbox);
     });
@@ -132,7 +142,9 @@ describe('AnalyzeClient Component', () => {
       playlistTitle: 'Playlist 1',
       contentHash: 'hash-123',
       videos: mockVideos,
-      categories: [{ id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 },
+      ],
       videosCount: 1,
       status: 'pending_review' as const,
       tier: 'fast' as const,
@@ -141,37 +153,50 @@ describe('AnalyzeClient Component', () => {
       updatedAt: '2026-01-01',
       llmBilled: true,
     };
-    vi.mocked(previewSessionModule.savePreviewSession).mockResolvedValueOnce(savedSessionMock);
+    vi.mocked(previewSessionModule.savePreviewSession).mockResolvedValueOnce(
+      savedSessionMock,
+    );
 
-    global.fetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      if (url.includes('/api/analyze/categorize')) {
-        capturedMethod = init?.method;
-        capturedHeaders = init?.headers;
-        capturedBody = JSON.parse(init?.body as string);
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () =>
-            Promise.resolve({
-              categories: [{ id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 }],
-              failedVideoIds: [],
-              failedVideos: [],
-              totalVideos: 1,
-              categorizedCount: 1,
-              provider: 'google',
-              tier: 'fast',
-              model: 'gemini-3.8-flash',
-            }),
-        });
-      }
-      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
-    });
+    global.fetch = vi
+      .fn()
+      .mockImplementation((url: string, init?: RequestInit) => {
+        if (url.includes('/api/analyze/categorize')) {
+          capturedMethod = init?.method;
+          capturedHeaders = init?.headers;
+          capturedBody = JSON.parse(init?.body as string);
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () =>
+              Promise.resolve({
+                categories: [
+                  {
+                    id: 'c1',
+                    name: 'Gaming',
+                    videoIds: ['v1'],
+                    confidence: 0.9,
+                  },
+                ],
+                failedVideoIds: [],
+                failedVideos: [],
+                totalVideos: 1,
+                categorizedCount: 1,
+                provider: 'google',
+                tier: 'fast',
+                model: 'gemini-3.8-flash',
+              }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      });
 
     render(<AnalyzeClient />);
 
     expect(global.fetch).not.toHaveBeenCalled();
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(checkbox);
 
     const startButton = screen.getByRole('button', { name: /Start Analysis/i });
@@ -194,14 +219,21 @@ describe('AnalyzeClient Component', () => {
         playlistId: 'p1',
         playlistTitle: 'Playlist 1',
         contentHash: 'hash-123',
-        categories: [{ id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 }],
+        categories: [
+          { id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 },
+        ],
         tier: 'fast',
         model: 'gemini-3.8-flash',
         tokenEstimate: mockTiers[0].estimate,
       }),
     );
-    expect(useAppStore.getState().activePreviewSession).toEqual(savedSessionMock);
-    expect(useAppStore.getState().analysisProgress).toEqual({ current: 1, total: 1 });
+    expect(useAppStore.getState().activePreviewSession).toEqual(
+      savedSessionMock,
+    );
+    expect(useAppStore.getState().analysisProgress).toEqual({
+      current: 1,
+      total: 1,
+    });
     expect(useAppStore.getState().analysisLoading).toBe(false);
   });
 
@@ -211,7 +243,9 @@ describe('AnalyzeClient Component', () => {
       playlistTitle: 'Playlist 1',
       contentHash: 'hash-123',
       videos: mockVideos,
-      categories: [{ id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 },
+      ],
       videosCount: 1,
       createdAt: '2026-01-01',
       updatedAt: '2026-01-01',
@@ -224,12 +258,16 @@ describe('AnalyzeClient Component', () => {
     render(<AnalyzeClient />);
 
     await waitFor(() => {
-      expect(screen.getByText('Saved Sorting Preview Found')).toBeInTheDocument();
+      expect(
+        screen.getByText('Saved Sorting Preview Found'),
+      ).toBeInTheDocument();
     });
 
     expect(screen.getByText(/using the Fast tier/i)).toBeInTheDocument();
 
-    const bannerResumeBtn = screen.getByRole('button', { name: /^Resume Preview$/i });
+    const bannerResumeBtn = screen.getByRole('button', {
+      name: /^Resume Preview$/i,
+    });
     fireEvent.click(bannerResumeBtn);
 
     expect(useAppStore.getState().categories).toEqual([
@@ -237,7 +275,9 @@ describe('AnalyzeClient Component', () => {
     ]);
     expect(mockPush).toHaveBeenCalledWith('/review');
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     expect(
       screen.getByText('I authorize an estimated $0.0011 for the Fast tier'),
     ).toBeInTheDocument();
@@ -246,15 +286,23 @@ describe('AnalyzeClient Component', () => {
     const startButton = screen.getByRole('button', { name: /Start Analysis/i });
     fireEvent.click(startButton);
 
-    expect(screen.getByText('Prevent Duplicate LLM Charges')).toBeInTheDocument();
-    expect(screen.getByText(/analyzed using the Fast tier/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/incur estimated charges of \$0\.0011 for the Fast tier/i),
+      screen.getByText('Prevent Duplicate LLM Charges'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/analyzed using the Fast tier/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /incur estimated charges of \$0\.0011 for the Fast tier/i,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Resume Existing Preview \(Free\)/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Re-Analyze Anyway/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Re-Analyze Anyway/i }),
+    ).toBeInTheDocument();
   });
 
   it('displays quality tier label in existing preview banner when session tier is quality and falls back to store videos when session videos are empty', async () => {
@@ -263,7 +311,9 @@ describe('AnalyzeClient Component', () => {
       playlistTitle: 'Playlist 1',
       contentHash: 'hash-123',
       videos: [],
-      categories: [{ id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 },
+      ],
       videosCount: 1,
       createdAt: '2026-01-01',
       updatedAt: '2026-01-01',
@@ -275,10 +325,14 @@ describe('AnalyzeClient Component', () => {
     render(<AnalyzeClient />);
 
     await waitFor(() => {
-      expect(screen.getByText('Saved Sorting Preview Found')).toBeInTheDocument();
+      expect(
+        screen.getByText('Saved Sorting Preview Found'),
+      ).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/using the High Quality tier/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/using the High Quality tier/i),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^Resume Preview$/i }));
     expect(useAppStore.getState().videos).toEqual(mockVideos);
@@ -303,7 +357,9 @@ describe('AnalyzeClient Component', () => {
 
     render(<AnalyzeClient />);
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(checkbox);
 
     const startButton = screen.getByRole('button', { name: /Start Analysis/i });
@@ -311,7 +367,9 @@ describe('AnalyzeClient Component', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/The selected categorization tier is currently unavailable/i),
+        screen.getByText(
+          /The selected categorization tier is currently unavailable/i,
+        ),
       ).toBeInTheDocument();
     });
   });
@@ -325,7 +383,9 @@ describe('AnalyzeClient Component', () => {
 
     render(<AnalyzeClient />);
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(checkbox);
 
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
@@ -341,48 +401,58 @@ describe('AnalyzeClient Component', () => {
 
   it('sends costConfirmed=true on the first click of Confirm and Proceed (C3)', async () => {
     const capturedBodies: any[] = [];
-    global.fetch = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
-      const parsed = JSON.parse(init?.body as string);
-      capturedBodies.push(parsed);
-      if (capturedBodies.length === 1) {
+    global.fetch = vi
+      .fn()
+      .mockImplementation((_url: string, init?: RequestInit) => {
+        const parsed = JSON.parse(init?.body as string);
+        capturedBodies.push(parsed);
+        if (capturedBodies.length === 1) {
+          return Promise.resolve({
+            ok: false,
+            status: 402,
+            json: async () => ({
+              requiresConfirmation: true,
+              message: 'Estimated cost exceeds threshold. Please confirm.',
+            }),
+          });
+        }
         return Promise.resolve({
-          ok: false,
-          status: 402,
+          ok: true,
+          status: 200,
           json: async () => ({
-            requiresConfirmation: true,
-            message: 'Estimated cost exceeds threshold. Please confirm.',
+            categories: [
+              { id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 },
+            ],
+            failedVideoIds: [],
+            failedVideos: [],
+            totalVideos: 1,
+            categorizedCount: 1,
+            provider: 'google',
+            tier: 'fast',
+            model: 'gemini-3.8-flash',
           }),
         });
-      }
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          categories: [{ id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 }],
-          failedVideoIds: [],
-          failedVideos: [],
-          totalVideos: 1,
-          categorizedCount: 1,
-          provider: 'google',
-          tier: 'fast',
-          model: 'gemini-3.8-flash',
-        }),
       });
-    });
 
     render(<AnalyzeClient />);
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Cost Confirmation Required')).toBeInTheDocument();
+      expect(
+        screen.getByText('Cost Confirmation Required'),
+      ).toBeInTheDocument();
     });
     expect(capturedBodies).toHaveLength(1);
     expect(capturedBodies[0].costConfirmed).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: /Confirm and Proceed/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirm and Proceed/i }),
+    );
 
     await waitFor(() => {
       expect(capturedBodies).toHaveLength(2);
@@ -397,7 +467,9 @@ describe('AnalyzeClient Component', () => {
       playlistTitle: 'Playlist 1',
       contentHash: 'hash-123',
       videos: mockVideos,
-      categories: [{ id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 },
+      ],
       videosCount: 1,
       createdAt: '2026-01-01',
       updatedAt: '2026-01-01',
@@ -408,7 +480,9 @@ describe('AnalyzeClient Component', () => {
     render(<AnalyzeClient />);
 
     await waitFor(() => {
-      expect(screen.getByText('Saved Sorting Preview Found')).toBeInTheDocument();
+      expect(
+        screen.getByText('Saved Sorting Preview Found'),
+      ).toBeInTheDocument();
     });
 
     expect(screen.getByText(/using the unknown tier/i)).toBeInTheDocument();
@@ -432,7 +506,11 @@ describe('AnalyzeClient Component', () => {
 
     mockPush.mockClear();
     global.fetch = vi.fn();
-    useAppStore.setState({ selectedPlaylistId: 'p1', videos: [], tierEstimates: [] as any });
+    useAppStore.setState({
+      selectedPlaylistId: 'p1',
+      videos: [],
+      tierEstimates: [] as any,
+    });
     render(<AnalyzeClient />);
     expect(mockPush).toHaveBeenCalledWith('/dashboard');
     expect(global.fetch).not.toHaveBeenCalled();
@@ -445,7 +523,10 @@ describe('AnalyzeClient Component', () => {
     act(() => {
       useAppStore.setState({ videos: mockVideos });
     });
-    expect(global.fetch).toHaveBeenCalledWith('/api/analyze/estimate', expect.anything());
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/analyze/estimate',
+      expect.anything(),
+    );
   });
 
   it('fetches tier estimates when tierEstimates is empty, ignores non-ok or missing tiers, and enables checkbox/start button while estimates are empty or null', async () => {
@@ -461,10 +542,16 @@ describe('AnalyzeClient Component', () => {
     });
 
     const { unmount: unmount1 } = render(<AnalyzeClient />);
-    expect(screen.getByText('Loading available categorization tiers...')).toBeInTheDocument();
+    expect(
+      screen.getByText('Loading available categorization tiers...'),
+    ).toBeInTheDocument();
 
-    const checkboxEmpty = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
-    const startBtnEmpty = screen.getByRole('button', { name: /Start Analysis/i });
+    const checkboxEmpty = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
+    const startBtnEmpty = screen.getByRole('button', {
+      name: /Start Analysis/i,
+    });
     expect(checkboxEmpty).not.toBeDisabled();
     fireEvent.click(checkboxEmpty);
     expect(startBtnEmpty).not.toBeDisabled();
@@ -484,8 +571,12 @@ describe('AnalyzeClient Component', () => {
     });
 
     const { unmount: unmount2 } = render(<AnalyzeClient />);
-    const checkboxNull = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
-    const startBtnNull = screen.getByRole('button', { name: /Start Analysis/i });
+    const checkboxNull = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
+    const startBtnNull = screen.getByRole('button', {
+      name: /Start Analysis/i,
+    });
     expect(checkboxNull).not.toBeDisabled();
     fireEvent.click(checkboxNull);
     expect(startBtnNull).not.toBeDisabled();
@@ -497,7 +588,13 @@ describe('AnalyzeClient Component', () => {
     unmount2();
 
     // 3. Valid response with tiers (TierEstimatesResponse object)
-    useAppStore.setState({ tierEstimates: { tiers: [] as any, defaultTier: 'fast', thresholdUsd: 1.0 } });
+    useAppStore.setState({
+      tierEstimates: {
+        tiers: [] as any,
+        defaultTier: 'fast',
+        thresholdUsd: 1.0,
+      },
+    });
     global.fetch = vi.fn().mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -507,7 +604,9 @@ describe('AnalyzeClient Component', () => {
     render(<AnalyzeClient />);
 
     await waitFor(() => {
-      expect(extractSpy).toHaveBeenCalledWith(mockVideos, { logMissingFields: false });
+      expect(extractSpy).toHaveBeenCalledWith(mockVideos, {
+        logMissingFields: false,
+      });
       expect(global.fetch).toHaveBeenCalledWith('/api/analyze/estimate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -525,7 +624,10 @@ describe('AnalyzeClient Component', () => {
   it('handles 402 Payment Required with requiresConfirmation, allows cancelling or confirming cost, and verifies 30-day cache TTL', async () => {
     const youtubeModule = await import('@/lib/youtube');
     const extractSpy = vi.spyOn(youtubeModule, 'extractVideoMetadataSimple');
-    const setLoadingSpy = vi.spyOn(useAppStore.getState(), 'setAnalysisLoading');
+    const setLoadingSpy = vi.spyOn(
+      useAppStore.getState(),
+      'setAnalysisLoading',
+    );
     useAppStore.setState({
       setAnalysisLoading: setLoadingSpy,
       analysisProgress: { current: 9, total: 9 },
@@ -535,84 +637,112 @@ describe('AnalyzeClient Component', () => {
     let secondCallBody: any = null;
     let thirdCallBody: any = null;
 
-    global.fetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      if (url.includes('/api/analyze/categorize')) {
-        callCount++;
-        if (callCount === 1) {
+    global.fetch = vi
+      .fn()
+      .mockImplementation((url: string, init?: RequestInit) => {
+        if (url.includes('/api/analyze/categorize')) {
+          callCount++;
+          if (callCount === 1) {
+            return Promise.resolve({
+              ok: false,
+              status: 402,
+              json: async () => ({
+                requiresConfirmation: true,
+                message:
+                  'Playlist cost exceeds $0.05 threshold. Please confirm.',
+              }),
+            });
+          }
+          if (callCount === 2) {
+            secondCallBody = JSON.parse(init?.body as string);
+            return Promise.resolve({
+              ok: false,
+              status: 500,
+              json: async () => ({
+                requiresConfirmation: true,
+                message: 'Temporary error after confirm',
+              }),
+            });
+          }
+          thirdCallBody = JSON.parse(init?.body as string);
           return Promise.resolve({
-            ok: false,
-            status: 402,
+            ok: true,
+            status: 200,
             json: async () => ({
-              requiresConfirmation: true,
-              message: 'Playlist cost exceeds $0.05 threshold. Please confirm.',
+              categories: [
+                { id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 },
+              ],
+              tier: 'fast',
+              model: 'gemini-3.8-flash',
             }),
           });
         }
-        if (callCount === 2) {
-          secondCallBody = JSON.parse(init?.body as string);
-          return Promise.resolve({
-            ok: false,
-            status: 500,
-            json: async () => ({
-              requiresConfirmation: true,
-              message: 'Temporary error after confirm',
-            }),
-          });
-        }
-        thirdCallBody = JSON.parse(init?.body as string);
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: async () => ({
-            categories: [{ id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 }],
-            tier: 'fast',
-            model: 'gemini-3.8-flash',
-          }),
-        });
-      }
-      return Promise.resolve({ ok: true, json: async () => ({}) });
-    });
+        return Promise.resolve({ ok: true, json: async () => ({}) });
+      });
 
     render(<AnalyzeClient />);
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(checkbox);
 
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Cost Confirmation Required')).toBeInTheDocument();
       expect(
-        screen.getByText('Playlist cost exceeds $0.05 threshold. Please confirm.'),
+        screen.getByText('Cost Confirmation Required'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Playlist cost exceeds $0.05 threshold. Please confirm.',
+        ),
       ).toBeInTheDocument();
     });
-    expect(useAppStore.getState().analysisProgress).toEqual({ current: 0, total: 1 });
-    expect(extractSpy).toHaveBeenCalledWith(mockVideos, { logMissingFields: false });
+    expect(useAppStore.getState().analysisProgress).toEqual({
+      current: 0,
+      total: 1,
+    });
+    expect(extractSpy).toHaveBeenCalledWith(mockVideos, {
+      logMissingFields: false,
+    });
     expect(setLoadingSpy.mock.calls).toEqual([[true], [false], [false]]);
 
     expect(screen.queryByText('Analysis Error')).not.toBeInTheDocument();
 
     // Test Cancel on Cost Confirmation card first
     fireEvent.click(screen.getByRole('button', { name: /^Cancel$/i }));
-    expect(screen.queryByText('Cost Confirmation Required')).not.toBeInTheDocument();
     expect(
-      screen.queryByText('Playlist cost exceeds $0.05 threshold. Please confirm.'),
+      screen.queryByText('Cost Confirmation Required'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Playlist cost exceeds $0.05 threshold. Please confirm.',
+      ),
     ).not.toBeInTheDocument();
 
     // Trigger 402 again and click Confirm and Proceed
     callCount = 0;
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
     await waitFor(() => {
-      expect(screen.getByText('Cost Confirmation Required')).toBeInTheDocument();
+      expect(
+        screen.getByText('Cost Confirmation Required'),
+      ).toBeInTheDocument();
     });
 
     setLoadingSpy.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: /Confirm and Proceed/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirm and Proceed/i }),
+    );
 
     await waitFor(() => {
       expect(secondCallBody).not.toBeNull();
-      expect(screen.queryByText('Cost Confirmation Required')).not.toBeInTheDocument();
-      expect(screen.getByText('Temporary error after confirm')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Cost Confirmation Required'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText('Temporary error after confirm'),
+      ).toBeInTheDocument();
     });
     expect(secondCallBody.costConfirmed).toBe(true);
     expect(setLoadingSpy.mock.calls).toEqual([[true], [false], [false]]);
@@ -642,7 +772,9 @@ describe('AnalyzeClient Component', () => {
     });
 
     expect(thirdCallBody.costConfirmed).toBe(true);
-    expect(screen.queryByText('Temporary error after confirm')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Temporary error after confirm'),
+    ).not.toBeInTheDocument();
     expect(useAppStore.getState().categories).toEqual([
       { id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 },
     ]);
@@ -669,7 +801,9 @@ describe('AnalyzeClient Component', () => {
       playlistTitle: 'Playlist 1',
       contentHash: 'hash-123',
       videos: mockVideos,
-      categories: [{ id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 },
+      ],
       videosCount: 1,
       createdAt: '2026-01-01',
       updatedAt: '2026-01-01',
@@ -689,22 +823,32 @@ describe('AnalyzeClient Component', () => {
     render(<AnalyzeClient />);
 
     await waitFor(() => {
-      expect(screen.getByText('Saved Sorting Preview Found')).toBeInTheDocument();
+      expect(
+        screen.getByText('Saved Sorting Preview Found'),
+      ).toBeInTheDocument();
     });
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(checkbox);
 
     // 1. Open double-charge dialog, then uncheck costAuthorized before clicking Re-Analyze Anyway -> triggers !costAuthorized guard
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
-    expect(screen.getByText('Prevent Duplicate LLM Charges')).toBeInTheDocument();
+    expect(
+      screen.getByText('Prevent Duplicate LLM Charges'),
+    ).toBeInTheDocument();
 
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole('button', { name: /Re-Analyze Anyway/i }));
 
-    expect(screen.queryByText('Prevent Duplicate LLM Charges')).not.toBeInTheDocument();
     expect(
-      screen.getByText('Please authorize the estimated cost before starting analysis.'),
+      screen.queryByText('Prevent Duplicate LLM Charges'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Please authorize the estimated cost before starting analysis.',
+      ),
     ).toBeInTheDocument();
 
     // 2. Trigger 402 with requiresConfirmation: true so Confirm and Proceed button is rendered, then test !selectedTier and !isSelectedTierAvailable guards
@@ -719,16 +863,23 @@ describe('AnalyzeClient Component', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
     await waitFor(() => {
-      expect(screen.getByText('Cost Confirmation Required')).toBeInTheDocument();
+      expect(
+        screen.getByText('Cost Confirmation Required'),
+      ).toBeInTheDocument();
     });
 
     act(() => {
       useAppStore.setState({
         selectedTier: 'quality',
-        tierEstimates: [mockTiers[0], { ...mockTiers[1], available: false }] as any,
+        tierEstimates: [
+          mockTiers[0],
+          { ...mockTiers[1], available: false },
+        ] as any,
       });
     });
-    fireEvent.click(screen.getByRole('button', { name: /Confirm and Proceed/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirm and Proceed/i }),
+    );
     expect(
       screen.getByText(
         "The 'quality' tier is currently unavailable in this deployment. Please select another tier.",
@@ -736,7 +887,10 @@ describe('AnalyzeClient Component', () => {
     ).toBeInTheDocument();
 
     act(() => {
-      useAppStore.setState({ selectedTier: 'fast', tierEstimates: mockTiers as any });
+      useAppStore.setState({
+        selectedTier: 'fast',
+        tierEstimates: mockTiers as any,
+      });
     });
     global.fetch = vi.fn().mockResolvedValueOnce({
       ok: false,
@@ -748,18 +902,27 @@ describe('AnalyzeClient Component', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
     await waitFor(() => {
-      expect(screen.getByText('Cost Confirmation Required')).toBeInTheDocument();
+      expect(
+        screen.getByText('Cost Confirmation Required'),
+      ).toBeInTheDocument();
     });
 
     act(() => {
       useAppStore.setState({ selectedTier: '' as any });
     });
-    fireEvent.click(screen.getByRole('button', { name: /Confirm and Proceed/i }));
-    expect(screen.getByText('Please select a categorization tier')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirm and Proceed/i }),
+    );
+    expect(
+      screen.getByText('Please select a categorization tier'),
+    ).toBeInTheDocument();
 
     // 3. Test 402 with requiresConfirmation: false -> goes to Analysis Error, not Cost Confirmation Required
     act(() => {
-      useAppStore.setState({ selectedTier: 'fast', tierEstimates: mockTiers as any });
+      useAppStore.setState({
+        selectedTier: 'fast',
+        tierEstimates: mockTiers as any,
+      });
     });
     global.fetch = vi.fn().mockResolvedValueOnce({
       ok: false,
@@ -772,8 +935,12 @@ describe('AnalyzeClient Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
     await waitFor(() => {
       expect(screen.getByText('Analysis Error')).toBeInTheDocument();
-      expect(screen.getByText('402 without confirmation flag')).toBeInTheDocument();
-      expect(screen.queryByText('Cost Confirmation Required')).not.toBeInTheDocument();
+      expect(
+        screen.getByText('402 without confirmation flag'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('Cost Confirmation Required'),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -787,7 +954,9 @@ describe('AnalyzeClient Component', () => {
     const { unmount } = render(<AnalyzeClient />);
 
     expect(screen.getByText('Analyzing Playlist')).toBeInTheDocument();
-    expect(screen.getByText(/Categorizing videos using the High Quality tier/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Categorizing videos using the High Quality tier/i),
+    ).toBeInTheDocument();
     expect(screen.getByText('50%')).toBeInTheDocument();
     expect(screen.getByText('25 / 50')).toBeInTheDocument();
     unmount();
@@ -798,7 +967,9 @@ describe('AnalyzeClient Component', () => {
       analysisProgress: { current: 0, total: 0 },
     });
     render(<AnalyzeClient />);
-    expect(screen.getByText(/Categorizing videos using the Fast tier/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Categorizing videos using the Fast tier/i),
+    ).toBeInTheDocument();
     expect(screen.getByText('0%')).toBeInTheDocument();
   });
 
@@ -806,7 +977,14 @@ describe('AnalyzeClient Component', () => {
     useAppStore.getState().setCachedAnalysis('p1', {
       playlistId: 'p1',
       contentHash: 'hash-123',
-      categories: [{ id: 'c-cached', name: 'Cached Cat', videoIds: ['v1'], confidence: 0.95 }],
+      categories: [
+        {
+          id: 'c-cached',
+          name: 'Cached Cat',
+          videoIds: ['v1'],
+          confidence: 0.95,
+        },
+      ],
       cachedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 86400000).toISOString(),
     });
@@ -816,7 +994,9 @@ describe('AnalyzeClient Component', () => {
       playlistTitle: 'Playlist 1',
       contentHash: 'hash-123',
       videos: mockVideos,
-      categories: [{ id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 },
+      ],
       videosCount: 1,
       createdAt: '2026-01-01',
       updatedAt: '2026-01-01',
@@ -841,18 +1021,31 @@ describe('AnalyzeClient Component', () => {
     render(<AnalyzeClient />);
 
     await waitFor(() => {
-      expect(screen.getByText('Saved Sorting Preview Found')).toBeInTheDocument();
+      expect(
+        screen.getByText('Saved Sorting Preview Found'),
+      ).toBeInTheDocument();
       expect(screen.getByText('Cached Analysis Available')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Restore Cached Analysis/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Restore Cached Analysis/i }),
+    );
     expect(useAppStore.getState().categories).toEqual([
-      { id: 'c-cached', name: 'Cached Cat', videoIds: ['v1'], confidence: 0.95 },
+      {
+        id: 'c-cached',
+        name: 'Cached Cat',
+        videoIds: ['v1'],
+        confidence: 0.95,
+      },
     ]);
     expect(mockPush).toHaveBeenCalledWith('/review');
 
-    fireEvent.click(screen.getByRole('button', { name: /Run Fresh Analysis/i }));
-    expect(screen.queryByText('Cached Analysis Available')).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Run Fresh Analysis/i }),
+    );
+    expect(
+      screen.queryByText('Cached Analysis Available'),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^Back$/i }));
     expect(mockPush).toHaveBeenCalledWith('/videos');
@@ -860,21 +1053,33 @@ describe('AnalyzeClient Component', () => {
     fireEvent.click(screen.getByText('High Quality'));
     expect(useAppStore.getState().selectedTier).toBe('quality');
     expect(
-      screen.getByText(/I authorize an estimated \$0\.0035 for the High Quality tier/i),
+      screen.getByText(
+        /I authorize an estimated \$0\.0035 for the High Quality tier/i,
+      ),
     ).toBeInTheDocument();
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
 
-    expect(screen.getByText('Prevent Duplicate LLM Charges')).toBeInTheDocument();
-    expect(screen.getByText(/analyzed using the High Quality tier/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/incur estimated charges of \$0\.0035 for the High Quality tier/i),
+      screen.getByText('Prevent Duplicate LLM Charges'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/analyzed using the High Quality tier/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /incur estimated charges of \$0\.0035 for the High Quality tier/i,
+      ),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^Cancel$/i }));
-    expect(screen.queryByText('Prevent Duplicate LLM Charges')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Prevent Duplicate LLM Charges'),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
     fireEvent.click(screen.getByRole('button', { name: /Re-Analyze Anyway/i }));
@@ -899,7 +1104,9 @@ describe('AnalyzeClient Component', () => {
       expect(screen.getByText('Custom server error')).toBeInTheDocument();
     });
 
-    const updatedCheckbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const updatedCheckbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(updatedCheckbox);
     expect(screen.getByText('Custom server error')).toBeInTheDocument();
     fireEvent.click(updatedCheckbox);
@@ -909,13 +1116,20 @@ describe('AnalyzeClient Component', () => {
   it('disables Start Analysis and cost checkbox when selected tier is unavailable or missing from tierEstimates', () => {
     useAppStore.setState({
       selectedTier: 'quality',
-      tierEstimates: [mockTiers[0], { ...mockTiers[1], available: false }] as any,
+      tierEstimates: [
+        mockTiers[0],
+        { ...mockTiers[1], available: false },
+      ] as any,
     });
 
     const { unmount } = render(<AnalyzeClient />);
 
-    expect(screen.getByRole('checkbox', { name: /I authorize an estimated/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Start Analysis/i })).toBeDisabled();
+    expect(
+      screen.getByRole('checkbox', { name: /I authorize an estimated/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /Start Analysis/i }),
+    ).toBeDisabled();
     unmount();
 
     useAppStore.setState({
@@ -923,8 +1137,12 @@ describe('AnalyzeClient Component', () => {
       tierEstimates: [mockTiers[0]] as any,
     });
     render(<AnalyzeClient />);
-    expect(screen.getByRole('checkbox', { name: /I authorize an estimated/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Start Analysis/i })).toBeDisabled();
+    expect(
+      screen.getByRole('checkbox', { name: /I authorize an estimated/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /Start Analysis/i }),
+    ).toBeDisabled();
   });
 
   it('skips cache/session checks when currentSnapshot is null, and updates cache/session when currentSnapshot changes', async () => {
@@ -932,7 +1150,9 @@ describe('AnalyzeClient Component', () => {
     useAppStore.getState().setCachedAnalysis('p1', {
       playlistId: 'p1',
       contentHash: 'hash-123',
-      categories: [{ id: 'c1', name: 'Cached Cat', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Cached Cat', videoIds: ['v1'], confidence: 0.9 },
+      ],
       cachedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 86400000).toISOString(),
     });
@@ -940,14 +1160,18 @@ describe('AnalyzeClient Component', () => {
     render(<AnalyzeClient />);
 
     expect(previewSessionModule.getPreviewSession).not.toHaveBeenCalled();
-    expect(screen.queryByText('Cached Analysis Available')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Cached Analysis Available'),
+    ).not.toBeInTheDocument();
 
     vi.mocked(previewSessionModule.getPreviewSession).mockResolvedValueOnce({
       playlistId: 'p1',
       playlistTitle: 'Playlist 1',
       contentHash: 'hash-123',
       videos: mockVideos,
-      categories: [{ id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Existing Cat', videoIds: ['v1'], confidence: 0.9 },
+      ],
       videosCount: 1,
       createdAt: '2026-01-01',
       updatedAt: '2026-01-01',
@@ -961,10 +1185,14 @@ describe('AnalyzeClient Component', () => {
     await waitFor(() => {
       expect(previewSessionModule.getPreviewSession).toHaveBeenCalledWith('p1');
       expect(screen.getByText('Cached Analysis Available')).toBeInTheDocument();
-      expect(screen.getByText('Saved Sorting Preview Found')).toBeInTheDocument();
+      expect(
+        screen.getByText('Saved Sorting Preview Found'),
+      ).toBeInTheDocument();
     });
 
-    vi.mocked(previewSessionModule.getPreviewSession).mockResolvedValueOnce(null as any);
+    vi.mocked(previewSessionModule.getPreviewSession).mockResolvedValueOnce(
+      null as any,
+    );
     act(() => {
       useAppStore.setState({
         currentSnapshot: { ...mockSnapshot, contentHash: 'hash-new-no-cache' },
@@ -972,13 +1200,17 @@ describe('AnalyzeClient Component', () => {
     });
 
     await waitFor(() => {
-      expect(screen.queryByText('Saved Sorting Preview Found')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Saved Sorting Preview Found'),
+      ).not.toBeInTheDocument();
     });
     expect(screen.getByText('Cached Analysis Available')).toBeInTheDocument();
   });
 
   it('handles preview session mismatches, fetchEstimates error, savePreviewSession error, and fallback error messages', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
 
     useAppStore.setState({
       tierEstimates: [] as any,
@@ -993,7 +1225,9 @@ describe('AnalyzeClient Component', () => {
     vi.mocked(previewSessionModule.getPreviewSession).mockRejectedValueOnce(
       new Error('IDB read error'),
     );
-    global.fetch = vi.fn().mockRejectedValueOnce(new Error('Estimate network error'));
+    global.fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Estimate network error'));
 
     const { unmount } = render(<AnalyzeClient />);
 
@@ -1026,7 +1260,9 @@ describe('AnalyzeClient Component', () => {
     await waitFor(() => {
       expect(previewSessionModule.getPreviewSession).toHaveBeenCalledWith('p1');
     });
-    expect(screen.queryByText('Saved Sorting Preview Found')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Saved Sorting Preview Found'),
+    ).not.toBeInTheDocument();
     unmount2();
 
     vi.mocked(previewSessionModule.getPreviewSession).mockResolvedValueOnce({
@@ -1045,7 +1281,9 @@ describe('AnalyzeClient Component', () => {
     await waitFor(() => {
       expect(previewSessionModule.getPreviewSession).toHaveBeenCalledTimes(3);
     });
-    expect(screen.queryByText('Saved Sorting Preview Found')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Saved Sorting Preview Found'),
+    ).not.toBeInTheDocument();
     unmount3();
 
     vi.mocked(previewSessionModule.getPreviewSession).mockResolvedValueOnce({
@@ -1053,7 +1291,9 @@ describe('AnalyzeClient Component', () => {
       playlistTitle: 'Playlist 1',
       contentHash: 'hash-123',
       videos: mockVideos,
-      categories: [{ id: 'c1', name: 'Cat', videoIds: ['v1'], confidence: 0.9 }],
+      categories: [
+        { id: 'c1', name: 'Cat', videoIds: ['v1'], confidence: 0.9 },
+      ],
       videosCount: 1,
       createdAt: '2026-01-01',
       updatedAt: '2026-01-01',
@@ -1081,7 +1321,9 @@ describe('AnalyzeClient Component', () => {
         ok: true,
         status: 200,
         json: async () => ({
-          categories: [{ id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 }],
+          categories: [
+            { id: 'c1', name: 'Gaming', videoIds: ['v1'], confidence: 0.9 },
+          ],
           tier: 'fast',
           model: 'gemini-3.8-flash',
         }),
@@ -1094,24 +1336,38 @@ describe('AnalyzeClient Component', () => {
     render(<AnalyzeClient />);
 
     await waitFor(() => {
-      expect(screen.getByText('Saved Sorting Preview Found')).toBeInTheDocument();
+      expect(
+        screen.getByText('Saved Sorting Preview Found'),
+      ).toBeInTheDocument();
     });
     expect(screen.getByText(/using the unknown tier/i)).toBeInTheDocument();
 
-    const checkbox = screen.getByRole('checkbox', { name: /I authorize an estimated/i });
+    const checkbox = screen.getByRole('checkbox', {
+      name: /I authorize an estimated/i,
+    });
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole('button', { name: /Start Analysis/i }));
 
-    expect(screen.getByText('Prevent Duplicate LLM Charges')).toBeInTheDocument();
-    expect(screen.getByText(/analyzed using the unknown tier/i)).toBeInTheDocument();
+    expect(
+      screen.getByText('Prevent Duplicate LLM Charges'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/analyzed using the unknown tier/i),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Re-Analyze Anyway/i }));
     await waitFor(() => {
-      expect(screen.getByText('Cost Confirmation Required')).toBeInTheDocument();
-      expect(screen.getByText('Cost confirmation required')).toBeInTheDocument();
+      expect(
+        screen.getByText('Cost Confirmation Required'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Cost confirmation required'),
+      ).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Confirm and Proceed/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirm and Proceed/i }),
+    );
     await waitFor(() => {
       expect(screen.getByText('Analysis failed')).toBeInTheDocument();
     });

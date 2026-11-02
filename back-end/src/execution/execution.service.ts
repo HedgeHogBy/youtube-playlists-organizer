@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import type {
   ExecutionState,
@@ -19,16 +20,18 @@ export class ExecutionService {
       update: {
         userId,
         status: state.status,
-        completedOps: state.completedOperations as any,
-        pendingOps: state.pendingOperations as any,
+        completedOps:
+          state.completedOperations as unknown as Prisma.InputJsonValue,
+        pendingOps: state.pendingOperations as unknown as Prisma.InputJsonValue,
         lastSuccessful: state.lastSuccessfulIndex,
       },
       create: {
         userId,
         stateId: state.executionId,
         status: state.status,
-        completedOps: state.completedOperations as any,
-        pendingOps: state.pendingOperations as any,
+        completedOps:
+          state.completedOperations as unknown as Prisma.InputJsonValue,
+        pendingOps: state.pendingOperations as unknown as Prisma.InputJsonValue,
         lastSuccessful: state.lastSuccessfulIndex,
       },
     });

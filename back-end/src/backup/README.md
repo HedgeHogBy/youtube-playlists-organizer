@@ -5,9 +5,11 @@ API routes for playlist backup and restore functionality.
 ## Endpoints
 
 ### POST /api/backup/snapshot
+
 Creates a playlist snapshot containing video IDs, titles, positions, and metadata.
 
 **Request Body:**
+
 ```json
 {
   "playlistId": "string",
@@ -16,6 +18,7 @@ Creates a playlist snapshot containing video IDs, titles, positions, and metadat
 ```
 
 **Response:**
+
 ```json
 {
   "snapshot": { ... },
@@ -25,9 +28,11 @@ Creates a playlist snapshot containing video IDs, titles, positions, and metadat
 ```
 
 ### GET /api/backup/snapshot/[id]
+
 Gets a snapshot for a specific playlist by ID.
 
 **Response:**
+
 ```json
 {
   "snapshot": { ... },
@@ -37,9 +42,11 @@ Gets a snapshot for a specific playlist by ID.
 ```
 
 ### POST /api/backup/restore
+
 Validates and restores a playlist from a JSON snapshot.
 
 **Request Body:**
+
 ```json
 {
   "snapshotJson": "string",
@@ -49,6 +56,7 @@ Validates and restores a playlist from a JSON snapshot.
 ```
 
 **Preview Response (previewOnly=true):**
+
 ```json
 {
   "valid": true,
@@ -60,6 +68,7 @@ Validates and restores a playlist from a JSON snapshot.
 ```
 
 **Execute Response (previewOnly=false):**
+
 ```json
 {
   "success": true,
@@ -72,6 +81,7 @@ Validates and restores a playlist from a JSON snapshot.
 ```
 
 ## Requirements
+
 - 11.1: Create playlist snapshot
 - 11.2: Download backup as JSON
 - 11.7: Import backup from JSON

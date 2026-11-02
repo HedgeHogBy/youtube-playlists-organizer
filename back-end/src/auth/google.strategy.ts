@@ -1,6 +1,11 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { Strategy, VerifyCallback } from 'passport-google-oauth20';
+import {
+  Strategy,
+  type VerifyCallback,
+  type Profile,
+  type StrategyOptions,
+} from 'passport-google-oauth20';
 import { AuthService } from './auth.service';
 
 @Injectable()
@@ -18,15 +23,15 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       ],
       accessType: 'offline', // Get refresh token
       prompt: 'consent', // Force user consent to guarantee a refresh token
-    } as any);
+    } as unknown as StrategyOptions);
   }
 
   async validate(
     accessToken: string,
     refreshToken: string,
-    profile: any,
+    profile: Profile,
     done: VerifyCallback,
-  ): Promise<any> {
+  ): Promise<void> {
     try {
       const user = await this.authService.validateGoogleUser(
         profile,
@@ -35,7 +40,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       );
       done(null, user);
     } catch (err) {
-      done(err, false);
+      done(err as Error, false);
     }
   }
 }

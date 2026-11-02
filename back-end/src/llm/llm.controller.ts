@@ -7,6 +7,7 @@ import {
   HttpCode,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { LlmService } from './llm.service';
@@ -110,6 +111,8 @@ function scrubCredentials(text: string): string {
 @Controller(['api/analyze', 'api/llm'])
 @UseGuards(AuthGuard('jwt'))
 export class LlmController {
+  private readonly logger = new Logger(LlmController.name);
+
   constructor(private readonly llmService: LlmService) {}
 
   @Post('estimate')
@@ -536,7 +539,7 @@ export class LlmController {
       ?.user;
     const userId = user?.id || user?.email || 'anonymous';
 
-    console.info(
+    this.logger.log(
       JSON.stringify({
         event: 'categorization_completed',
         userId,

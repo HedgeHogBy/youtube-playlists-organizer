@@ -10,32 +10,38 @@ This project uses **shadcn/ui** — a collection of accessible, customizable com
 
 Located in `src/components/ui/`:
 
-| Component | Purpose |
-|-----------|---------|
-| `Button` | Styled button with variants (default, destructive, outline, secondary, ghost, link) |
-| `Input` | Text input with validation states |
-| `Card` | Container with header, content, footer sections |
-| `Dialog` | Accessible modal dialog |
-| `Progress` | Linear progress indicator |
-| `ScrollArea` | Custom scrollable container |
-| `DropdownMenu` | Accessible dropdown menu |
-| `Label` | Form label component |
-| `Separator` | Visual divider |
-| `Badge` | Status badges with variants |
-| `Skeleton` | Loading placeholder |
-| `Tooltip` | Hover tooltips |
-| `Modal` | Simplified modal dialog wrapper with title, description, and footer |
-| `ConfirmModal` | Confirmation dialog with confirm/cancel actions |
-| `VirtualList` | Virtualized list for efficiently rendering large lists (>100 items) |
-| `VirtualGrid` | Virtualized grid for efficiently rendering large grids (>100 items) |
+| Component      | Purpose                                                                             |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `Button`       | Styled button with variants (default, destructive, outline, secondary, ghost, link) |
+| `Input`        | Text input with validation states                                                   |
+| `Card`         | Container with header, content, footer sections                                     |
+| `Dialog`       | Accessible modal dialog                                                             |
+| `Progress`     | Linear progress indicator                                                           |
+| `ScrollArea`   | Custom scrollable container                                                         |
+| `DropdownMenu` | Accessible dropdown menu                                                            |
+| `Label`        | Form label component                                                                |
+| `Separator`    | Visual divider                                                                      |
+| `Badge`        | Status badges with variants                                                         |
+| `Skeleton`     | Loading placeholder                                                                 |
+| `Tooltip`      | Hover tooltips                                                                      |
+| `Modal`        | Simplified modal dialog wrapper with title, description, and footer                 |
+| `ConfirmModal` | Confirmation dialog with confirm/cancel actions                                     |
+| `VirtualList`  | Virtualized list for efficiently rendering large lists (>100 items)                 |
+| `VirtualGrid`  | Virtualized grid for efficiently rendering large grids (>100 items)                 |
 
 ### Usage
 
 ```tsx
-import { Button, Card, CardHeader, CardTitle, CardContent } from "@/components/ui";
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from '@/components/ui';
 
 // Or import individually
-import { Button } from "@/components/ui/Button";
+import { Button } from '@/components/ui/Button';
 ```
 
 ### Adding New shadcn/ui Components
@@ -48,10 +54,10 @@ npx shadcn@latest add [component-name]
 
 ### Auth Components
 
-| Component | Description | Requirements |
-|-----------|-------------|--------------|
-| `ConnectButton` | YouTube OAuth connection button with loading/error states | 1.1, 1.7 |
-| `UserMenu` | User profile dropdown with disconnect option | 1.5, 1.6 |
+| Component       | Description                                               | Requirements |
+| --------------- | --------------------------------------------------------- | ------------ |
+| `ConnectButton` | YouTube OAuth connection button with loading/error states | 1.1, 1.7     |
+| `UserMenu`      | User profile dropdown with disconnect option              | 1.5, 1.6     |
 
 #### ConnectButton
 
@@ -79,6 +85,7 @@ import { ConnectButton } from '@/components/auth/ConnectButton';
 ```
 
 Props:
+
 - `buttonText?: string` - Custom button text (default: "Connect with YouTube")
 - `size?: 'default' | 'sm' | 'lg'` - Button size variant
 - `showIcon?: boolean` - Show YouTube icon (default: true)
@@ -106,12 +113,14 @@ import { UserMenu } from '@/components/auth/UserMenu';
 ```
 
 Props:
+
 - `onDisconnectStart?: () => void` - Called when disconnect starts
 - `onDisconnectSuccess?: () => void` - Called after successful disconnect
 - `onDisconnectError?: (error: string) => void` - Called on disconnect failure
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Displays user's YouTube profile picture and channel name
 - Dropdown menu with "Disconnect Account" option
 - Calls `/api/auth/disconnect` to revoke OAuth tokens
@@ -121,11 +130,11 @@ Features:
 
 ### Playlist Components
 
-| Component | Description | Requirements |
-|-----------|-------------|--------------|
-| `PlaylistCard` | Individual playlist display with thumbnail, title, count | 2.2, 2.3, 2.4 |
-| `PlaylistGrid` | Responsive grid layout for playlists | 2.2, 2.3, 2.4 |
-| `VideoPreview` | Video preview grid with thumbnails, titles, duration overlays | 2.7, 2.10 |
+| Component      | Description                                                   | Requirements  |
+| -------------- | ------------------------------------------------------------- | ------------- |
+| `PlaylistCard` | Individual playlist display with thumbnail, title, count      | 2.2, 2.3, 2.4 |
+| `PlaylistGrid` | Responsive grid layout for playlists                          | 2.2, 2.3, 2.4 |
+| `VideoPreview` | Video preview grid with thumbnails, titles, duration overlays | 2.7, 2.10     |
 
 #### PlaylistCard
 
@@ -146,12 +155,14 @@ import { PlaylistCard } from '@/components/playlist/PlaylistCard';
 ```
 
 Props:
+
 - `playlist: Playlist` - The playlist data to display
 - `isSelected?: boolean` - Whether this playlist is currently selected
 - `onSelect?: (playlist: Playlist) => void` - Callback when playlist is clicked
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Displays thumbnail, title, video count, and relative last updated time
 - Watch Later playlists have distinctive amber styling and badge
 - Selected state shows ring indicator and checkmark
@@ -179,6 +190,7 @@ import { PlaylistGrid } from '@/components/playlist/PlaylistGrid';
 ```
 
 Props:
+
 - `playlists: Playlist[]` - Array of playlists to display
 - `selectedPlaylistId?: string | null` - ID of the currently selected playlist
 - `onSelectPlaylist?: (playlist: Playlist) => void` - Callback when a playlist is selected
@@ -187,6 +199,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Responsive grid: 1 column on mobile, 2 on sm, 3 on lg, 4 on xl
 - Watch Later playlist is always sorted first
 - Remaining playlists sorted by most recently updated
@@ -220,6 +233,7 @@ import { VideoPreview } from '@/components/playlist/VideoPreview';
 ```
 
 Props:
+
 - `videos: Video[]` - Array of videos to display
 - `containerHeight?: number` - Height of the container in pixels (default: 600)
 - `columns?: number` - Number of columns in the grid (default: 4)
@@ -229,6 +243,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Displays thumbnail, title, channel name, and duration overlay
 - Virtual scrolling for lists with more than 100 videos (Requirement 2.10)
 - Duration formatted from ISO 8601 (e.g., "PT1H23M45S" → "1:23:45")
@@ -239,12 +254,12 @@ Features:
 
 ### Category Components
 
-| Component | Description | Requirements |
-|-----------|-------------|--------------|
-| `CategoryCard` | Individual category display with video thumbnails and count | 6.1 |
-| `CategoryEditor` | Category editing: rename, merge, split | 6.2 |
-| `CategoryList` | Grid layout for category suggestions | 6.1 |
-| `VideoAssignment` | Drag-and-drop video reassignment between categories | 6.3, 6.4 |
+| Component         | Description                                                 | Requirements |
+| ----------------- | ----------------------------------------------------------- | ------------ |
+| `CategoryCard`    | Individual category display with video thumbnails and count | 6.1          |
+| `CategoryEditor`  | Category editing: rename, merge, split                      | 6.2          |
+| `CategoryList`    | Grid layout for category suggestions                        | 6.1          |
+| `VideoAssignment` | Drag-and-drop video reassignment between categories         | 6.3, 6.4     |
 
 #### CategoryCard
 
@@ -266,6 +281,7 @@ import { CategoryCard } from '@/components/category/CategoryCard';
 ```
 
 Props:
+
 - `category: CategorySuggestion` - The category data to display
 - `videos: Video[]` - Videos assigned to this category
 - `isSelected?: boolean` - Whether this category is currently selected
@@ -273,6 +289,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - 2x2 thumbnail grid preview of assigned videos
 - Video count overlay and badge
 - Confidence percentage indicator (color-coded: green/yellow/red)
@@ -300,10 +317,11 @@ import { CategoryEditor } from '@/components/category/CategoryEditor';
   onSplitCategory={(categoryId, newCategoryName, videoIds) => {
     // Handle category split
   }}
-/>
+/>;
 ```
 
 Props:
+
 - `categories: CategorySuggestion[]` - Array of categories available for editing
 - `videos: Video[]` - All videos (used to resolve video IDs to Video objects)
 - `onRenameCategory?: (categoryId: string, newName: string) => void` - Callback when a category is renamed
@@ -312,6 +330,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Category renaming with inline dialog (Requirement 6.2)
 - Category merging: select source and target categories to combine (Requirement 6.2)
 - Category splitting: select videos to move to a new category (Requirement 6.2)
@@ -342,6 +361,7 @@ import { CategoryList } from '@/components/category/CategoryList';
 ```
 
 Props:
+
 - `categories: CategorySuggestion[]` - Array of categories to display
 - `videos: Video[]` - All videos (used to resolve video IDs)
 - `selectedCategoryId?: string | null` - ID of the currently selected category
@@ -351,6 +371,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Responsive grid: 1 column on mobile, 2 on sm, 3 on lg
 - Categories with matching playlists sorted first
 - Remaining categories sorted by video count (descending)
@@ -375,10 +396,11 @@ import { VideoAssignment } from '@/components/category/VideoAssignment';
   onRemoveVideo={(videoId, categoryId) => {
     // Handle video removal
   }}
-/>
+/>;
 ```
 
 Props:
+
 - `categories: CategorySuggestion[]` - Array of categories with assigned videos
 - `videos: Video[]` - All videos (used to resolve video IDs to Video objects)
 - `onMoveVideo?: (videoId: string, fromCategoryId: string, toCategoryId: string) => void` - Callback when a video is moved between categories
@@ -386,6 +408,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Drag-and-drop video reassignment between categories (Requirement 6.3)
 - Video removal from categorization with remove button (Requirement 6.4)
 - Collapsible category sections with expand/collapse all buttons
@@ -399,13 +422,13 @@ Features:
 
 ### Progress Components
 
-| Component | Description | Requirements |
-|-----------|-------------|--------------|
-| `ProgressBar` | Linear progress bar with label, percentage, and item tracking | 8.1, 9.2 |
-| `MultiStepProgress` | Multi-step progress indicator with step labels | 8.1, 9.2 |
-| `StatusIndicator` | Status display with dot, badge, and operation status variants | 8.1, 8.2, 9.2 |
-| `ExecutionResumePrompt` | Resume execution UI with progress display | 11.6 |
-| `ExecutionResumeBanner` | Compact banner for resuming execution | 11.6 |
+| Component               | Description                                                   | Requirements  |
+| ----------------------- | ------------------------------------------------------------- | ------------- |
+| `ProgressBar`           | Linear progress bar with label, percentage, and item tracking | 8.1, 9.2      |
+| `MultiStepProgress`     | Multi-step progress indicator with step labels                | 8.1, 9.2      |
+| `StatusIndicator`       | Status display with dot, badge, and operation status variants | 8.1, 8.2, 9.2 |
+| `ExecutionResumePrompt` | Resume execution UI with progress display                     | 11.6          |
+| `ExecutionResumeBanner` | Compact banner for resuming execution                         | 11.6          |
 
 #### ExecutionResumePrompt
 
@@ -437,6 +460,7 @@ import { ExecutionResumePrompt } from '@/components/progress/ExecutionResumeProm
 ```
 
 Props:
+
 - `executionState: ExecutionState` - The execution state to display
 - `onResume: () => void` - Callback when user clicks Resume
 - `onStartOver?: () => void` - Optional callback when user clicks Start Over
@@ -444,6 +468,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Shows overall progress with percentage and operation counts (Requirement 11.6)
 - Displays completed and remaining operations in a grid
 - Shows last successful operation with timestamp
@@ -484,6 +509,7 @@ import { ExecutionResumeBanner } from '@/components/progress/ExecutionResumeBann
 ```
 
 Props:
+
 - `executionState: ExecutionState` - The execution state to display
 - `onResume: () => void` - Callback when user clicks Resume
 - `onDismiss?: () => void` - Optional callback when user clicks Dismiss
@@ -491,6 +517,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Compact single-line layout with progress bar
 - Shows operation count (e.g., "2 of 4 operations completed")
 - Status badge (Paused or In Progress)
@@ -500,6 +527,7 @@ Features:
 - Accessible with proper aria-labels
 
 Usage Pattern:
+
 ```tsx
 import { ExecutionResumePrompt } from '@/components/progress';
 import { getExecutionState, resumeExecution } from '@/lib/execution';
@@ -510,7 +538,7 @@ const ExecutePage = () => {
   const executionState = useAppStore((state) => state.executionState);
   const categories = useAppStore((state) => state.categories);
   const setExecutionState = useAppStore((state) => state.setExecutionState);
-  
+
   // Check for resumable execution on mount
   useEffect(() => {
     const savedState = getExecutionState();
@@ -521,7 +549,7 @@ const ExecutePage = () => {
 
   const handleResume = async () => {
     if (!executionState) return;
-    
+
     setIsResuming(true);
     try {
       const result = await resumeExecution(
@@ -532,9 +560,9 @@ const ExecutePage = () => {
           onProgress: (completed, total, operation) => {
             // Update progress UI
           },
-        }
+        },
       );
-      
+
       if (result.success) {
         // Show success message
       }
@@ -569,13 +597,13 @@ const ExecutePage = () => {
 
 ### Backup Components
 
-| Component | Description | Requirements |
-|-----------|-------------|--------------|
-| `SnapshotDownload` | Download playlist backup as JSON file | 11.2 |
-| `SnapshotImport` | Import backup file with validation | 11.7, 11.8 |
-| `RestorePreview` | Preview videos to restore with validation status | 11.8 |
-| `BackupConfirmationDialog` | Confirm backup exists before source removal | 11.3 |
-| `CachedAnalysisPrompt` | Show option to restore cached analysis with age display | 11.5, 11.9 |
+| Component                  | Description                                             | Requirements |
+| -------------------------- | ------------------------------------------------------- | ------------ |
+| `SnapshotDownload`         | Download playlist backup as JSON file                   | 11.2         |
+| `SnapshotImport`           | Import backup file with validation                      | 11.7, 11.8   |
+| `RestorePreview`           | Preview videos to restore with validation status        | 11.8         |
+| `BackupConfirmationDialog` | Confirm backup exists before source removal             | 11.3         |
+| `CachedAnalysisPrompt`     | Show option to restore cached analysis with age display | 11.5, 11.9   |
 
 #### SnapshotDownload
 
@@ -608,6 +636,7 @@ const snapshot = useAppStore((state) => state.currentSnapshot);
 ```
 
 Props:
+
 - `snapshot: PlaylistSnapshot | null` - The snapshot to download
 - `filename?: string` - Custom filename without extension (default: auto-generated from playlist title and date)
 - `onDownloadStart?: () => void` - Called when download starts
@@ -620,6 +649,7 @@ Props:
 - `children?: React.ReactNode` - Custom button text
 
 Features:
+
 - Downloads snapshot as formatted JSON file
 - Auto-generates filename from playlist title and date (e.g., "my-playlist_backup_2024-01-15.json")
 - Sanitizes playlist title for safe filenames
@@ -628,6 +658,7 @@ Features:
 - Accessible with proper aria-label
 
 Hook:
+
 ```tsx
 import { useSnapshotDownload } from '@/components/backup/SnapshotDownload';
 
@@ -674,6 +705,7 @@ import { SnapshotImport } from '@/components/backup/SnapshotImport';
 ```
 
 Props:
+
 - `onImport: (snapshot: PlaylistSnapshot) => void` - Called when a valid snapshot is imported
 - `onValidationError?: (errors: string[]) => void` - Called when validation fails
 - `onImportStart?: () => void` - Called when import starts (file selected)
@@ -683,6 +715,7 @@ Props:
 - `accept?: string` - Accept attribute for file input (default: '.json,application/json')
 
 Features:
+
 - Drag-and-drop file upload zone
 - Click to select file button
 - Validates JSON format and snapshot structure (Requirement 11.8)
@@ -694,10 +727,19 @@ Features:
 - Accessible with proper aria-labels
 
 Hook:
+
 ```tsx
 import { useSnapshotImport } from '@/components/backup/SnapshotImport';
 
-const { state, importFromFile, importFromString, reset, isLoading, hasError, isSuccess } = useSnapshotImport();
+const {
+  state,
+  importFromFile,
+  importFromString,
+  reset,
+  isLoading,
+  hasError,
+  isSuccess,
+} = useSnapshotImport();
 
 // Import from file
 const handleFileSelect = async (file: File) => {
@@ -747,6 +789,7 @@ import { RestorePreview } from '@/components/backup/RestorePreview';
 ```
 
 Props:
+
 - `snapshot: PlaylistSnapshot | null` - The snapshot to preview
 - `onConfirm?: (snapshot: PlaylistSnapshot) => void` - Called when user confirms restore
 - `onCancel?: () => void` - Called when user cancels
@@ -755,6 +798,7 @@ Props:
 - `className?: string` - Additional CSS classes
 
 Features:
+
 - Displays playlist title and creation date
 - Shows video count badge
 - Validates snapshot structure and displays errors (Requirement 11.8)
@@ -767,6 +811,7 @@ Features:
 - Accessible with proper aria-labels
 
 Hook:
+
 ```tsx
 import { useRestorePreview } from '@/components/backup/RestorePreview';
 
@@ -793,6 +838,7 @@ if (canRestore) {
 ```
 
 Validation Status:
+
 ```tsx
 import { getValidationStatus } from '@/components/backup/RestorePreview';
 
@@ -840,6 +886,7 @@ import { BackupConfirmationDialog } from '@/components/backup/BackupConfirmation
 ```
 
 Props:
+
 - `open: boolean` - Whether the dialog is open
 - `onOpenChange: (open: boolean) => void` - Callback when dialog open state changes
 - `onConfirm: () => void` - Called when user confirms they have a backup
@@ -849,6 +896,7 @@ Props:
 - `loading?: boolean` - Whether the confirmation action is loading (default: false)
 
 Features:
+
 - Warning icon and amber color scheme to indicate caution (Requirement 11.3)
 - Clear message about the permanent nature of the action
 - Displays playlist name and video count when provided
@@ -859,6 +907,7 @@ Features:
 - Accessible with proper aria-labels
 
 Usage Pattern:
+
 ```tsx
 const [showBackupDialog, setShowBackupDialog] = useState(false);
 const [isRemoving, setIsRemoving] = useState(false);
@@ -930,6 +979,7 @@ import { CachedAnalysisPrompt } from '@/components/backup/CachedAnalysisPrompt';
 ```
 
 Props:
+
 - `cache: AnalysisCache` - The cached analysis to display
 - `onRestore: () => void` - Called when user chooses to restore cached analysis
 - `onRefresh: () => void` - Called when user chooses to run fresh analysis
@@ -937,6 +987,7 @@ Props:
 - `isRefreshing?: boolean` - Whether the refresh operation is in progress
 
 Features:
+
 - Displays cache age in human-readable format (e.g., "2 days ago", "3 hours ago") (Requirement 11.5)
 - Shows category and video counts from cached analysis
 - "Valid" or "Expired" badge based on 30-day expiration
@@ -948,6 +999,7 @@ Features:
 - Accessible with proper aria-labels
 
 Cache Age Formatting:
+
 - Less than 1 minute: "just now"
 - Less than 1 hour: "X minutes ago"
 - Less than 1 day: "X hours ago"
@@ -955,14 +1007,17 @@ Cache Age Formatting:
 - 30+ days: "X months ago"
 
 Usage Pattern:
+
 ```tsx
 import { getCachedAnalysis, getCacheStatus } from '@/lib/cache';
 import { CachedAnalysisPrompt } from '@/components/backup/CachedAnalysisPrompt';
 
 const AnalyzePage = () => {
   const [showCachePrompt, setShowCachePrompt] = useState(false);
-  const [cachedAnalysis, setCachedAnalysis] = useState<AnalysisCache | null>(null);
-  
+  const [cachedAnalysis, setCachedAnalysis] = useState<AnalysisCache | null>(
+    null,
+  );
+
   useEffect(() => {
     // Check for cached analysis
     const cache = getCachedAnalysis(playlistId, contentHash);
@@ -1044,15 +1099,14 @@ components/
 - Use `cn()` from `@/lib/utils` for conditional class merging
 - Export components as named exports
 
-
 ### Error Handling Components
 
-| Component | Description | Requirements |
-|-----------|-------------|--------------|
-| `ErrorBoundary` | React Error Boundary for catching component errors | 1.7, 2.9, 8.5 |
-| `ErrorMessage` | Inline error message with retry functionality | 1.7, 2.9, 8.5 |
-| `ErrorPage` | Full-page error display | 1.7, 2.9, 8.5 |
-| `Toast` / `ToastContainer` | Toast notifications for non-blocking errors | 1.7, 2.9, 8.5 |
+| Component                  | Description                                        | Requirements  |
+| -------------------------- | -------------------------------------------------- | ------------- |
+| `ErrorBoundary`            | React Error Boundary for catching component errors | 1.7, 2.9, 8.5 |
+| `ErrorMessage`             | Inline error message with retry functionality      | 1.7, 2.9, 8.5 |
+| `ErrorPage`                | Full-page error display                            | 1.7, 2.9, 8.5 |
+| `Toast` / `ToastContainer` | Toast notifications for non-blocking errors        | 1.7, 2.9, 8.5 |
 
 See [Error Handling Components README](./error/README.md) for detailed documentation.
 
@@ -1064,18 +1118,20 @@ import { ErrorBoundary } from '@/components/error';
 
 <ErrorBoundary>
   <YourComponent />
-</ErrorBoundary>
+</ErrorBoundary>;
 
 // Show inline errors
 import { ErrorMessage } from '@/components/error';
 
-{error && (
-  <ErrorMessage
-    error={error}
-    onRetry={handleRetry}
-    onDismiss={() => setError(null)}
-  />
-)}
+{
+  error && (
+    <ErrorMessage
+      error={error}
+      onRetry={handleRetry}
+      onDismiss={() => setError(null)}
+    />
+  );
+}
 
 // Use toast notifications
 import { useToast } from '@/lib/hooks/useToast';
@@ -1090,5 +1146,5 @@ try {
   showError(error);
 }
 
-<ToastContainer toasts={toasts} onRemove={removeToast} />
+<ToastContainer toasts={toasts} onRemove={removeToast} />;
 ```

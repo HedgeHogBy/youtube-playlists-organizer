@@ -9,13 +9,12 @@ import { MAX_CATEGORIES_PER_BATCH } from './types';
  * Error thrown when LLM response parsing fails
  */
 export class LLMResponseParseError extends Error {
-  constructor(
-    message: string,
-    public readonly rawResponse: string,
-    public readonly cause?: Error,
-  ) {
-    super(message);
+  public readonly rawResponse: string;
+
+  constructor(message: string, rawResponse: string, cause?: Error) {
+    super(message, cause ? { cause } : undefined);
     this.name = 'LLMResponseParseError';
+    this.rawResponse = rawResponse;
   }
 }
 
