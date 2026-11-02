@@ -108,4 +108,39 @@ describe('AuthController', () => {
     expect(res.redirect).toHaveBeenCalledWith('http://localhost:3000/');
     expect(result).toBe('redirected-root');
   });
+
+  it('uses FRONTEND_URL environment variable for redirects when configured', async () => {
+    const prev = process.env.FRONTEND_URL;
+    process.env.FRONTEND_URL = 'https://playlists.example.com/';
+
+    try {
+      const res = {
+        redirect: jest.fn().mockReturnValue('redirected-custom'),
+        cookie: jest.fn(),
+        clearCookie: jest.fn(),
+      } as unknown as Response;
+
+      await controller.googleAuthRedirect(
+        { user: undefined } as unknown as Request,
+        res,
+      );
+      expect(res.redirect).toHaveBeenCalledWith(
+        'https://playlists.example.com/auth/error',
+      );
+
+      await controller.logout(
+        { user: { id: 'u1' } } as unknown as Request,
+        res,
+      );
+      expect(res.redirect).toHaveBeenCalledWith(
+        'https://playlists.example.com/',
+      );
+    } finally {
+      if (prev === undefined) {
+        delete process.env.FRONTEND_URL;
+      } else {
+        process.env.FRONTEND_URL = prev;
+      }
+    }
+  });
 });

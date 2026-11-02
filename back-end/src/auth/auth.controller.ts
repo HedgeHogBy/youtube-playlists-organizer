@@ -4,6 +4,13 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import type { AuthenticatedUser } from './auth.types';
 
+function getFrontendBaseUrl(): string {
+  return (process.env.FRONTEND_URL || 'http://localhost:3000').replace(
+    /\/+$/,
+    '',
+  );
+}
+
 @Controller('api/auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -20,9 +27,10 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    const frontendUrl = getFrontendBaseUrl();
     const user = req.user;
     if (!user) {
-      return res.redirect('http://localhost:3000/auth/error'); // Frontend URL
+      return res.redirect(`${frontendUrl}/auth/error`);
     }
 
     const { accessToken } = this.authService.login(user);
@@ -34,7 +42,7 @@ export class AuthController {
       maxAge: 60 * 60 * 1000, // 1 hour matching Google OAuth accessToken lifetime
     });
 
-    return res.redirect('http://localhost:3000/dashboard'); // Redirect to frontend dashboard
+    return res.redirect(`${frontendUrl}/dashboard`);
   }
 
   @Get('session')
@@ -55,11 +63,12 @@ export class AuthController {
   @Get('logout')
   @UseGuards(AuthGuard('jwt'))
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const frontendUrl = getFrontendBaseUrl();
     const user = req.user as AuthenticatedUser | undefined;
     if (user?.id) {
       await this.authService.logout(user.id, user.accessToken);
     }
     res.clearCookie('SessionToken');
-    return res.redirect('http://localhost:3000/');
+    return res.redirect(`${frontendUrl}/`);
   }
 }

@@ -21,10 +21,13 @@ const nextConfig = {
     ],
   },
   async rewrites() {
+    const backendUrl = (
+      process.env.BACKEND_INTERNAL_URL || 'http://localhost:3001'
+    ).replace(/\/+$/, '');
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:3001/api/:path*', // Proxy to NestJS backend
+        destination: `${backendUrl}/api/:path*`, // Proxy to NestJS backend
       },
     ];
   },
