@@ -54,10 +54,7 @@ export interface LLMInvocation {
  * `kind` lets the API layer map failures to user-safe error codes.
  */
 export type LLMProviderErrorKind =
-  | 'auth'
-  | 'rate_limit'
-  | 'unavailable'
-  | 'unknown';
+  'auth' | 'rate_limit' | 'unavailable' | 'unknown';
 
 export class LLMProviderError extends Error {
   constructor(

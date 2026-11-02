@@ -287,9 +287,9 @@ describe('GoogleProvider', () => {
         }),
       });
 
-      const parseError = new (LLMResponseParseError as unknown as new (
-        msg: string,
-      ) => Error)('Failed to parse');
+      const parseError = new (
+        LLMResponseParseError as unknown as new (msg: string) => Error
+      )('Failed to parse');
       jest.mocked(parseLLMResponse).mockImplementationOnce(() => {
         throw parseError;
       });

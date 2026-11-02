@@ -142,9 +142,7 @@ export interface AnalysisCache {
 }
 
 export type ExecutionOperationType =
-  | 'create_playlist'
-  | 'add_video'
-  | 'remove_video';
+  'create_playlist' | 'add_video' | 'remove_video';
 
 export interface CompletedOperation {
   type: ExecutionOperationType;
