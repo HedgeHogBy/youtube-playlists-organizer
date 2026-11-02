@@ -26,6 +26,15 @@
     "opsx": "openspec",
     "postinstall": "lefthook install"
   },
+  "overrides": {
+    "multer": "2.5.0",
+    "proxy-addr": "^2.0.8",
+    "body-parser": "^2.4.0",
+    "passport-oauth2": "^1.8.0",
+    "next": {
+      "postcss": "^8.5.32"
+    }
+  },
   "devDependencies": {
     "@commitlint/cli": "^19.8.0",
     "@commitlint/config-conventional": "^19.8.0",

@@ -13,6 +13,7 @@ RUN npm ci --ignore-scripts
 COPY back-end ./back-end
 RUN npm run db:generate -w back-end && npm run build -w back-end
 RUN cp back-end/src/llm-config.json back-end/dist/src/llm-config.json
+RUN npm prune --omit=dev -w back-end
 
 # 2. Production runtime image (also reused by the ypo-db-migrate Cloud Run Job)
 FROM base AS runner

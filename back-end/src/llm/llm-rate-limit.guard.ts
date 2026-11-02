@@ -57,13 +57,9 @@ export function getEstimateRateLimitWindows(): RateLimitWindow[] {
 }
 
 function extractClientIp(req: Request): string {
-  const forwarded = req.headers?.['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim().length > 0) {
-    return forwarded.split(',')[0].trim();
-  }
-  if (Array.isArray(forwarded) && forwarded.length > 0) {
-    return forwarded[0].trim();
-  }
+  // Never parse X-Forwarded-For manually: the left-most entry is client
+  // controlled. Express resolves `req.ip` according to the `trust proxy`
+  // setting configured in main.ts (TRUST_PROXY_HOPS).
   return req.ip || req.socket?.remoteAddress || 'unknown-ip';
 }
 

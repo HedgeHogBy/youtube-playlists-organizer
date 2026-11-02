@@ -126,6 +126,31 @@ describe('LlmController', () => {
       expect(guard.canActivate(estCtx)).toBe(true);
       expect(() => guard.canActivate(estCtx)).toThrow(HttpException);
     });
+
+    it('ignores a spoofed X-Forwarded-For header when keying the IP limit', () => {
+      process.env.LLM_RATE_LIMIT_PER_MINUTE = '2';
+      process.env.LLM_RATE_LIMIT_PER_HOUR = '100';
+
+      const guard = new LlmRateLimitGuard();
+      const makeCtx = (userId: string, spoofed: string): ExecutionContext =>
+        ({
+          getHandler: () => ({ name: 'categorize' }),
+          switchToHttp: () => ({
+            getRequest: () => ({
+              user: { id: userId },
+              ip: '192.0.2.77',
+              headers: { 'x-forwarded-for': spoofed },
+            }),
+          }),
+        }) as unknown as ExecutionContext;
+
+      expect(guard.canActivate(makeCtx('spoof-1', '1.1.1.1'))).toBe(true);
+      expect(guard.canActivate(makeCtx('spoof-2', '2.2.2.2'))).toBe(true);
+      // Same real IP, new user and new spoofed header: still limited by IP.
+      expect(() => guard.canActivate(makeCtx('spoof-3', '3.3.3.3'))).toThrow(
+        HttpException,
+      );
+    });
   });
 
   describe('POST estimate', () => {
