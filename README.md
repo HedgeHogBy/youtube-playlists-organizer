@@ -10,11 +10,72 @@ This project is structured as an NPM workspace and containerized stack containin
 - **`back-end`**: NestJS 11 application providing the REST APIs, utilizing Prisma 7 ORM (`@prisma/adapter-mariadb`) connected to MySQL 8.0.
 - **`infra`**: Terraform Infrastructure-as-Code (`infra/bootstrap` and `infra/envs/prod`) for deploying the stack to **Google Cloud Run**, **Cloud SQL for MySQL** (or external MySQL such as TiDB Serverless / Aiven), **Artifact Registry**, and **Secret Manager** with keyless GitHub Actions Workload Identity Federation.
 
+```mermaid
+flowchart LR
+  subgraph Client["Browser"]
+    UI["Next.js 15 App Router UI\n(React 19 + Zustand)"]
+  end
+
+  subgraph CloudRun["GCP Cloud Run / Docker Compose"]
+    FE["ypo-front-end\nNext.js 15 Standalone (:3000)"]
+    BE["ypo-back-end\nNestJS 11 API (:3001)\nJwtAuthGuard + LlmRateLimitGuard"]
+    MIG["ypo-db-migrate\nPrisma Migrate Job"]
+  end
+
+  subgraph Data["Database"]
+    DB[("MySQL 8.0\n(Zero OAuth tokens stored)")]
+  end
+
+  subgraph External["External APIs"]
+    YT["Google OAuth 2.0 &\nYouTube Data API v3"]
+    LLM["Managed LLM Providers\n(Gemini / Claude / OpenAI)"]
+  end
+
+  UI <-->|"HTTPS + httpOnly SessionToken\n(AES-256-GCM encrypted token)"| FE
+  FE <-->|"/api/* rewrite proxy (300s timeout)"| BE
+  BE <-->|"Prisma 7 (@prisma/adapter-mariadb)"| DB
+  MIG -->|"prisma migrate deploy"| DB
+  BE <-->|"OAuth + Playlist Operations"| YT
+  BE <-->|"Batch Video Categorization"| LLM
+```
+
 ### Security & Operational Highlights
 
 - **Zero OAuth Tokens in Database**: Short-lived (1-hour) Google OAuth `accessToken` is encrypted with **AES-256-GCM** (`TOKEN_ENCRYPTION_SECRET`) and stored inside the `httpOnly` `SessionToken` JWT cookie. No OAuth access or refresh tokens are stored in MySQL (`accessToken: null, refreshToken: null`), and tokens are actively revoked at Google on `/api/auth/logout` and `/api/auth/disconnect`.
 - **LLM Cost & Abuse Protection**: Server-managed LLM endpoints (`/api/analyze/*`, `/api/llm/*`) are protected by `JwtAuthGuard` and `LlmRateLimitGuard` (enforcing per-user and per-IP sliding-window rate limits per minute and per hour), alongside video count caps (`MAX_VIDEOS_PER_ANALYSIS`) and cost thresholds (`COST_THRESHOLD_USD`).
 - **Startup Environment Validation & Health Checks**: Backend validates required environment variables at startup (`src/env.validation.ts`), exposes `GET /healthz` and `GET /api/health` liveness probes, enables graceful shutdown hooks, and sets security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant FE as Next.js 15 (front-end)
+  participant BE as NestJS 11 (back-end)
+  participant DB as MySQL 8.0
+  participant Google as Google OAuth / YouTube API
+  participant LLM as LLM Provider
+
+  User->>FE: Click "Connect YouTube"
+  FE->>BE: GET /api/auth/google
+  BE->>Google: OAuth 2.0 Redirect (short-lived scope)
+  Google-->>BE: Callback with 1h accessToken
+  BE->>DB: Upsert User profile (accessToken: null, refreshToken: null)
+  BE->>BE: Encrypt accessToken (AES-256-GCM) + sign JWT
+  BE-->>User: Set httpOnly SessionToken cookie (1h)
+
+  User->>FE: Analyze & Categorize Playlist
+  FE->>BE: POST /api/analyze/categorize (Cookie: SessionToken)
+  BE->>BE: Verify JWT + LlmRateLimitGuard + decrypt accessToken in-memory
+  BE->>LLM: Categorize video batches
+  LLM-->>BE: Categories & assignments
+  BE-->>FE: Preview categories
+
+  User->>FE: Execute Playlist Creation
+  FE->>BE: POST /api/youtube/execute (Cookie: SessionToken)
+  BE->>Google: Create playlists & insert videos (using decrypted token)
+  Google-->>BE: Execution result
+  BE-->>FE: Execution summary
+```
 
 ## Prerequisites
 
@@ -133,6 +194,16 @@ The repository is pre-configured for containerized deployment to **Google Cloud 
    - Runs quality gates (`ts:check`, `lint`, `test:cov`, `build`) for both workspaces on every pull request and push to `main`.
    - On pushes to `main` (when `GCP_PROJECT_ID` is configured in GitHub Actions variables), authenticates via WIF, builds and pushes both images to Artifact Registry, executes the `ypo-db-migrate` Cloud Run Job, and deploys `ypo-back-end` and `ypo-front-end`.
 
+```mermaid
+flowchart LR
+  Push["git push main"] --> Gates["GitHub Actions Quality Gates\n(tsc + eslint + vitest/jest + build)"]
+  Gates --> WIF["GCP Auth via\nWorkload Identity Federation"]
+  WIF --> Build["Build & Push Images\nto Artifact Registry"]
+  Build --> Migrate["Execute Cloud Run Job\n(ypo-db-migrate)"]
+  Migrate --> DeployBE["Deploy ypo-back-end\nCloud Run Service"]
+  DeployBE --> DeployFE["Deploy ypo-front-end\nCloud Run Service"]
+```
+
 ## Quality Gates & Local Git Hooks
 
 Local quality gates are automated using [Lefthook](https://github.com/evilmartians/lefthook):
@@ -164,28 +235,6 @@ This repository uses [OpenSpec](https://github.com/fission-ai/openspec) for spec
 ### Configuration
 
 - [`openspec/config.yaml`](./openspec/config.yaml) - Project context, conventions, rules, and operational guidance.
-
-### Canonical Specifications (`openspec/specs/`)
-
-- [Authentication & OAuth](openspec/specs/auth/spec.md) ([OAuth Setup Guide](openspec/specs/auth/oauth-setup-guide.md))
-- [Playlists & Video Retrieval](openspec/specs/playlists/spec.md)
-- [Cost Estimation](openspec/specs/cost-estimation/spec.md)
-- [LLM Providers & Managed Tiers](openspec/specs/llm-providers/spec.md)
-- [AI Video Categorization](openspec/specs/categorization/spec.md)
-- [Category Review & Editing](openspec/specs/category-review/spec.md)
-- [Execution & Playlist Operations](openspec/specs/execution/spec.md)
-- [Rate Limiting & Countdown](openspec/specs/rate-limiting/spec.md)
-- [Error Handling & AppError](openspec/specs/error-handling/spec.md)
-- [Backup, Recovery & Caching](openspec/specs/backup-and-cache/spec.md)
-- [Sorting Preview Persistence](openspec/specs/sorting-preview-persistence/spec.md)
-- [UI Design System](openspec/specs/ui-design-system/spec.md)
-
-### Change History (`openspec/changes/archive/`)
-
-- [`2026-08-backend-nestjs-migration`](./openspec/changes/archive/2026-08-backend-nestjs-migration/) - Monorepo split & NestJS/Prisma migration.
-- [`2026-08-rate-limit-handling`](./openspec/changes/archive/2026-08-rate-limit-handling/) - YouTube API rate limit countdown and auto-retry.
-- [`2026-09-05-persist-sorting-preview-session`](./openspec/changes/archive/2026-09-05-persist-sorting-preview-session/) - Client-side sorting preview persistence, dashboard resumption banner, and double-charge protection.
-- [`2026-10-14-managed-llm-tiers`](./openspec/changes/archive/2026-10-14-managed-llm-tiers/) - Server-managed LLM credentials and tiered categorization (`fast` and `quality` tiers).
 
 ## Documentation
 
