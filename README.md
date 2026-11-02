@@ -4,55 +4,134 @@ A monorepo web application that automatically categorizes and distributes videos
 
 ## Architecture
 
-This project is structured as an NPM workspace containing:
+This project is structured as an NPM workspace and containerized stack containing:
 
-- **`front-end`**: Next.js 14 web application providing the user interface, utilizing Tailwind CSS, shadcn/ui, and Zustand.
-- **`back-end`**: NestJS application providing the APIs, utilizing Prisma ORM and pointing to a Dockerized MySQL database.
+- **`front-end`**: Next.js 15 (App Router, React 19, standalone output) web application providing the user interface, utilizing Tailwind CSS, shadcn/ui, and Zustand. Proxies `/api/*` requests to the backend with a 300-second timeout for long-running AI categorization and YouTube execution jobs.
+- **`back-end`**: NestJS 11 application providing the REST APIs, utilizing Prisma 7 ORM (`@prisma/adapter-mariadb`) connected to MySQL 8.0.
+- **`infra`**: Terraform Infrastructure-as-Code (`infra/bootstrap` and `infra/envs/prod`) for deploying the stack to **Google Cloud Run**, **Cloud SQL for MySQL** (or external MySQL such as TiDB Serverless / Aiven), **Artifact Registry**, and **Secret Manager** with keyless GitHub Actions Workload Identity Federation.
+
+### Security & Operational Highlights
+
+- **Zero OAuth Tokens in Database**: Short-lived (1-hour) Google OAuth `accessToken` is encrypted with **AES-256-GCM** (`TOKEN_ENCRYPTION_SECRET`) and stored inside the `httpOnly` `SessionToken` JWT cookie. No OAuth access or refresh tokens are stored in MySQL (`accessToken: null, refreshToken: null`), and tokens are actively revoked at Google on `/api/auth/logout` and `/api/auth/disconnect`.
+- **LLM Cost & Abuse Protection**: Server-managed LLM endpoints (`/api/analyze/*`, `/api/llm/*`) are protected by `JwtAuthGuard` and `LlmRateLimitGuard` (enforcing per-user and per-IP sliding-window rate limits per minute and per hour), alongside video count caps (`MAX_VIDEOS_PER_ANALYSIS`) and cost thresholds (`COST_THRESHOLD_USD`).
+- **Startup Environment Validation & Health Checks**: Backend validates required environment variables at startup (`src/env.validation.ts`), exposes `GET /healthz` and `GET /api/health` liveness probes, enables graceful shutdown hooks, and sets security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
 
 ## Prerequisites
 
-- Node.js (version 20+ recommended)
-- Docker and Docker Compose (to run the local MySQL instance)
+- **Node.js 24+** (see `.nvmrc`)
+- **Docker** and **Docker Compose** (for local MySQL or running the full containerized stack)
+- _(Optional for cloud deployment)_ **Terraform >= 1.6** and **Google Cloud SDK (`gcloud`)**
 
 ## Getting Started
 
-1. **Start the database**  
-   From the root of the repository, start the MySQL database using Docker Compose:
+You can run the project either **entirely in Docker** (quickest end-to-end test) or in **Local Development Mode** with hot reload.
+
+### Option A: Run the Full Stack in Docker (End-to-End Local Test)
+
+Runs `mysql` (`:3306`), automatic Prisma migration job (`migrate`), `back-end` (`:3001`), and `front-end` (`:3000`) inside Docker containers:
+
+```bash
+# Build images sequentially and start the full stack in the background
+npm run docker:up
+```
+
+- Open **`http://localhost:3000`** in your browser.
+- By default, `docker-compose.yml` starts with `USE_MOCK_DATA=true` so you can test the full login, playlist selection, AI categorization, and execution flow immediately with one click (no Google OAuth or LLM API keys required).
+- To test with real Google OAuth and LLM providers in Docker, pass your credentials via environment variables or a root `.env` file (`USE_MOCK_DATA=false`, `NEXT_PUBLIC_USE_MOCK_DATA=false`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`, etc.) and re-run `npm run docker:up`.
+
+Useful Docker scripts:
+
+```bash
+npm run docker:logs   # Tail logs from all containers
+npm run docker:down   # Stop and remove containers
+```
+
+### Option B: Local Development (Hot Reload)
+
+1. **Start the MySQL database**
+
+   From the root of the repository, start only the MySQL container:
 
    ```bash
-   docker-compose up -d
+   docker compose up -d mysql
    ```
 
-2. **Install dependencies**  
-   Install node modules for both the front-end and back-end workspaces:
+2. **Install dependencies**
+
+   Install node modules for the root and both workspaces:
 
    ```bash
    npm install
    ```
 
-3. **Set up Environment Variables**  
-   Create `.env` files in both the `front-end` and `back-end` directories according to their respective requirements (e.g., Prisma connection string, Google OAuth credentials, and server-managed LLM provider API keys such as `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`).
+3. **Set up Environment Variables**
 
-4. **Run the application**  
-   From the root of the repository, you can run both apps concurrently:
+   Copy the example files in both workspaces and fill in any required credentials:
+
+   ```bash
+   cp back-end/.env.example back-end/.env
+   cp front-end/.env.example front-end/.env
+   ```
+
+   Key variables in [`back-end/.env.example`](./back-end/.env.example):
+   - `DATABASE_URL`: MySQL connection string (`mysql://root:rootpassword@localhost:3306/youtube_organizer`)
+   - `JWT_SECRET` & `TOKEN_ENCRYPTION_SECRET`: 32+ character secrets for session signing and AES-256-GCM OAuth token encryption
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `FRONTEND_URL`: Google OAuth 2.0 configuration
+   - `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`: Server-managed LLM provider keys
+   - `LLM_RATE_LIMIT_PER_MINUTE` (default `3`), `LLM_RATE_LIMIT_PER_HOUR` (default `10`), `LLM_ESTIMATE_RATE_LIMIT_PER_MINUTE` (default `30`)
+   - `USE_MOCK_DATA`: Set to `true` for offline/mock development or `false` for live YouTube & LLM APIs
+
+   Key variables in [`front-end/.env.example`](./front-end/.env.example):
+   - `BACKEND_INTERNAL_URL`: Backend URL for Next.js `/api/*` rewrites (default `http://localhost:3001`)
+   - `NEXT_PUBLIC_USE_MOCK_DATA`: Set to `true` to enable mock mode in the UI
+
+4. **Apply Database Migrations**
+
+   ```bash
+   npm run db:migrate --workspace=back-end
+   ```
+
+5. **Run the application**
+
+   Start both the Next.js development server (`:3000`) and NestJS backend (`:3001`) concurrently:
+
    ```bash
    npm run dev
    ```
-   This command starts the Next.js development server and the NestJS backend simultaneously using npm workspaces.
 
 ## Available Scripts
 
-At the root level, the `package.json` provides scripts that act on all workspaces:
+At the root level, [`package.json`](./package.json) provides scripts across workspaces and Docker:
 
-- `npm run dev` - Runs the development servers for all workspaces.
+- `npm run dev` - Runs the development servers for all workspaces concurrently.
 - `npm run build` - Builds all workspaces for production.
-- `npm run test` - Runs tests in all workspaces.
+- `npm run test` - Runs unit tests in all workspaces.
 - `npm run verify` - Runs complete quality gates (type check, lint, coverage, build) across all workspaces.
 - `npm run lint` - Runs ESLint across all workspaces with zero warnings allowed.
 - `npm run ts:check` - Runs TypeScript strict mode compiler checks across all workspaces.
 - `npm run format` / `npm run format:check` - Formats or checks code formatting with Prettier.
-- `npm run test:mutate --workspace=front-end` - Runs Stryker mutation testing on front-end.
+- `npm run docker:up` - Builds `back-end` and `front-end` images and starts the full Docker Compose stack (`mysql`, `migrate`, `back-end`, `front-end`).
+- `npm run docker:down` - Stops and removes the full Docker Compose stack.
+- `npm run docker:logs` - Tails logs from all services in the Docker Compose stack.
+- `npm run db:migrate --workspace=back-end` - Deploys Prisma migrations (`prisma migrate deploy`).
+- `npm run db:generate --workspace=back-end` - Regenerates the Prisma client.
+- `npm run test:mutate --workspace=front-end` - Runs Stryker mutation testing on `front-end`.
 - `npm run openspec` / `npm run opsx` - Runs OpenSpec CLI operations.
+
+## Deployment (Docker, Terraform & GCP Cloud Run)
+
+The repository is pre-configured for containerized deployment to **Google Cloud Run**:
+
+1. **Docker Images** (2 custom images + managed MySQL):
+   - [`back-end/Dockerfile`](./back-end/Dockerfile): Multi-stage `node:24-alpine` image containing the compiled NestJS bundle and Prisma CLI/migrations. Reused for both the **`ypo-back-end` Cloud Run Service** and the **`ypo-db-migrate` Cloud Run Job** (`npx prisma migrate deploy`).
+   - [`front-end/Dockerfile`](./front-end/Dockerfile): Multi-stage `node:24-alpine` Next.js standalone image for the **`ypo-front-end` Cloud Run Service**.
+2. **Terraform Infrastructure (`infra/`)**:
+   - [`infra/bootstrap`](./infra/bootstrap/main.tf): Provisions the GCS Terraform state bucket.
+   - [`infra/envs/prod`](./infra/envs/prod/main.tf): Provisions Artifact Registry, Secret Manager secrets, least-privilege service accounts (`ypo-backend-sa`, `ypo-frontend-sa`, `ypo-ci-deployer-sa`), GitHub Actions Workload Identity Federation (WIF), optional Cloud SQL MySQL 8.0 (`create_cloud_sql`), the `ypo-db-migrate` Cloud Run Job, and the `ypo-back-end` / `ypo-front-end` Cloud Run v2 Services.
+   - See **[`infra/README.md`](./infra/README.md)** for step-by-step provisioning instructions.
+3. **CI/CD Pipeline (`.github/workflows/ci-cd.yml`)**:
+   - Runs quality gates (`ts:check`, `lint`, `test:cov`, `build`) for both workspaces on every pull request and push to `main`.
+   - On pushes to `main` (when `GCP_PROJECT_ID` is configured in GitHub Actions variables), authenticates via WIF, builds and pushes both images to Artifact Registry, executes the `ypo-db-migrate` Cloud Run Job, and deploys `ypo-back-end` and `ypo-front-end`.
 
 ## Quality Gates & Local Git Hooks
 
@@ -110,7 +189,8 @@ This repository uses [OpenSpec](https://github.com/fission-ai/openspec) for spec
 
 ## Documentation
 
-More detailed documentation is available within each workspace:
+More detailed documentation is available within each workspace and directory:
 
 - Front-End documentation: [front-end/README.md](./front-end/README.md) and [front-end/src/README.md](./front-end/src/README.md)
 - Back-End documentation: [back-end/README.md](./back-end/README.md)
+- Cloud Infrastructure & Terraform guide: [infra/README.md](./infra/README.md)
