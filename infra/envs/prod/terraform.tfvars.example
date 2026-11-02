@@ -1,0 +1,7 @@
+project_id        = "your-gcp-project-id"
+region            = "europe-west1"
+frontend_url      = "https://playlists.example.com"
+create_cloud_sql  = true
+cloud_sql_tier    = "db-f1-micro"
+cost_threshold_usd      = "1.0"
+max_videos_per_analysis = "500"
