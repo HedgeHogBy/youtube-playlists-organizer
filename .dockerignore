@@ -1,0 +1,27 @@
+# Dependencies & build artifacts
+node_modules
+**/node_modules
+front-end/.next
+back-end/dist
+coverage
+**/coverage
+reports
+.stryker-tmp
+**/*.tsbuildinfo
+
+# Git & local tooling
+.git
+.github
+.vscode
+.DS_Store
+
+# Environment files
+.env
+.env.*
+!**/.env.example
+
+# Documentation & specs (not needed inside container build context)
+docs
+openspec
+PLAN.md
+REVIEW.md
