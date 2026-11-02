@@ -1,8 +1,16 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  type ExecutionContext,
+} from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { AuthGuard } from '@nestjs/passport';
 import { LlmController } from './llm.controller';
 import { LlmService } from './llm.service';
+import {
+  LlmRateLimitGuard,
+  resetLlmRateLimitBuckets,
+} from './llm-rate-limit.guard';
 import { LLMProviderError, TierUnavailableError } from './types';
 import type { VideoMetadata } from '../types';
 import type { Request } from 'express';
@@ -41,6 +49,10 @@ describe('LlmController', () => {
     delete process.env.NEXT_PUBLIC_USE_MOCK_DATA;
     delete process.env.MAX_VIDEOS_PER_ANALYSIS;
     delete process.env.COST_THRESHOLD_USD;
+    delete process.env.LLM_RATE_LIMIT_PER_MINUTE;
+    delete process.env.LLM_RATE_LIMIT_PER_HOUR;
+    delete process.env.LLM_ESTIMATE_RATE_LIMIT_PER_MINUTE;
+    resetLlmRateLimitBuckets();
 
     llmService = new LlmService();
     controller = new LlmController(llmService);
@@ -50,12 +62,69 @@ describe('LlmController', () => {
     process.env = originalEnv;
   });
 
-  describe('Security & Authentication Guard (C1)', () => {
-    it('enforces AuthGuard("jwt") at the controller level', () => {
+  describe('Security & Authentication Guard (C1) & Rate Limiting (B3)', () => {
+    it('enforces AuthGuard("jwt") and LlmRateLimitGuard at the controller level', () => {
       const guards = Reflect.getMetadata(GUARDS_METADATA, LlmController);
       expect(guards).toBeDefined();
-      expect(guards).toHaveLength(1);
+      expect(guards).toHaveLength(2);
       expect(guards[0]).toBe(AuthGuard('jwt'));
+      expect(guards[1]).toBe(LlmRateLimitGuard);
+    });
+
+    it('enforces per-user and per-IP rate limits on categorize and estimate endpoints', () => {
+      process.env.LLM_RATE_LIMIT_PER_MINUTE = '2';
+      process.env.LLM_RATE_LIMIT_PER_HOUR = '5';
+      process.env.LLM_ESTIMATE_RATE_LIMIT_PER_MINUTE = '2';
+
+      const guard = new LlmRateLimitGuard();
+      const makeCtx = (
+        handlerName: string,
+        userId?: string,
+        ip = '203.0.113.10',
+        forwardedFor?: string | string[],
+      ): ExecutionContext =>
+        ({
+          getHandler: () => ({ name: handlerName }),
+          switchToHttp: () => ({
+            getRequest: () => ({
+              user: userId ? { id: userId } : undefined,
+              ip,
+              headers: forwardedFor ? { 'x-forwarded-for': forwardedFor } : {},
+            }),
+          }),
+        }) as unknown as ExecutionContext;
+
+      const ctx1 = makeCtx(
+        'categorize',
+        'user-1',
+        '10.0.0.1',
+        '198.51.100.1, 10.0.0.1',
+      );
+      expect(guard.canActivate(ctx1)).toBe(true);
+      expect(guard.canActivate(ctx1)).toBe(true);
+      expect(() => guard.canActivate(ctx1)).toThrow(HttpException);
+
+      try {
+        guard.canActivate(ctx1);
+      } catch (err) {
+        const httpErr = err as HttpException;
+        expect(httpErr.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+        expect(httpErr.getResponse()).toMatchObject({
+          error: 'LLM_RATE_LIMIT',
+        });
+      }
+
+      // Different user on different IP succeeds
+      const ctx2 = makeCtx('categorize', 'user-2', '10.0.0.2', [
+        '198.51.100.2',
+      ]);
+      expect(guard.canActivate(ctx2)).toBe(true);
+
+      // Estimate endpoint has its own separate bucket
+      const estCtx = makeCtx('estimateTokens', 'user-1', '10.0.0.1');
+      expect(guard.canActivate(estCtx)).toBe(true);
+      expect(guard.canActivate(estCtx)).toBe(true);
+      expect(() => guard.canActivate(estCtx)).toThrow(HttpException);
     });
   });
 

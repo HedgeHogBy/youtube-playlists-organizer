@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { LlmService } from './llm.service';
+import { LlmRateLimitGuard } from './llm-rate-limit.guard';
 import type { Request } from 'express';
 import type {
   VideoMetadata,
@@ -109,7 +110,7 @@ function scrubCredentials(text: string): string {
 }
 
 @Controller(['api/analyze', 'api/llm'])
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('jwt'), LlmRateLimitGuard)
 export class LlmController {
   private readonly logger = new Logger(LlmController.name);
 
