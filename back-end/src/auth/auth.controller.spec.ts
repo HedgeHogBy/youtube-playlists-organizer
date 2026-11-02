@@ -32,6 +32,57 @@ describe('AuthController', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('initiateYoutubeAuth returns /api/auth/google in live mode and signs in mock user in mock mode', async () => {
+    const prevMock = process.env.USE_MOCK_DATA;
+    delete process.env.USE_MOCK_DATA;
+    delete process.env.NEXT_PUBLIC_USE_MOCK_DATA;
+
+    const res = {
+      cookie: jest.fn(),
+    } as unknown as Response;
+
+    try {
+      const liveResult = await controller.initiateYoutubeAuth(res);
+      expect(liveResult).toEqual({ authUrl: '/api/auth/google' });
+      expect(res.cookie).not.toHaveBeenCalled();
+
+      process.env.USE_MOCK_DATA = 'true';
+      mockAuthService.validateGoogleUser.mockResolvedValueOnce({
+        id: 'mock-u1',
+        email: 'mock-user@example.com',
+        accessToken: 'mock-youtube-access-token',
+      });
+      const mockResult = await controller.initiateYoutubeAuth(res);
+      expect(mockResult).toEqual({
+        authUrl: 'http://localhost:3000/dashboard',
+      });
+      expect(res.cookie).toHaveBeenCalledWith(
+        'SessionToken',
+        'mock-jwt-token',
+        expect.objectContaining({ httpOnly: true }),
+      );
+    } finally {
+      if (prevMock === undefined) {
+        delete process.env.USE_MOCK_DATA;
+      } else {
+        process.env.USE_MOCK_DATA = prevMock;
+      }
+    }
+  });
+
+  it('disconnect clears SessionToken cookie and returns success: true', async () => {
+    const res = {
+      clearCookie: jest.fn(),
+    } as unknown as Response;
+
+    const result = await controller.disconnect(
+      { user: { id: 'u1', accessToken: 'tok' } } as unknown as Request,
+      res,
+    );
+    expect(result).toEqual({ success: true });
+    expect(res.clearCookie).toHaveBeenCalledWith('SessionToken');
+  });
+
   it('googleAuthRedirect redirects to /auth/error when req.user is missing', async () => {
     const res = {
       redirect: jest.fn().mockReturnValue('redirected-error'),

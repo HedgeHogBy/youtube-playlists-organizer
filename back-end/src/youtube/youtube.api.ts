@@ -312,7 +312,10 @@ export async function youtubeApiRequest<T>(
   accessToken: string,
   options: YouTubeRequestOptions = {},
 ): Promise<YouTubeApiResponse<T>> {
-  if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') {
+  if (
+    process.env.USE_MOCK_DATA === 'true' ||
+    process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true'
+  ) {
     return mockYoutubeApiRequest<T>(endpoint, options);
   }
   const {
