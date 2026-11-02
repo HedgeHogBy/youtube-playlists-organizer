@@ -1,0 +1,104 @@
+name: CI & Cloud Run Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify:
+    name: Verify (Typecheck, Lint, Test & Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Generate Prisma client
+        run: npm run db:generate -w back-end
+
+      - name: Verify Back-End
+        run: npm run verify -w back-end
+
+      - name: Verify Front-End
+        run: npm run verify -w front-end
+
+  deploy:
+    name: Build & Deploy to GCP Cloud Run
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION || 'europe-west1' }}
+      GAR_REPOSITORY: ${{ vars.GAR_REPOSITORY || 'youtube-playlists-organizer' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push Back-End image
+        run: |
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GAR_REPOSITORY}/back-end:${GITHUB_SHA}"
+          docker build -f back-end/Dockerfile -t "${IMAGE}" .
+          docker push "${IMAGE}"
+
+      - name: Execute Prisma Migrate Cloud Run Job
+        run: |
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GAR_REPOSITORY}/back-end:${GITHUB_SHA}"
+          gcloud run jobs update ypo-db-migrate \
+            --region="${GCP_REGION}" \
+            --image="${IMAGE}" \
+            --quiet
+          gcloud run jobs execute ypo-db-migrate \
+            --region="${GCP_REGION}" \
+            --wait
+
+      - name: Deploy Back-End to Cloud Run
+        run: |
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GAR_REPOSITORY}/back-end:${GITHUB_SHA}"
+          gcloud run deploy ypo-back-end \
+            --region="${GCP_REGION}" \
+            --image="${IMAGE}" \
+            --quiet
+
+      - name: Build and push Front-End image
+        run: |
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GAR_REPOSITORY}/front-end:${GITHUB_SHA}"
+          docker build \
+            --build-arg BACKEND_INTERNAL_URL="${{ vars.BACKEND_INTERNAL_URL }}" \
+            -f front-end/Dockerfile \
+            -t "${IMAGE}" .
+          docker push "${IMAGE}"
+
+      - name: Deploy Front-End to Cloud Run
+        run: |
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GAR_REPOSITORY}/front-end:${GITHUB_SHA}"
+          gcloud run deploy ypo-front-end \
+            --region="${GCP_REGION}" \
+            --image="${IMAGE}" \
+            --quiet
