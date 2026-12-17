@@ -21,7 +21,7 @@ variable "region" {
 }
 
 variable "github_repository" {
-  description = "GitHub repository in owner/repo format (e.g. eugenestankevich/youtube-playlists-organizer)"
+  description = "GitHub repository in owner/repo format (e.g. your-github-owner/youtube-playlists-organizer)"
   type        = string
 }
 
@@ -75,7 +75,6 @@ locals {
     "roles/run.admin",
     "roles/artifactregistry.writer",
     "roles/iam.serviceAccountUser",
-    "roles/storage.objectAdmin",
   ]
 }
 
@@ -102,9 +101,10 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "google.subject"       = "assertion.sub"
     "attribute.actor"      = "assertion.actor"
     "attribute.repository" = "assertion.repository"
+    "attribute.ref"        = "assertion.ref"
   }
 
-  attribute_condition = "assertion.repository == '${var.github_repository}'"
+  attribute_condition = "assertion.repository == '${var.github_repository}' && assertion.ref == 'refs/heads/main'"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"

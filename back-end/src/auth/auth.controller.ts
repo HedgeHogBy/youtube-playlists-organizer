@@ -13,6 +13,7 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import type { AuthenticatedUser } from './auth.types';
 import { isMockMode } from '../llm/server-config';
+import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard';
 
 function isSecureCookieEnabled(): boolean {
   if (process.env.COOKIE_SECURE === 'false') {
@@ -68,6 +69,7 @@ export class AuthController {
   }
 
   @Post('disconnect')
+  @UseGuards(OptionalJwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   async disconnect(
     @Req() req: Request,

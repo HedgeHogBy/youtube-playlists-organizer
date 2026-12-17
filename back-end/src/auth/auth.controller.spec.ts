@@ -1,7 +1,9 @@
 import { Test, type TestingModule } from '@nestjs/testing';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import type { Request, Response } from 'express';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -70,7 +72,7 @@ describe('AuthController', () => {
     }
   });
 
-  it('disconnect clears SessionToken cookie and returns success: true', async () => {
+  it('disconnect revokes OAuth token, clears SessionToken cookie, and returns success: true', async () => {
     const res = {
       clearCookie: jest.fn(),
     } as unknown as Response;
@@ -79,8 +81,69 @@ describe('AuthController', () => {
       { user: { id: 'u1', accessToken: 'tok' } } as unknown as Request,
       res,
     );
+    expect(mockAuthService.logout).toHaveBeenCalledWith('u1', 'tok');
     expect(result).toEqual({ success: true });
     expect(res.clearCookie).toHaveBeenCalledWith('SessionToken');
+  });
+
+  it('disconnect clears SessionToken cookie without calling logout when req.user is missing', async () => {
+    const res = {
+      clearCookie: jest.fn(),
+    } as unknown as Response;
+
+    const result = await controller.disconnect(
+      { user: undefined } as unknown as Request,
+      res,
+    );
+    expect(mockAuthService.logout).not.toHaveBeenCalled();
+    expect(result).toEqual({ success: true });
+    expect(res.clearCookie).toHaveBeenCalledWith('SessionToken');
+  });
+
+  it('attaches OptionalJwtAuthGuard to disconnect and allows missing or errored sessions', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AuthController.prototype,
+      'disconnect',
+    )?.value as object;
+    const guards = Reflect.getMetadata(GUARDS_METADATA, descriptor) as
+      unknown[] | undefined;
+    expect(guards).toContain(OptionalJwtAuthGuard);
+
+    const guard = new OptionalJwtAuthGuard();
+    const user = { id: 'u1', accessToken: 'tok' };
+    expect(guard.handleRequest(null, user)).toBe(user);
+    expect(guard.handleRequest(null, false)).toBeNull();
+    expect(guard.handleRequest(new Error('invalid token'), false)).toBeNull();
+  });
+
+  it('disconnect clears SessionToken cookie without calling logout when req.user is missing', async () => {
+    const res = {
+      clearCookie: jest.fn(),
+    } as unknown as Response;
+
+    const result = await controller.disconnect(
+      { user: undefined } as unknown as Request,
+      res,
+    );
+    expect(mockAuthService.logout).not.toHaveBeenCalled();
+    expect(result).toEqual({ success: true });
+    expect(res.clearCookie).toHaveBeenCalledWith('SessionToken');
+  });
+
+  it('attaches OptionalJwtAuthGuard to disconnect and allows missing or errored sessions', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AuthController.prototype,
+      'disconnect',
+    )?.value as object;
+    const guards = Reflect.getMetadata(GUARDS_METADATA, descriptor) as
+      unknown[] | undefined;
+    expect(guards).toContain(OptionalJwtAuthGuard);
+
+    const guard = new OptionalJwtAuthGuard();
+    const user = { id: 'u1', accessToken: 'tok' };
+    expect(guard.handleRequest(null, user)).toBe(user);
+    expect(guard.handleRequest(null, false)).toBeNull();
+    expect(guard.handleRequest(new Error('invalid token'), false)).toBeNull();
   });
 
   it('googleAuthRedirect redirects to /auth/error when req.user is missing', async () => {

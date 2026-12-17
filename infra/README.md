@@ -27,6 +27,9 @@ terraform apply \
 
 Record the outputs (`tfstate_bucket`, `gcp_wif_provider`, `gcp_deploy_sa`) and configure them as GitHub Repository Variables (`GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`).
 
+> [!NOTE]
+> The WIF OIDC provider restricts token exchange to `refs/heads/main` in your repository. When making the repository public, enable GitHub branch protection on `main` and require maintainer approval for workflows triggered by external pull requests.
+
 ### 2. Provision Production Infrastructure
 
 ```bash
